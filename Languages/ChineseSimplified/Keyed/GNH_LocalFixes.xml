@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
   <!--
     ═══════════════════════════════════════════════════════════════
@@ -126,7 +126,7 @@
   <GNH_LocalFixes_Toggle_xmlHotwifeJobDriver_Desc>该模组的 FWQ_FamilyCheckIn 把 driverClass 写成了一个不存在的类，而它的 dll 里真实存在的 JobDriver 只有一个。本项把它改指向那个真实类：def 保留、存档安全、日志干净。（不删 def 是因为存档里若有角色在跑这个 job，删了会让 Scribe 找不到定义。）</GNH_LocalFixes_Toggle_xmlHotwifeJobDriver_Desc>
   <GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder>RJW 的 Sex 技能缺排序扩展（【47】）</GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder>
   <GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder_Desc>「角色编辑器 - 技能排序修复」要求每个 SkillDef 都带 SkillOrderExtension，否则那条技能根本不进它的排序表、编辑器里会错位。RJW 的 Sex 技能没有这个扩展，于是每次启动刷一条红字。本项按它自己的格式补一条 order=5（原版技能是 120 到 10 每档 10，取 5 表示排在所有原版技能之后）。★ 目标修复模组不在场、RJW 没装、或扩展已存在，本项都不动作。</GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder_Desc>
-  <GNH_LocalFixes_Toggle_logSpamFilter>两处调试输出刷屏（【39】）</GNH_LocalFixes_Toggle_logSpamFilter>
+  <GNH_LocalFixes_Toggle_logSpamFilter>三处调试输出刷屏（【39】）</GNH_LocalFixes_Toggle_logSpamFilter>
   <GNH_LocalFixes_Toggle_logSpamFilter_Desc>WeaponStats（工坊 974066449）在 Turret.cs:74 每开一次武器统计面板就 Log.Message 一遍炮塔 defName（实测 1 小时 2,737 条），另有固定串「Update weapons list」；RimImmortal.Core（工坊 3296476341）有个前缀方法每次都写一行「…::Start」（实测 190 条）。两处都是作者留在正式版里的调试输出，不是报错。本项在 Verse.Log.Message 上按三个收紧的判据拦下它们，其余日志一律照常输出。</GNH_LocalFixes_Toggle_logSpamFilter_Desc>
   <GNH_LocalFixes_Toggle_deepProfilerQuiet>DeepProfiler 拖日志与内存（默认关闭）</GNH_LocalFixes_Toggle_deepProfilerQuiet>
   <GNH_LocalFixes_Toggle_deepProfilerQuiet_Desc>Verse.DeepProfiler 的开关条件是 enable 与 logVerbose 两个条件同时为真：enabled 默认 true，所以只要玩家开着「详细日志」，它每次 LongEvent 都打印整棵调用树 + Hotspot analysis（实测一局 14.5 小时：7,105 次调用树、8,001 次 hotspot，8 秒写 54,094 行），内部调用列表还持续累积对象（11.5h 9.2 GB → 14.5h 15.7 GB）。本项只把 enabled 置 false：logVerbose 保留、其它日志一条不少；代价是游戏内性能剖析失效（需要时关掉本项重开即可）。</GNH_LocalFixes_Toggle_deepProfilerQuiet_Desc>

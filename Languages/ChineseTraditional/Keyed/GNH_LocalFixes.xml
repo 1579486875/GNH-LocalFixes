@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
   <!--
     ═══════════════════════════════════════════════════════════════
@@ -125,7 +125,7 @@
   <GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder_Desc>「角色編輯器 - 技能排序修復」要求每個 SkillDef 都帶 SkillOrderExtension，否則那條技能根本不進它的排序表、編輯器裡會錯位。RJW 的 Sex 技能沒有這個擴展，於是每次啟動刷一條紅字。本項按它自己的格式補一條 order=5（原版技能是 120 到 10 每檔 10，取 5 表示排在所有原版技能之後）。★ 目標修復模組不在場、RJW 沒裝、或擴展已存在，本項都不動作。</GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder_Desc>
   <GNH_LocalFixes_Toggle_harmonyPatchClassIsolate>單個補丁失敗不再連累整批（【44】）</GNH_LocalFixes_Toggle_harmonyPatchClassIsolate>
   <GNH_LocalFixes_Toggle_harmonyPatchClassIsolate_Desc>Harmony 批次安裝補丁時沒有逐個兜底：只要有一個補丁類別找不到目標方法，整批安裝立刻中斷，排在後面的全部不生效。而模組通常把安裝寫在靜態建構子裡，於是「一個方法改了簽名」會變成「整個模組幾十個功能集體消失」，日誌裡卻只有一條紅字。本項在 Harmony 的錯誤邊界上加一層攔截：壞掉的補丁類別仍然不會生效，但會被單獨點名報出來，同批其餘補丁照常安裝。</GNH_LocalFixes_Toggle_harmonyPatchClassIsolate_Desc>
-  <GNH_LocalFixes_Toggle_logSpamFilter>兩處偵錯輸出刷屏（【39】）</GNH_LocalFixes_Toggle_logSpamFilter>
+  <GNH_LocalFixes_Toggle_logSpamFilter>三處偵錯輸出刷屏（【39】）</GNH_LocalFixes_Toggle_logSpamFilter>
   <GNH_LocalFixes_Toggle_logSpamFilter_Desc>WeaponStats（工坊 974066449）在 Turret.cs:74 每開一次武器統計面板就 Log.Message 一遍砲塔 defName（實測 1 小時 2,737 條），另有固定字串「Update weapons list」；RimImmortal.Core（工坊 3296476341）有個前綴方法每次都寫一行「…::Start」（實測 190 條）。兩處都是作者留在正式版裡的偵錯輸出，不是報錯。本項在 Verse.Log.Message 上按三個收緊的判據攔下它們，其餘日誌一律照常輸出。</GNH_LocalFixes_Toggle_logSpamFilter_Desc>
   <GNH_LocalFixes_Toggle_deepProfilerQuiet>DeepProfiler 拖日誌與記憶體（預設關閉）</GNH_LocalFixes_Toggle_deepProfilerQuiet>
   <GNH_LocalFixes_Toggle_deepProfilerQuiet_Desc>Verse.DeepProfiler 的開關條件是 `enabled` 與 `Prefs.LogVerbose` 兩個條件同時為真：enabled 預設 true，所以只要玩家開著「詳細日誌」，它每次 LongEvent 都印整棵呼叫樹 + Hotspot analysis（實測一局 14.5 小時：7,105 次呼叫樹、8,001 次 hotspot，8 秒寫 54,094 行），內部呼叫清單還持續累積物件（11.5h 9.2 GB → 14.5h 15.7 GB）。本項只把 enabled 設 false：logVerbose 保留、其它日誌一條不少；代價是遊戲內效能剖析失效（需要時關掉本項重開即可）。</GNH_LocalFixes_Toggle_deepProfilerQuiet_Desc>

@@ -589,13 +589,18 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 "GNH.LocalFixes.Patch_Thing_DynamicDrawPhase_SwallowRealtimeNre"),
 
             new Entry("logSpamFilter", GroupSpam,
-                "两处调试输出刷屏（【39】）",
+                "三处调试输出刷屏（【39】）",
                 "WeaponStats（工坊 974066449）在 Source\\WeaponsTab\\Turret.cs:74 里写着 "
                 + "Log.Message(th.def.defName) —— 每开一次武器统计面板，每个炮塔就刷一行"
                 + "（实测 21 点一小时 2,737 条，Turret_MiniTurret 552 次）；同文件还有固定串「Update weapons list」。"
                 + "RimImmortal.Core（工坊 3296476341）有个前缀方法每次进来都写一行「…::Start」（实测 190 条）。"
-                + "两处都是作者留在正式版里的调试输出，不是报错。"
-                + "本项在 Verse.Log.Message 上按三个收紧的判据拦下它们，其它日志一律照常输出。"),
+                + "Character Editor - Skill Order Fix（工坊 3693970607）在 GetSkillIndex 里**无条件**写一行"
+                + "「GetSkillIndex: 技能名 -> 序号」—— 技能页一开就按帧刷，实测日志瞬间破万、TPS 直接掉到 0.0（FPS 11）。"
+                + "三处都是作者留在正式版里的调试输出，不是报错。"
+                + "处理方式分两种：前两处把 call Log.Message 换成 pop；"
+                + "第三处的参数是 string.Format 现拼出来的，只 pop 掉调用仍会白算一遍，"
+                + "所以连「拼参数」那几条一起抹成 nop（指令条数与偏移都不变，方法内分支目标天然安全）。"
+                + "只动这三句，其它日志一律照常输出。"),
 
             new Entry("fixPawnScribeNull", GroupSpam,
                 "读档刷上百条 /fixPawn 报错（【40】）",
