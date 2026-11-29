@@ -26,7 +26,12 @@
 部署侧长期停在旧版（实测两个环境的 hash 都与仓库不同）。
 玩家从工坊下载后看到的就是它们，读到的却是旧说明。
 
-⚠ 不部署 `Patches/`（那是仓库与部署共享的同一份，且本脚本不负责 XML 补丁的版本差异）。
+⚠ **2026-11-29 订正：`Patches/` 现在也部署了。**
+     旧说明写的是「那是仓库与部署共享的同一份」——**这个假设是错的**：
+     `D:\steam\...\Mods\模组兼容修复补丁\Patches` 与 `D:\RimWorld-1.6\Mods\...\Patches`
+     是**两个独立目录**。实测 1.6 侧停在 21/22 个文件与仓库不同
+     （差的是 `038ae1a` 那次「22 个 XML 补全文件名职责」加的 2 行注释 —— 语义无差，但字节不一致），
+     而 1.7 侧 22/22 一致。既然本脚本负责「让两个环境都跟上仓库」，Patches 必须一起管。
 """
 import os, sys, shutil, subprocess, hashlib
 
@@ -81,6 +86,12 @@ for d, label in TARGETS:
     for L in LANGS:
         pairs.append((os.path.join(ROOT, 'Languages', L, 'Keyed', 'GNH_LocalFixes.xml'),
                       os.path.join(d, 'Languages', L, 'Keyed', 'GNH_LocalFixes.xml')))
+    # 2026-11-29 加：Patches/ 也要部署（1.6 与 1.7 是两个独立目录，不共享）
+    _pdir = os.path.join(ROOT, 'Patches')
+    if os.path.isdir(_pdir):
+        for _n in sorted(os.listdir(_pdir)):
+            if _n.lower().endswith('.xml'):
+                pairs.append((os.path.join(_pdir, _n), os.path.join(d, 'Patches', _n)))
     for src, dst in pairs:
         if not os.path.exists(src):
             miss += 1
