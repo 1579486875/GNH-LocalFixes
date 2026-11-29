@@ -90,6 +90,9 @@
   },
   "descriptionWhitespaceTrim": {
    "reason": "【68】全局修补：目标是「所有 Def 的 description 字段」，不是某个模组提供的类型或 Def —— 任何模组的 DefInjected 翻译都可能带入首尾空白，所以没有单一目标模组。受害最明显的是 LDR（工坊 3695591404）的 LDR_ISBM_silo，但只修它一家就违背了本项的用意（全库扫描出 20 条同类翻译，横跨 6 个模组）。"
+  },
+  "graphicAppearancesNre": {
+   "reason": "【72】修的是**原版** Verse.Graphic_Appearances（原版 Wall 的 graphicClass 就是它，见 Data/Core/Defs/ThingDefs_Buildings/Buildings_Structure.xml），没有单一目标模组；它兜的是 1.7 引擎级缺陷（Resources.LoadAll 在 Waylith 下返回空）"
   }
  }
 }

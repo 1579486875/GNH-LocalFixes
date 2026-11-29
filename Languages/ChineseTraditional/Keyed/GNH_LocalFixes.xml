@@ -223,4 +223,6 @@
 本項在遊戲啟動時把那些查不到的 `hediffName` 還原成 `defName` —— RJW 本體 61 個 RacePartDef 裡 60 個兩者完全相同、0 個不同。
 
 ⚠ 只改記憶體裡的 Def 資料，不動漢化包的檔案；換任何漢化包都管用。</GNH_LocalFixes_Toggle_rjwRacePartHediffNameFix_Desc>
+  <GNH_LocalFixes_Toggle_graphicAppearancesNre>1.7 牆/岩貼圖空引用把 TPS 拖到 0（【72】）</GNH_LocalFixes_Toggle_graphicAppearancesNre>
+  <GNH_LocalFixes_Toggle_graphicAppearancesNre_Desc>2026-11-29 實機：16 秒內刷出 1,078 條「Exception printing Wall#### at (x, 0, z): NullReferenceException」，同一時刻 TPS 0.0（2,389 ms/tick）、地圖上出現洋紅方塊。根因在 1.7 引擎：Wall 原版就用 Graphic_Appearances，它靠 ContentFinder&lt;Texture2D&gt;.GetAllInFolder 填 subGraphics，而那個 API 走 Resources.LoadAll —— 在 Waylith 下對打包資源回傳空（貼圖其實就在 Assets.zip 裡）。subGraphics 全 null 後 MatSingle 必拋 NRE。同一局的 450 個音效「no resolvedGrains」也是它。★ 本項【不恢復貼圖】，那些建築仍顯示為洋紅方塊；它只把 NRE 兜住，讓 TPS 從 0.0 恢復、日誌不再每幀漲。★ 只吞 NullReferenceException，其餘異常原樣上拋；官方修好引擎後自動不再觸發。</GNH_LocalFixes_Toggle_graphicAppearancesNre_Desc>
 </LanguageData>

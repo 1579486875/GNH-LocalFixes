@@ -299,6 +299,9 @@ namespace GNH.LocalFixes
 
             TryInstall("steamWorkshopHook", "SteamWorkshopHookFix", SteamWorkshopHookFix.Install);
             TryInstall("crossPromotionUnpatch", "CrossPromotionUnpatch", CrossPromotionUnpatch.Install);
+            // 【72】1.7 的 Resources.LoadAll 失效 → Graphic_Appearances 全空 → 每次渲染 NRE → TPS 归零。
+            // 放在 Crash 组：它兜的是「每帧抛异常」这种会把帧数拖死的情况。
+            TryInstall("graphicAppearancesNre", "GraphicAppearancesNreFix", GraphicAppearancesNreFix.Install);
 
             // ⚠ RimUnityPostFxUnpatch 曾经也在这里装（2026-10-16 加，2026-10-17 由用户指示移除）。
             //
