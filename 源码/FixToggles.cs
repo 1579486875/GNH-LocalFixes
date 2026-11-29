@@ -551,7 +551,6 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "★ 只吞 NullReferenceException，其余异常原样往上抛；"
                 + "官方修好引擎后本项自动不再触发（它只在真抛 NRE 时才动作）。"),
 
-
             new Entry("baseGenMimicSpawnerQuiet", GroupSpam,
                 "古代神殿警告刷屏（【17】）",
                 "生成古代神殿时，每个小格子都会刷一条「找不到 mimicSpawner 规则」的警告（实测一次开局 34 条）。"
