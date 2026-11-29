@@ -14,8 +14,8 @@ using Verse;
 namespace GNH.LocalFixes
 {
     // ==========================================================================
-    // 【72】1.7 的 Resources.LoadAll 失效 → 墙/岩等 Graphic_Appearances 全空
-    //       → 每次渲染抛 NRE → TPS 归零、地图上出现洋红方块
+    // 【72】Graphic_Appearances 的 subGraphics 变全 null → 每次渲染抛 NRE
+    //       → TPS 归零、地图上出现洋红方块（实测诱因：模组贴图被转成裸 .dds，Waylith 读不出来）
     // ==========================================================================
     //
     // 【① 症状（2026-11-29 实机，18 MB 日志为证）】
@@ -64,8 +64,21 @@ namespace GNH.LocalFixes
     //        `ContentFinder<AudioClip>.GetAllInFolder(clipFolderPath)`
     //      —— 同一个失效的 API。所以这也是「UI 悬停、建筑破坏、子弹命中等音效没声音」的原因。
     //
-    //   **结论：这是 1.7 测试版引擎级的缺陷，不是任何模组的问题，
-    //     也不可能靠改第三方文件解决（模板【铁律】2）。**
+    //   **结论（2026-11-29 19:37 按玩家实机结果订正）**：
+    //     我最早把根因判成「1.7 引擎的 Resources.LoadAll 失效」，**那个判断是错的** ——
+    //     玩家把「贴图优化」生成的 .dds 全部清掉之后，问题立刻消失。
+    //
+    //     真实机制：模组目录里的同名贴图**同时存在 .dds 与原 .png**
+    //     （实测 蚂蚁战争种族 roo.antyracemod 的
+    //       Cont/Textures/Things/Building/Linked/Wall/Wall_Atlas_Refleum.dds 68,448 B
+    //       与同名 .png 92,969 B 并存），Waylith 读那张裸 .dds 读不出来，
+    //     原 .png 又排在它后面 → GetAllInFolder 拿到的纹理名为空/不匹配 →
+    //     subGraphics 全 null → MatSingle 必抛 NRE。
+    //
+    //     所以这是「第三方贴图优化工具产出的 .dds 与 1.7 引擎不兼容」，
+    //     既不是原版缺陷，也不是任何模组作者的错。
+    //     Resources.LoadAll 那条分析保留在上面，作为「原版回退也可能不可用」的第二顺位解释 ——
+    //     但按实测，它不是这次的主因。
     //
     // 【③ 那这一项做什么 —— 只兜崩溃，不假装修好了】
     //
@@ -134,8 +147,7 @@ namespace GNH.LocalFixes
                 }
 
                 Log.Message("[GNH LocalFixes] 已安装【72】Graphic_Appearances 空引用兜底（" + n
-                    + " 个成员）。它拦的是 1.7 引擎级缺陷：Resources.LoadAll 在 Waylith 下返回空，"
-                    + "导致 Graphic_Appearances 的 subGraphics 全为 null，每次渲染抛 NullReferenceException。"
+                    + " 个成员）。它拦的是「贴图读不出来 → subGraphics 全 null → 每次渲染抛 NRE」这种情况（实测主因：模组贴图被转成裸 .dds 后 1.7 读不出）。"
                     + "★ 本项【不恢复贴图】（那些建筑仍显示为洋红方块），只把 NRE 兜住，"
                     + "让 TPS 从 0.0 恢复、日志不再每帧增长。贴图要等官方修好引擎。"
                     + "官方修好后本项自动不再触发。");
@@ -197,8 +209,7 @@ namespace GNH.LocalFixes
             // ErrorOnce 按 key 去重：同一局只说明一次，不会自己变成刷屏源。
             // 用 Warning 而不是 Error —— 它是「已被兜住」的状态，不是新错误。
             Log.WarningOnce("[GNH LocalFixes] 【72】拦下一次 Graphic_Appearances 空引用。"
-                + "根因：1.7（Waylith）的 Resources.LoadAll 对原版打包资源返回空，"
-                + "Graphic_Appearances 的 subGraphics 全为 null（贴图在 Assets.zip 里，读它的 API 坏了）。"
+                + "根因：Graphic_Appearances 的 subGraphics 为 null（最常见诱因是贴图被转成裸 .dds 后 1.7 读不出来）。"
                 + "本项已把 NRE 兜住，TPS 不会再被它拖到 0；但那些建筑仍显示为洋红方块，"
                 + "等官方修复引擎后本项自动失效。本条只说明一次。", ErrorOnceKey);
         }
