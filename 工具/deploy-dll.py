@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""deploy-dll.py · 把仓库里的 DLL/About/Languages 部署到 1.7 与 1.6 两个副本。
+r"""deploy-dll.py · 把仓库里的 DLL/About/Languages 部署到 1.7 与 1.6 两个副本。
 
 ## 为什么单独做一个
 
