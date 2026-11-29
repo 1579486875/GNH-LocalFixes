@@ -336,6 +336,9 @@ namespace GNH.LocalFixes
             //    41：DeepProfiler 跟着 logVerbose 一起跑，打印整棵调用树并累积对象
             //    42：读档时 /fixPawn 的空引用登记
             TryInstall("logSpamFilter", "LogSpamFilterFix", LogSpamFilterFix.Install);
+            // 【73】1.7 的 Resources.LoadAll 读不出打包音频 → 空音效每次悬停刷一条红字。
+            // 与【39】同属日志刷屏组，但它拦的是「TryPlay 且 grains 为空」这一条路径。
+            TryInstall("subSoundGrainsQuiet", "SubSoundGrainsQuietFix", SubSoundGrainsQuietFix.Install);
             TryInstall("deepProfilerQuiet", "DeepProfilerQuietFix", DeepProfilerQuietFix.Install);
             TryInstall("fixPawnScribeNull", "FixPawnScribeNullFix", FixPawnScribeNullFix.Install);
 

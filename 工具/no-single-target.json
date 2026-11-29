@@ -93,6 +93,9 @@
   },
   "graphicAppearancesNre": {
    "reason": "【72】修的是**原版** Verse.Graphic_Appearances（原版 Wall 的 graphicClass 就是它，见 Data/Core/Defs/ThingDefs_Buildings/Buildings_Structure.xml），没有单一目标模组；它兜的是 1.7 引擎级缺陷（Resources.LoadAll 在 Waylith 下返回空）"
+  },
+  "subSoundGrainsQuiet": {
+   "reason": "【73】修的是**原版** Verse.Sound.SubSoundDef（Mouseover_Standard 就是原版 SoundDef），没有单一目标模组；它兜的是 1.7 引擎级缺陷（Resources.LoadAll 读不出打包音频）"
   }
  }
 }

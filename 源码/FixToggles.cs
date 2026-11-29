@@ -742,6 +742,17 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "★ 整条全是空白的 description 不动，否则会把「首尾空白」升级成「empty description」；"
                 + "★ 作者哪天自己改对了，本项就什么都不做；关掉本项 → 红字原样回来。"),
 
+            new Entry("subSoundGrainsQuiet", GroupSpam,
+                "鼠标悬停音效刷红字（【73】）",
+                "2026-11-29 实机：一进主菜单，鼠标划过按钮就刷「Cannot play Mouseover_Standard ... "
+                + "No resolved grains」，整局 466 条，光点开一次设置界面就几十条。"
+                + "根因在 1.7 引擎：Mouseover_Standard 是原版 SoundDef，它的 AudioGrain_Folder 靠 "
+                + "ContentFinder<AudioClip>.GetAllInFolder 取音频，而那个 API 走 Resources.LoadAll —— "
+                + "在 Waylith 下对打包音频返回空（音频其实就在 Assets.zip 里，"
+                + "实测 MouseoverButtonCategory_2a~2d.ogg 四个文件都在）。"
+                + "★ 本项【不恢复声音】—— 那些音效依然不会响，只是不再刷红字；"
+                + "官方修好引擎后本项自动不再触发（只在 grains 真的为空时才拦）。"),
+
             // ---------------- 兼容与判定 ----------------
             new Entry("patchVerbPropertiesAdjustedRange", GroupCompat,
                 "射程计算空引用（【2】）",
