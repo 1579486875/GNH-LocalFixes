@@ -68,6 +68,24 @@ def read_package_ids():
     return pairs
 
 
+def _pkg_id_of(about_path):
+    """取 About.xml 里【本模组自己】的 packageId。
+
+    ⚠ 只能取 <ModMetaData> 的直接子节点：`<modDependencies>` 块里也有 `<packageId>`，
+       而且常排在前面。用 re.search 取第一个会拿到 Harmony 的 id ——
+       于是「Guards For Me」这类「依赖块写在自家 id 之前」的模组会被判成
+       "目录找不到"（2026-11-29 实测的假否定，工坊 1855885448）。
+    """
+    try:
+        import xml.etree.ElementTree as ET
+        raw = open(about_path, 'rb').read()
+        root = ET.fromstring(raw.decode('utf-8-sig'))
+        el = root.find('packageId')
+        return (el.text or '').strip() if el is not None else None
+    except Exception:
+        return None
+
+
 def find_mod_dir(pkg_id):
     """在本地 Mods 与工坊目录里找到 packageId 对应的模组目录。"""
     want = pkg_id.lower()
@@ -83,12 +101,8 @@ def find_mod_dir(pkg_id):
                 ab = os.path.join(d, 'About', 'About.xml')
                 if not os.path.isfile(ab):
                     continue
-                try:
-                    txt = open(ab, encoding='utf-8', errors='ignore').read()
-                except Exception:
-                    continue
-                mm = re.search(r'<packageId>\s*([^<\s]+)', txt, re.I)
-                if mm and mm.group(1).strip().lower() == want:
+                pid = _pkg_id_of(ab)
+                if pid and pid.lower() == want:
                     return d, '本地'
         else:
             # 工坊是「一个数字 ID 一个子目录」，先扫 About
@@ -99,12 +113,8 @@ def find_mod_dir(pkg_id):
                 ab = os.path.join(d, 'About', 'About.xml')
                 if not os.path.isfile(ab):
                     continue
-                try:
-                    txt = open(ab, encoding='utf-8', errors='ignore').read()
-                except Exception:
-                    continue
-                mm = re.search(r'<packageId>\s*([^<\s]+)', txt, re.I)
-                if mm and mm.group(1).strip().lower() == want:
+                pid = _pkg_id_of(ab)
+                if pid and pid.lower() == want:
                     return d, '工坊'
     return None, None
 

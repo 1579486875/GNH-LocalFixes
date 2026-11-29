@@ -90,8 +90,15 @@ if "1.7" not in " ".join(sv):
     add("ERROR", "supportedVersions 里没有 1.7", "")
 
 # packageId / author
-pid = re.search(r"<packageId>([^<]*)</packageId>", about)
-print("  packageId: " + (pid.group(1) if pid else "?"))
+# ⚠ 只认 <ModMetaData> 的直接子节点：<modDependencies> 里也有 <packageId>，
+#   用 re.search 取第一个会显示成 Harmony 的 id（2026-11-29 实测的假阴性）。
+try:
+    _root = ET.fromstring(about.encode("utf-8"))
+    _el = _root.find("packageId")
+    _pid = (_el.text or "").strip() if _el is not None else "?"
+except Exception:
+    _pid = "?"
+print("  packageId: " + _pid)
 au = re.search(r"<author>([^<]*)</author>", about)
 print("  author: " + (au.group(1) if au else "?"))
 if au and au.group(1).strip() != "大赢经直插白皮赢道":
