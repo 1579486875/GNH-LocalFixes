@@ -111,13 +111,19 @@ namespace GNH.LocalFixes
                 return;
             }
 
-            // 简介里那句是「……现在 42 条，条条独立。」
-            // 只认这一种写法，宁可漏检也不误报。
+            // 简介里的写法换过一次，两种都要认：
+            //   旧：「……现在 42 条，条条独立。」
+            //   新：「■ 修复速览（73 条，编号与设置界面一一对应）」
+            // 只认这两种，宁可漏检也不误报。
             Match m = Regex.Match(text, @"现在\s*(\d+)\s*条");
             if (!m.Success)
             {
-                Log.Warning("[GNH LocalFixes] About.xml 简介里找不到「现在 N 条」这个句式，"
-                    + "文档数字自检跳过。实际注册 " + actual + " 项。");
+                m = Regex.Match(text, @"修复速览\s*[（(]\s*(\d+)\s*条");
+            }
+            if (!m.Success)
+            {
+                Log.Warning("[GNH LocalFixes] About.xml 简介里既没有「现在 N 条」也没有"
+                    + "「修复速览（N 条」，文档数字自检跳过。实际注册 " + actual + " 项。");
                 return;
             }
 
