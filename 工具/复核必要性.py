@@ -120,23 +120,51 @@ def find_mod_dir(pkg_id):
 
 
 def newest_mtime(d):
-    """目录内最新文件的 mtime（跳过 obj/bin 与备份目录，那些不代表模组本身更新）。"""
+    """判断「这个模组有没有被作者更新过」的时间戳。
+
+    ⚠ 判据订正（2026-11-29 实测）：第一版取**整个目录**里最新的文件 mtime，
+       结果 30 个模组全被报成「需重查」—— 因为游戏运行时会在模组目录里写
+       `Prefs`/缓存/日志之类的文件（实测 mtime 全集中在 11:08~11:39 那半小时，
+       正是上一次启动的时间窗），而作者真正更新时只会动 `About/` 与 `Assemblies/`。
+
+    现在只看两类**作者才会动**的东西：
+      · `About/About.xml`（版本号、描述、依赖，作者一改这里）
+      · `Assemblies/**/*.dll`（C# 模组真正的产物）
+    两者都没有（纯 XML/语言包）时，才回退到全目录扫描。
+    """
+    anchors = []
+    ab = os.path.join(d, 'About', 'About.xml')
+    if os.path.isfile(ab):
+        anchors.append(ab)
+    asm = os.path.join(d, 'Assemblies')
+    if os.path.isdir(asm):
+        for base, dirs, names in os.walk(asm):
+            for fn in names:
+                if fn.lower().endswith('.dll'):
+                    anchors.append(os.path.join(base, fn))
+
+    if not anchors:
+        # 纯内容模组：回退到全目录，但仍跳过明显的运行时产物
+        for base, dirs, names in os.walk(d):
+            low = base.lower()
+            if 'obj' in low or '\\bin' in low or '\\.git' in low:
+                dirs[:] = []
+                continue
+            for fn in names:
+                if fn.lower().endswith(('.log', '.tmp', '.cache')):
+                    continue
+                anchors.append(os.path.join(base, fn))
+
     newest = 0.0
     newest_file = ''
-    for base, dirs, names in os.walk(d):
-        low = base.lower()
-        if 'obj' in low or '\\bin' in low or '\\.git' in low:
-            dirs[:] = []
+    for p in anchors:
+        try:
+            m = os.path.getmtime(p)
+        except Exception:
             continue
-        for fn in names:
-            p = os.path.join(base, fn)
-            try:
-                m = os.path.getmtime(p)
-            except Exception:
-                continue
-            if m > newest:
-                newest = m
-                newest_file = p
+        if m > newest:
+            newest = m
+            newest_file = p
     return newest, newest_file
 
 
