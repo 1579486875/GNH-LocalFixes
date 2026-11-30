@@ -75,10 +75,23 @@ namespace GNH.LocalFixes
                 for (int i = 0; i < FixToggles.All.Length; i++)
                 {
                     string g = FixToggles.All[i].Group;
-                    if (g != FixToggles.GroupDiagnostics && g != FixToggles.GroupAdvanced)
+                    if (g == FixToggles.GroupDiagnostics || g == FixToggles.GroupAdvanced)
                     {
-                        actual++;
+                        continue;
                     }
+                    // 【2026-11-30 订正】`xmlPatchGate` 也要排除。
+                    //   它在 GroupXmlPatches，描述里明写「★ 这一项只决定「开关是否生效」，
+                    //   本身不修任何问题」—— 与诊断工具、DeepProfilerQuiet 同属
+                    //   「占一个开关、不算一条修复」。
+                    //   漏排它的后果：actual 算成 75，而 About/README/编号体系都是 74，
+                    //   于是每次启动都刷一条假的「文档与实际不一致：74 vs 75」。
+                    //   实测见 2026-11-30 20:56:36 的日志。
+                    if (string.Equals(FixToggles.All[i].Id, "xmlPatchGate",
+                                      StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+                    actual++;
                 }
             }
             if (actual <= 0)
