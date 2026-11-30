@@ -240,7 +240,7 @@ new Entry("allDiagnostics", GroupDiagnostics,
                 "RjwOrgasmDiagProbe.Install"),
 
             new Entry("parsedIntLocator", GroupDiagnostics,
-                "定位「Parsed X as int」的具体来源文件（默认关闭）",
+                "定位「Parsed X as int」的来源文件（默认关闭）",
                 "第三轮日志诊断里那 181 条 `Parsed <小数> as int.`，141 条已由【61】修掉，"
                 + "**还剩约 40 条没定位** —— 堆栈是 `ParseAndSetComplexTypeField_System_Int32`，"
                 + "日志里既没有 defName 也没有文件名，光看日志找不出来；"
@@ -310,43 +310,43 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
             // 本组排在最前的是【1】：它不修某一条具体症状，而是「整批补丁能不能装上」的地基 ——
             // 一个模组的 dll 引用了不存在的程序集，游戏枚举类会整体失败，排在它后面的模组全部扫不到。
             new Entry("assemblyGetTypesFallback", GroupCrash,
-                "坏程序集不再拖垮整批补丁（【1】）",
+                "【1】坏程序集不再拖垮整批",
                 "某个模组的 dll 引用了根本不存在的程序集时，游戏枚举「所有类」会整体失败，"
                 + "排在后面的模组就全部扫不到。本项把「整份清单作废」降级成「少几个类，但清单还能用」。"),
 
             new Entry("fixVfeeInstrumentSpace", GroupCrash,
-                "修复 VFE Empire「乐器空间」的空引用崩溃（【5】）",
+                "【5】VFE Empire「乐器空间」空引用",
                 "给 VFE Empire 那句会崩的判断补上空值保护：不补的话，九个用到「乐器空间」的爵位"
                 + "（Archcount / Marquess / Archduke 等）的房间需求无法正常工作。"
                 + "★ 多数情况下不必手动关：本项自带探测，一旦发现原版那句判断已经安全（多半是作者自己修好了），"
                 + "会自动让路、什么都不做。"),
 
             new Entry("crossPromotionUnpatch", GroupCrash,
-                "打开「模组」页面崩溃（【6】）",
+                "【6】打开「模组」页面崩溃",
                 "CrossPromotion 在模组页面里去取 Steam 信息，会调用 Steam 官方早已废弃的接口，"
                 + "导致一打开「模组」页面就崩。本项把它那段前置处理摘掉。"),
 
             new Entry("ccoeReflection", GroupCrash,
-                "CCOE 的反射异常红字（【9】）",
+                "【9】CCOE 反射异常红字",
                 "CCOE 有三个前缀方法在「角色没有对应组件」时会抛 System.Reflection.TargetException，"
                 + "让月经结算流程失败并刷红字。本项把三处都改成安全写法。"),
 
             new Entry("techHediffsZeroBudget", GroupCrash,
-                "植入体预算为 0 时的空引用崩溃（【10】）",
+                "【10】植入体预算为 0 时崩溃",
                 "原版在「植入体预算恰好为 0」时会以 0 权重抽到 null 然后解引用崩溃。本项补上空值保护。"),
 
             new Entry("musicManagerFadeout", GroupCrash,
-                "音乐淡出每帧报错（【12】）",
+                "【12】音乐淡出每帧报错",
                 "「乐器」分组里混进真实类型不是乐器的对象时，音乐淡出会每帧抛 InvalidCastException。"
                 + "本项在源头拦截并附带一层兜底。"),
 
             new Entry("nmmIdeoTrackerNull", GroupCrash,
-                "开新局卡死在生成阶段（【16】）",
+                "【16】连开新局卡死在生成阶段",
                 "NudityMattersMore 的 CoverBody.UpdateIdeo 会在「静态表里残留同号记录」时解引用空引用，"
                 + "把整条角色生成流程掀翻——表现就是同一个进程里连续开新局会卡死。本项在它之前清掉残留。"),
 
             new Entry("alliesAreHelpfulCurJobNull", GroupCrash,
-                "Allies are Helpful 的角色空引用（【20】）",
+                "【20】Allies are Helpful 角色空引用",
                 "该模组在「角色当前没有工作」这个常见情形下没有拦住，会读空对象并中断 TickRare。"
                 + "本项把那几处读 Job 字段的地方改成 null 安全写法。"),
 
@@ -354,17 +354,17 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
             //   是同一场崩溃的两条不同路径 —— 【6】摘掉跨模组推广的整段前置处理，
             //   本项把「取工坊信息」这条链路上的空值与异常再兜一层。两项都开着最稳。
             new Entry("steamWorkshopHook", GroupCrash,
-                "Steam 工坊信息崩溃（第二道保险【22】）",
+                "【22】Steam 工坊信息崩溃（第二道保险）",
                 "与上一项是同一场崩溃的另一条路：把「取工坊信息」这条链路上的空值与异常接住。"
                 + "两项都开着最稳。"),
 
             new Entry("srceLibConcurrency", GroupCrash,
-                "雪兔公共库的并发崩溃（【25】）",
+                "【25】雪兔公共库并发崩溃",
                 "SRCELib 的两个静态缓存全程没有锁，并行渲染下会同时扩容、写坏集合，"
                 + "导致部分角色每次绘制都抛异常、干脆不显示。本项给它套一把锁。"),
 
             new Entry("gfmIdleCombatDeepCopy", GroupCrash,
-                "Guards For Me 的行为树残缺（【26】）",
+                "【26】Guards For Me 行为树残缺",
                 "该模组的 DeepCopy 是从原版复制来的，忘了把强转的目标类型一起改，必然抛 InvalidCastException，"
                 + "导致三棵行为树没被复制、用到它们的种族 AI 行为缺失。本项只改那两条 IL 指令。"),
 
@@ -372,7 +372,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
             //   它修的不是某一个模组，而是「一个补丁类坏掉、整批补丁陪葬」这个结构性问题，
             //   影响面比同组任何一条都大 —— 读这一组时请把它当第 0 条看。
             new Entry("harmonyPatchClassIsolate", GroupCrash,
-                "单个补丁失败不再连累整批（【44】）",
+                "【44】一个补丁报错不再让整批失效",
                 "Harmony 批量安装补丁时没有逐个兜底：只要有一个补丁类找不到目标方法，"
                 + "整批安装立刻中断，排在后面的全部不生效。而模组通常把安装写在静态构造里，"
                 + "于是「一个方法改了签名」会变成「整个模组几十个功能集体消失」，"
@@ -384,7 +384,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 "GNH.LocalFixes.Patch_PatchClassProcessor_Isolate"),
 
             new Entry("rjwPawnGenPostfixNull", GroupCrash,
-                "RJW 生成失败被放大成世界生成崩溃（【49】）",
+                "【49】RJW 生成失败被放大成世界生成崩溃",
                 "RJW 给「生成小人」挂的那段后处理没有判空：一旦上游重试了上百次之后"
                 + "只能返回空（例：某个派系的 BOSS 基因组合必死），它还是会对空对象做后处理，"
                 + "当场抛空引用。这一抛不要紧，它位于世界生成的派系步骤里，"
@@ -396,7 +396,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 "GNH.LocalFixes.RjwPawnGenPostfixNullFix"),
 
             new Entry("xiuxianCopyBookGuard", GroupCrash,
-                "边缘仙路配方补丁在 DefOf 就绪前必崩（【52】）",
+                "【52】边缘仙路配方补丁在 DefOf 就绪前必崩",
                 "边缘仙路（RimImmortal-Core）在「配方生成结果」那一步挂了一个 postfix，"
                 + "里面用 try/catch 包住自己的逻辑，但**收尾的 finally 里又去解引用同一个 DefOf 字段** ——"
                 + "而 DefOf 要等所有 Def 加载完才注入，那时它还是 null。"
@@ -413,7 +413,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
             //   【60】关掉 Just A Flesh Wound 对致命伤害的重算 —— 两者各管一段，缺一都不算修完。
             //   取证依据来自诊断组的「世界生成期死亡取证」（默认关闭）。
             new Entry("pawnGenRestorePartGuard", GroupCrash,
-                "世界生成期装义体被误判死亡（【53】）",
+                "【53】世界生成期装义体被误判死亡",
                 "世界生成时会先给派系成员装配义体。原版装义体的代码里有一句"
                 + "「把这个部位恢复成原样」，而这句话默认会顺手做一次死亡判定 ——"
                 + "可装配本身还没做完，判定自然是错的，于是小人当场被判定死亡，"
@@ -427,7 +427,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "该拦的照样拦，没有一处功能被拿掉。"),
 
             new Entry("twilightGameComponentRebuild", GroupCrash,
-                "贞操科技的核心组件从来没被创建（【54】）",
+                "【54】贞操科技的核心组件从来没被创建",
                 "「缇瓦莱特贞操科技」把「高潮许可挑战」的全部状态放在一个游戏组件里，"
                 + "但那个组件的构造函数写成了无参形式，而引擎统一按"
                 + "「给你一个 Game 对象」的方式去创建它 —— 参数对不上，创建失败，"
@@ -442,7 +442,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "★ 旧存档里没有这个节点，首次加载按空列表起步（正是它本该有的起点），不崩不丢数据。"),
 
             new Entry("jafwLethalDamageGenGuard", GroupCrash,
-                "世界生成期被「Just A Flesh Wound」判死（【60】）",
+                "【60】世界生成期被「Just A Flesh Wound」判死",
                 "「[Kit] Just A Flesh Wound」重做了致命伤害：它把每一条 MissingBodyPart "
                 + "按「该部位的最大生命值」折算成伤害、四肢还有倍率，从一份「韧性」里扣，扣光就判死。"
                 + "问题在于——**装义体本身就会产生一批 MissingBodyPart**"
@@ -460,7 +460,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
 
             // 【62】第三轮日志诊断 P2-2：雪兔的分层建筑渲染在非主线程加载贴图。
             new Entry("snowRabbitGraphicThread", GroupCrash,
-                "雪兔的分层建筑上层显示成紫块（【62】）",
+                "【62】雪兔的分层建筑上层显示成紫块",
                 "「SnowRabbit」（工坊 3643594275）的 `Comp_LayeredBuildingRenderer` 把贴图加载"
                 + "放在了 `Initialize()` 里，而 `Initialize` 会被 `ThingWithComps.ExposeData` 触发 ——"
                 + "**`ExposeData` 读档时跑在 ScribeLoader 的异步线程上，不是主线程**。"
@@ -476,7 +476,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
 
             // 【63】第三轮日志诊断 P1-2：RitualObligation 的 ID 恒为 0，注册时撞车。
             new Entry("ritualObligationId", GroupCrash,
-                "读档时「仪式义务」的 ID 撞车（【63】）",
+                "【63】读档时「仪式义务」的 ID 撞车",
                 "读档刷三条 `Cannot register RimWorld.RitualObligation, (id=RitualObligation_0 …)`，"
                 + "其中 `_0` 说明那个对象的 load id 是 **0**。"
                 + "反编译 `RimWorld.RitualObligation` 确认：`public int ID;` 默认就是 0，"
@@ -501,7 +501,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
             // 实测本机配置 1,074 个模板全都没这两个键 ⇒ 编辑器一开必然崩。
             // 修法：读盘后补空列表（治本）+ 绘制前兜一层（第二道防线）。
             new Entry("backstoryTraitsNullGuard", GroupCrash,
-                "背景故事创建器一打开就报空引用、特性栏画不出来（【70】）",
+                "【70】背景故事创建器一打开就报空引用",
                 "「背景故事创建器」（BackstoryConstructor，工坊 2907131508）的编辑器窗口一打开就抛 `NullReferenceException`，表现是「禁用特性」与「绑定特性」两栏整个画不出来、加号点不动。"
                 + "\n\n"
                 + "根因是作者那边三个缺陷叠在一起：① `BackstoryTemplate` 构造函数是空的，`forcedTraits` / `disallowedTraits` 两个列表初值是 null；② `ExposeData` 里 `Scribe_Collections.Look` 的第 4 个参数是 `ctorArgs`、**不是默认值**，配置文件里没有这个键时字段保持 null；③ 绘制函数里 `first.Contains(...)` 不判空。"
@@ -522,7 +522,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
             //   它的工作是 `[StaticConstructorOnStartup]` 静态构造里做的纯数据修正。
             //   填了会让闸门按 PatchClass 方式去查、查不到就报错。
             new Entry("rjwRacePartHediffNameFix", GroupCrash,
-                "RJW 的 RacePartDef 译名被汉化包翻错，刷 700 条红字（【71】）",
+                "【71】RJW 的 RacePartDef 译名被汉化包翻错",
                 "日志里成片刷「[RJW] Could not find a HediffDef named 肛门 referenced by "
                 + "RacePartDef named Anus.」这类错误。\r\n\r\n"
                 + "根因**不是 RJW 的 bug**：`rjw.RacePartDef.hediffName` 存的是 HediffDef 的 "
@@ -538,7 +538,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "验证不过就保持原样（宁可留一条红字，也不静默改可能合法的数据）。"),
 
             new Entry("graphicAppearancesNre", GroupCrash,
-                "1.7 墙/岩贴图空引用把 TPS 拖到 0（【72】）",
+                "【72】1.7 墙/岩贴图空引用把 TPS 拖到 0",
                 "2026-11-29 实机：16 秒内刷出 1,078 条「Exception printing Wall#### at (x, 0, z): "
                 + "NullReferenceException」，同一时刻 TPS 0.0（2,389 ms/tick）、地图上出现洋红方块。"
                 + "Wall 原版就用 Graphic_Appearances，它靠 ContentFinder<Texture2D>.GetAllInFolder "
@@ -552,17 +552,17 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "官方修好引擎后本项自动不再触发（它只在真抛 NRE 时才动作）。"),
 
             new Entry("baseGenMimicSpawnerQuiet", GroupSpam,
-                "古代神殿警告刷屏（【17】）",
+                "【17】古代神殿生成时警告刷屏",
                 "生成古代神殿时，每个小格子都会刷一条「找不到 mimicSpawner 规则」的警告（实测一次开局 34 条）。"
                 + "原版那条路径本来就是「拒绝 + 什么都不做」，所以本项只是不再刷警告，行为完全等价。"),
 
             new Entry("rjwGenesSpamQuiet", GroupSpam,
-                "RJW-Genes 调试刷屏（【21】）",
+                "【21】RJW-Genes 调试刷屏",
                 "开发者模式下每帧都写一行 [RJW-Genes] multipreg checks（实测一局 3 万条、占整份日志 65%），"
                 + "把真正要看的问题全埋掉。本项只拦这一句，该模组的报错与警告照常输出。"),
 
             new Entry("vehicleFrameworkDebug", GroupSpam,
-                "Vehicle Framework 调试菜单报错（【23】）",
+                "【23】Vehicle Framework 调试菜单报错",
                 "打开开发者生成菜单后，该模组找不到对应的 PawnKind 会报错。"
                 + "本项把「找不到就报错」改成「查不到就静默跳过」。"),
 
@@ -572,7 +572,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
             //   SoundDef_Replacement.xml **0 个**，全库 grep `SoundReplacementDef` **0 命中** ——
             //   作者后来的版本已经把那个文件删了，症状不可能再现。
             new Entry("filterRjwpeStaleDefs", GroupSpam,
-                "PE 模组的残留 def 报错（【28】）",
+                "【28】PE 模组的残留 def 报错",
                 "RJW PE 的 SoundDef_Replacement.xml 用的是已被作者改名的旧类型 rjwpe.SoundReplacementDef"
                 + "（2025-09-04 起改叫 rjwpe.VoiceReplacementDef，新文件 ReplacementDef_Voice.xml 已完整实现该功能），"
                 + "旧版启动时必报「Type ... is not a Def type」。那批定义从来没生效过，"
@@ -582,7 +582,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 "GNH.LocalFixes.Patch_LoadModXML_FilterRjwpeStaleDefs"),
 
             new Entry("riFurnitureRoyalCompatQuiet", GroupSpam,
-                "RI-Furniture 皇权自检刷屏（【29】）",
+                "【29】RI-Furniture 皇权自检刷屏",
                 "每次启动刷 54 条「皇权房间要求补丁未生效」。成因是 disroom.mashiro 把爵位的"
                 + " throneRoomRequirements / bedroomRequirements 整片清空，而那是玩家故意启用的效果 ——"
                 + " RI 的家具因此必然加不进去，属于预期中的设计冲突。"
@@ -591,7 +591,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
             // 2026-10-30 定位：原版只让「需要实时绘制」的建筑进 DynamicDrawPhase 循环，
             //   RavenRace 的史莱姆覆盖层在那里读一个没有判空的静态设置，取不到就每帧抛 NRE。
             new Entry("realtimeDrawNreSwallow", GroupSpam,
-                "实时绘制空引用刷屏（【38】）",
+                "【38】逐帧绘制建筑的空引用刷屏",
                 "某些建筑（如 Dubs Rimatomics 的反应堆控制台）需要逐帧绘制，"
                 + "而 RavenRace 的史莱姆覆盖层在这条路上读一个没有判空的静态设置 —— "
                 + "取不到就每帧抛一次 NullReferenceException。实测 8.5 小时刷出 66 万条 ERROR、"
@@ -602,7 +602,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 "GNH.LocalFixes.Patch_Thing_DynamicDrawPhase_SwallowRealtimeNre"),
 
             new Entry("logSpamFilter", GroupSpam,
-                "三处调试输出刷屏（【39】）",
+                "【39】日志刷屏修复",
                 "WeaponStats（工坊 974066449）在 Source\\WeaponsTab\\Turret.cs:74 里写着 "
                 + "Log.Message(th.def.defName) —— 每开一次武器统计面板，每个炮塔就刷一行"
                 + "（实测 21 点一小时 2,737 条，Turret_MiniTurret 552 次）；同文件还有固定串「Update weapons list」。"
@@ -616,7 +616,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "只动这三句，其它日志一律照常输出。"),
 
             new Entry("fixPawnScribeNull", GroupSpam,
-                "读档刷上百条 /fixPawn 报错（【40】）",
+                "【40】读档刷上百条 /fixPawn 报错",
                 "「裸体评价」的 Fixation 组件在 PostExposeData 里**无条件**执行 "
                 + "Scribe_References.Look(ref fixPawn, \"fixPawn\")，而这些存档里的 fixPawn "
                 + "在 1.6→1.7 迁移后解析不出来（null）—— 于是登记了一个 null loadID，"
@@ -626,7 +626,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "有效引用一个字节都不动，存档序列化格式完全不变。"),
 
             new Entry("assignableCompDupeGuard", GroupSpam,
-                "同一台建筑挂了两个「可分配」组件（【41】）",
+                "【41】同一台建筑挂了两个「可分配」组件",
                 "有些存档里的床 / 座椅身上被塞进了两个 CompAssignableToPawn 系组件，"
                 + "两者用同一个父对象登记 /assignedPawns，键完全相同 —— 读档时固定刷"
                 + "「Tried to register the same list of load IDs twice」与"
@@ -637,7 +637,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "不动任何对象，不改存档格式，单组件的正常建筑完全不受影响。"),
 
             new Entry("mechanitorBandwidthGizmo", GroupSpam,
-                "机械师带宽面板每帧刷屏（【50】）",
+                "【50】机械师带宽面板每帧刷屏",
                 "选中单个机械师小人时，右上角那个「带宽」小面板会摆一排小方块表示已用带宽。"
                 + "它的排版循环有个除零隐患：行数一旦加过头，格子边长被算成 0，"
                 + "随后「每行几个」变成无穷大，循环条件永远成立 —— 跑满 1000 次后报一条错、"
@@ -651,7 +651,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 "GNH.LocalFixes.MechanitorBandwidthGizmoFix"),
 
             new Entry("factionOfPlayerNoise", GroupSpam,
-                "世界生成期刷 720 条「找不到玩家派系」（【56】）",
+                "【56】世界生成期刷 720 条「找不到玩家派系」",
                 "每次世界生成都会刷满 240 条「Could not find player faction.」，"
                 + "三次生成就是 720 条，占整份日志 ERROR 的八成以上。"
                 + "日志把责任指向三个模组的「击杀提示」补丁，但真正打出这句话的是引擎自己："
@@ -664,7 +664,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "★ 只提示一次，日志里能查到本项在工作。"),
 
             new Entry("notifyNewLinkNoise", GroupSpam,
-                "读档时「同一条设施链接被重复登记」的告警（【64】）",
+                "【64】读档时「同一条设施链接被重复登记」的告警",
                 "读档刷 12 条 `Notify_NewLink was called but the link is already here.`，"
                 + "全在 `Map.FinalizeLoading` 期间、全是 `Building_WorkTable`。"
                 + "★ **报告里说的「设施加成失效」不成立** —— 反编译原文显示："
@@ -680,7 +680,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
 
             // 【65】第三轮日志诊断 P3-5：鼠族基因扩展留了三条调试输出。
             new Entry("debugSpamPrefix", GroupSpam,
-                "读档刷「Debug:________isCustomSite」等调试输出（【65】）",
+                "【65】读档刷「Debug:____isCustomSite」等调试输出",
                 "每次读档刷三条 `Debug:________isCustomSite / parentQuest / customQuests count`。"
                 + "`Debug:` 后面那串下划线本身就说明「这是开发者准备事后删的」。"
                 + "★ 本轮定位：全库扫 5,505 个 dll + 132,043 个 xml（按 UTF-16LE 搜字符串），"
@@ -700,7 +700,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
             //   于是「总权重 0 时打 ERROR 并返回 null」的行为被完整保留进了它自己那层，
             //   绕过了 TechHediffsZeroBudgetFix 挂在 GenerateTechHediffsFor 上的 Finalizer。
             new Entry("ravenChooseImplantZeroWeight", GroupSpam,
-                "帝国头衔生成时刷「总权重 0」（【66】）",
+                "【66】帝国头衔生成时刷「总权重 0」",
                 "「Raven Race - Embers in Shadow」挑植入体的那一步（ChooseImplant）里，"
                 + "候选集经过预算筛选后可能一个「市值为正」的都不剩，"
                 + "于是它调用原版 RandomElementByWeight 时总权重为 0 —— "
@@ -714,7 +714,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "★ 关掉本项 → 回到「每次头衔生成刷一行 ERROR」的原状。"),
             // 【67】2026-11-16 第四轮全局日志诊断 §6 新增。
             new Entry("tsindGarageDoorsQuiet", GroupSpam,
-                "车库门的可选增强找不到目标 def（【67】）",
+                "【67】车库门的可选增强找不到目标 def",
                 "「TSIND Garage Doors QA」是给车库门加气密保温的可选增强，但它那两条 XPath "
                 + "没有守卫 —— 车库门本体没装时，每次启动都会刷 4 条 ERROR"
                 + "（XmlExtensions 说「Failed to find a node referenced by <xpath>」）。"
@@ -726,7 +726,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "★ 关掉本项 → 回到每次启动刷 4 条 ERROR 的原状。"),
             // 【68】2026-11-16 第五轮日志诊断新增。
             new Entry("descriptionWhitespaceTrim", GroupSpam,
-                "翻译给描述多带了首尾空白（【68】）",
+                "【68】翻译给描述多带了首尾空白",
                 "有些模组的 DefInjected 翻译在 <description> 结尾多留了一个空格或换行。"
                 + "翻译是**原样 SetValue 进字段**的（不像源 def 那样由引擎处理缩进），"
                 + "于是那个空格就留在了 def.description 里；DevMode 下每次加载都会刷"
@@ -743,7 +743,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "★ 作者哪天自己改对了，本项就什么都不做；关掉本项 → 红字原样回来。"),
 
             new Entry("subSoundGrainsQuiet", GroupSpam,
-                "鼠标悬停音效刷红字（【73】）",
+                "【73】空音效静默（1.7 引擎缺陷）",
                 "2026-11-29 实机：一进主菜单，鼠标划过按钮就刷「Cannot play Mouseover_Standard ... "
                 + "No resolved grains」，整局 466 条，光点开一次设置界面就几十条。"
                 + "根因在 1.7 引擎：Mouseover_Standard 是原版 SoundDef，它的 AudioGrain_Folder 靠 "
@@ -753,7 +753,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "★ 本项【不恢复声音】—— 那些音效依然不会响，只是不再刷红字；"
                 + "官方修好引擎后本项自动不再触发（只在 grains 真的为空时才拦）。"),
             new Entry("optionsIconCacheWarm", GroupSpam,
-                "设置界面图标刷红字（【74】）",
+                "【74】设置图标缓存预热",
                 "2026-11-30 实机：停在「设置 → 视频」页时，日志每帧刷 "
                 + "「Could not load Texture2D at 'UI/Icons/Options/OptionsVideo'」，20 秒 1,329 条。"
                 + "根因在 Waylith：Resources.TryLoadFileBackedResource 用 "
@@ -767,32 +767,32 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
 
             // ---------------- 兼容与判定 ----------------
             new Entry("patchVerbPropertiesAdjustedRange", GroupCompat,
-                "射程计算空引用（【2】）",
+                "【2】射程计算空引用",
                 "原版算射程时有两处直接使用「攻击者」却没有先判空，特定情况下会刷空引用。本项补上判空。", "GNH.LocalFixes.Patch_VerbProperties_AdjustedRange"),
 
             new Entry("patchModListerHasActiveModWithName", GroupCompat,
-                "XML 补丁按名字判定 DLC 失效（【4】）",
+                "【4】XML 补丁按名字判定 DLC 失效",
                 "中文环境里 DLC 的显示名会被语言包翻译（Royalty → 皇权），"
                 + "于是补丁里写 <li>Royalty</li> 的判定会静默失败、整块补丁被跳过（而且一条日志都不打）。"
                 + "本项让英文短名与中文显示名都能匹配。", "GNH.LocalFixes.Patch_ModLister_HasActiveModWithName"),
 
             new Entry("patchListerThingsRejectMislabeledInstrument", GroupCompat,
-                "非乐器不许进「乐器」分组（源头拦截【11】）",
+                "【11】非乐器不许进「乐器」分组",
                 "在物品登记进分组的那一刻检查「def 说是乐器、真实类型却不是」的对象并挡回去，"
                 + "于是根本不会有东西混进去。与「音乐淡出每帧报错」那一项配套，建议一起开。", "GNH.LocalFixes.Patch_ListerThings_Add_RejectMislabeledInstrument"),
 
             new Entry("xmlExtensionsFindMod", GroupCompat,
-                "XmlExtensions 的 FindMod 判定失效（【14】）",
+                "【14】XmlExtensions 的 FindMod 判定失效",
                 "同样是「按名字判定 DLC」的毛病，但走的是 XmlExtensions 自己那条代码路径"
                 + "（与本补丁包另一处修复互不重叠，两者都要开才完整）。"),
 
             new Entry("patchLoadModXMLFilterTelandaGenes", GroupCompat,
-                "ElToro Patches 与 telanda 抢 defName（【24】）",
+                "【24】ElToro Patches 与 telanda 抢 defName",
                 "两个模组各自定义了一整套 RaceGeneDef，而且 25 个完全重名、互相覆盖。"
                 + "本项让它们不再互抢；telanda 缺席时还会顺手把无人消费的那批数据表安静地摘掉。", "GNH.LocalFixes.Patch_LoadModXML_FilterTelandaGenes"),
 
             new Entry("patchGenTypesPreferTelanda", GroupCompat,
-                "RaceGeneDef 类型名解析到正确的一份（【34】）",
+                "【34】RaceGeneDef 类型名解析到正确的一份",
                 "当 telanda 的动物遗传模组与 ElToro Patches 同时在场时，同一个类型名会同时存在于两个程序集。"
                 + "本项保证解析到 telanda 的那一份；telanda 不在场时什么都不做。", "GNH.LocalFixes.Patch_GenTypes_PreferTelanda"),
 
@@ -808,7 +808,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
             //    再遍历这武器身上所有 comp，第三方 comp 一抛就中断整条 postfix 链。
             //    文案已按事实改写；护栏本身仍然成立，只是理由换了。
             new Entry("ew2DeathPathRepair", GroupCompat,
-                "ExtraWeapon2 额外武器击杀回调兜底（【42】）",
+                "【42】ExtraWeapon2 击杀回调兜底",
                 "ExtraWeapon2 在「角色死亡」的统一通知点（Pawn_EquipmentTracker.Notify_KilledPawn）挂了"
                 + "一个 postfix，遍历额外武器、逐个调原版的 Notify_KilledPawn。"
                 + "它自己那层遍历已经做了防护（按索引走、每项判空），真正的风险落在被调的那个原版方法上："
@@ -822,7 +822,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
             // 【55】与【54】是同一类：日志里只有一行红字，实际是一整块功能没跑起来。
             //   区别是它自己能 fail-soft（上层有 try/catch），所以危害只到「那一次背景修正没做成」。
             new Entry("rqpFactionLeaderGuard", GroupCompat,
-                "帝国头衔生成时的集合改动异常（【55】）",
+                "【55】帝国头衔生成时的集合改动异常",
                 "「Real Faction Guest」在给派系领袖校正背景故事时，"
                 + "会在遍历某个集合的过程中改动它 —— 于是抛"
                 + "「Collection was modified」，被它自己的上层 catch 掉、"
@@ -837,7 +837,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 "GNH.LocalFixes.RqpFactionLeaderValidatorGuardFix"),
             // 【69】2026-11-16 玩家实测反馈（两轮会话确认，附截图与改年龄对照实验）。
             new Entry("nmmTabCustomRaceMissing", GroupCompat,
-                "人工种族的「裸体评价」页签不出现（【69】）",
+                "【69】人工种族的「裸体评价」页签不出现",
                 "有些种族（实测 Aya 系列 13 个全中）在自己的 XML 里**另起一个根**，"
                 + "并手抄了一份 15 项的原版 inspectorTabs —— 既不继承原版 `BasePawn`，"
                 + "那份拷贝里也没有本页签。而本页签是靠 patch 挂到 `BasePawn` 上的，"
@@ -856,13 +856,13 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
 
             // ---------------- 行为与设置 ----------------
             new Entry("keepLeaderTitle", GroupBehaviour,
-                "保护自定义的领袖头衔（【15】）",
+                "【15】保护自定义的领袖头衔",
                 "开启时：你已经定好的领袖头衔（主席、教宗……这类）不会再被游戏重新随机，"
                 + "改模因、点「随机符号」都不会动它。关闭后：完全恢复原版行为。"
                 + "想给某个文化换头衔，把头衔清空（或临时关掉本开关）再点一次「随机符号」即可。", "GNH.LocalFixes.Patch_IdeoFoundation_KeepLeaderTitle"),
 
             new Entry("cumpilationSettingsRestore", GroupBehaviour,
-                "抵消「月经体液」强制关闭 Cumpilation 设置（【27】）",
+                "【27】抵消「月经体液」强制关闭 Cumpilation 设置",
                 "「RJW Menstruation Fluids」每次启动都会把 Cumpilation 的 9 个开关无条件写成关闭，"
                 + "你在设置界面里打开也没用（下次启动又被按回去，而且它只改内存、从不写盘）。"
                 + "本项在它之后按你自己存过的值恢复，不写死任何开关。"),
@@ -883,7 +883,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
             //    再遍历这武器身上所有 comp，第三方 comp 一抛就中断整条 postfix 链。
             //    文案已按事实改写；护栏本身仍然成立，只是理由换了。
             new Entry("rjwOrgasmPacing", GroupBehaviour,
-                "修复 RJW 高潮节奏被弄乱（【35】）",
+                "【35】修复 RJW 高潮节奏被弄乱",
                 "症状：性行为时高潮值要么一直锁 0，"
                 + "要么几秒内ྷ到 100 无限循环。"
                 + "根因：「更自然的性欲（Organic Sexuality）」"
@@ -911,7 +911,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
             // 组内一律按编号从小到大排；XML 补丁之间若有「补丁打补丁」的硬顺序，
             // 靠 About.xml 的 loadAfter 保证，见各条自己的说明。
             new Entry("xmlVfeeRoyalTitleExt", GroupXmlPatches,
-                "VFE Empire 爵位扩展被清空（【3】）",
+                "【3】VFE Empire 爵位扩展被清空",
                 "disroom.mashiro 把爵位的 modExtensions 整片换空，"
                 + "而 WorldComponent_Hierarchy 取扩展时不判空 —— 会中断整轮世界组件初始化。"
                 + "本项按「实际生效的 def」逐个补回。"
@@ -919,12 +919,12 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 xmlPatchFile: "VFEE_RoyalTitleExtFix.xml"),
 
             new Entry("xmlElToroAnimsRottiRef", GroupXmlPatches,
-                "通用动物动画的 Rotti 死引用（【7】）",
+                "【7】通用动物动画指向已删的 Rotti",
                 "动画定义里还列着已经被删掉的 Rotti 种族，加载时刷悬空引用。",
                 xmlPatchFile: "ElToroAnimsRottiRefFix.xml"),
 
             new Entry("xmlVfePianoFirepit", GroupXmlPatches,
-                "VFE 钢琴/营火/石棺补丁没执行（【8】）",
+                "【8】VFE 钢琴/营火/石棺补丁没执行",
                 "VFE 自己的 PatchOperationFindMod 比的是显示名，中文下 Royalty 被译成「皇权」而匹配不上。"
                 + "本项补做那 8 条操作。"
                 + "★ 若「中文名判定」那一项（findModLanguage）开着，VFE 自己就会执行，本项会自动匹配 0 个节点、不动作。",
@@ -935,13 +935,13 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
             // （Entry.XmlPatchFile 是单个字符串），于是两项都进不了设置界面、也进不了统计。
             // 已把那个文件拆成两个（各留原注释），这里各建一个开关。
             new Entry("xmlTY2ValleyArtillery", GroupXmlPatches,
-                "溪谷联邦炮塔引用已删除的类型（【13】）",
+                "【13】溪谷联邦炮塔引用已删类型",
                 "该模组往炮塔里塞了 VFE Security 1.6 已删除的 CompProperties_LongRangeArtillery，"
                 + "整个 Def 加载失败、炮塔消失。本项把这个节点摘掉。",
                 xmlPatchFile: "FixTY2ValleyLongRangeArtillery.xml"),
 
             new Entry("xmlOasfcTsarXenotype", GroupXmlPatches,
-                "金鸢尾兰「不知名的沙皇」缺 xenotypeSet（【18】）",
+                "【18】金鸢尾兰「不知名的沙皇」缺 xenotypeSet",
                 "该模板没有 xenotypeSet，生成出来会变成普通智人（没有鼠耳尾巴、脸还发黑）。"
                 + "本项补一个固定的 Ratkin_OA —— 所以除了金鸢尾兰本体，还需要 "
                 + "「[OA]Ratkin Faction: Oberonia aurea」这个框架模组在场（Ratkin_OA 由它提供）。"
@@ -949,32 +949,32 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 xmlPatchFile: "OASFC_TsarXenotypeFix.xml"),
 
             new Entry("xmlSnowRabbitTattooIcon", GroupXmlPatches,
-                "雪兔纹身图标大小写不符（【19】）",
+                "【19】雪兔纹身图标大小写不符",
                 "iconPath 与磁盘文件名大小写不一致，文化界面刷红字。本项改回真实文件名。",
                 xmlPatchFile: "SnowRabbitTattooIconFix.xml"),
 
             new Entry("xmlIncestuosIssueRestore", GroupXmlPatches,
-                "补回被删掉的戒律 issue（【30】）",
+                "【30】补回被删掉的戒律 issue",
                 "「乱伦许可」把 Incestuos_Disapproved_CloseOnly 的 issue 节点删了，"
                 + "而它自己的 preceptClass 是空的 —— 打开文化界面一次刷 350 条空引用。"
                 + "本项只把 issue 补回来，不复活被一并删掉的 comps。",
                 xmlPatchFile: "IncestuosCloseOnlyIssueRestore.xml"),
 
             new Entry("xmlMiliraNavigatorUniform", GroupXmlPatches,
-                "米莉拉领航员制服的 layers / comps（【31】）",
+                "【31】米莉拉领航员制服的 layers / comps",
                 "那件制服把父类的 apparel/layers 与 comps 写成了含空白文本的空元素，"
                 + "导致每次染色都报「Failed to get last layer」，还丢了「避免友伤」。",
                 xmlPatchFile: "MiliraNavigatorUniformFix.xml"),
 
             new Entry("xmlDamageDefPurificationBurn", GroupXmlPatches,
-                "把 HediffDef 当 DamageDef 引用（【32】）",
+                "【32】把 HediffDef 当 DamageDef 引用",
                 "Fortification Industrial - Citadel 在 damageMultipliers 里写了 PurificationBurn，"
                 + "而它在 Monolyn Race 里是 HediffDef —— 每次都报「No Verse.DamageDef named」。"
                 + "摘掉那条从来没生效过的倍率条目。",
                 xmlPatchFile: "DamageDefPurificationBurnFix.xml"),
 
             new Entry("xmlConfigErrorCleanup", GroupXmlPatches,
-                "配置自检噪音 + 字段级清理（【33】）",
+                "【33】配置自检噪音 + 字段级清理",
                 "一个文件里装着 7 节彼此独立的小修复（文件内用 A~G 编号，不用【N】—— 那会和全局修复编号撞车）："
                 + "A 量子温控设备的通行性与射击/视线豁免、B softresin 被当成可装备物、"
                 + "C Sex_MC_UAP 标签里的方括号（问题出在汉化，不在模组本身）、"
@@ -984,7 +984,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 xmlPatchFile: "ConfigErrorCleanup.xml"),
 
             new Entry("xmlRjw17SraeLibField", GroupXmlPatches,
-                "1.7 下 SRAELib 字段缺失刷红字（【36】）",
+                "【36】1.7 下 SRAELib 字段缺失刷红字",
                 "雪兔服装扩展（工坊 3668025052）的 1.6\\Assemblies 里躺着两个程序集名都是 "
                 + "SRAELib 1.0.0.0 的 dll —— SRAELib.dll（19,456 字节，有 targetNullifyingHediffs）"
                 + "与 SRAELib_old.dll（18,944 字节，没有），游戏加载到旧的那个，"
@@ -994,7 +994,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 xmlPatchFile: "RJW17_SraeLibFieldCleanup.xml"),
 
             new Entry("xmlRjw17HediffVisible", GroupXmlPatches,
-                "HediffStage.visible 字段不存在（【37】）",
+                "【37】HediffStage.visible 字段不存在",
                 "某些模组给 HediffStage 写了 visible 字段，而 1.6 与 1.7 的 Verse.HediffStage 都没有这个字段"
                 + "（只有 becomeVisible）→ 每次加载刷「doesn't correspond to any field in type HediffStage」。"
                 + "删掉不改变任何行为，只消日志。两个版本都成立，无需版本守卫。",
@@ -1007,7 +1007,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
             //   它删的是那个模组自己 XML patch 加进去的东西（补丁打补丁，硬约束）。
             //   目前已写进 About.xml 的 loadAfter；改顺序会让它变成空转。
             new Entry("xmlNmmStaleCompCleanup", GroupXmlPatches,
-                "裸体评价 1.7 重构后的过期 comp（【43】）",
+                "【43】裸体评价 1.7 重构后的过期 comp",
                 "「[OWL] NMM Combined Edition」的 1.7 patch 仍在给 BasePawn/comps 追加 10 个旧架构的"
                 + " CompProperties_*（BugsTracker / CoverBody / BraStatus / ExhibScore / NipSlip /"
                 + " PrudeScore / VoyScore / WetShirt / NakedTime / Fixation），"
@@ -1031,7 +1031,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
             // 直改 `Mods\` 下第三方 XML 的三个后果：玩家重装/模组管理器更新会静默覆盖、
             // GitHub 上没有记录、出问题时没有可追溯的 diff。
             new Entry("xmlHotwifeInverse", GroupXmlPatches,
-                "淫妻与公牛：10 个关系 def 写了不存在的字段（【45】）",
+                "【45】淫妻与公牛：10 个关系 def 写了不存在的字段",
                 "「淫妻与公牛」（HotwifeRJW）的 10 个 PawnRelationDef 都写了一行 "
                 + "<inverse>…</inverse>，而 RimWorld 的 PawnRelationDef **从来没有这个字段** —— "
                 + "1.6 与 1.7 两份程序集都是 21 个字段、都没有它，原版数据 0 处引用。"
@@ -1041,7 +1041,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 xmlPatchFile: "Hotwife_InverseFieldCleanup.xml"),
 
             new Entry("xmlHotwifeJobDriver", GroupXmlPatches,
-                "淫妻与公牛：一个 JobDef 指向不存在的类（【46】）",
+                "【46】淫妻与公牛：一个 JobDef 指向不存在的类",
                 "该模组的 FWQ_FamilyCheckIn 把 driverClass 写成了 "
                 + "FamilyWitnessQuirks.JobDriver_FamilyCheckIn，而它的 dll 里根本没有这个命名空间 —— "
                 + "真实存在的 JobDriver 只有 HotwifeRJW.Relationships.JobDriver_RelationshipConversation。"
@@ -1050,7 +1050,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 xmlPatchFile: "Hotwife_JobDriverFix.xml"),
 
             new Entry("xmlRjwSkillSexOrder", GroupXmlPatches,
-                "RJW 的 Sex 技能缺排序扩展（【47】）",
+                "【47】RJW 的 Sex 技能缺排序扩展",
                 "「角色编辑器 - 技能排序修复」（Character Editor - Skill Order Fix）要求每个 SkillDef "
                 + "都带 SkillOrderExtension，否则那条技能**根本不进它的排序表**、编辑器的技能列表会错位。"
                 + "RJW 的 Sex 技能没有这个扩展，于是每次启动刷一条 "
@@ -1060,7 +1060,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 xmlPatchFile: "RJW_SkillSexOrderFix.xml"),
 
             new Entry("xmlCumworksBadCompRef", GroupXmlPatches,
-                "无限精液工坊：两个储液桶写了不存在的组件（【48】）",
+                "【48】无限精液工坊：两个储液桶写了不存在的组件",
                 "它的两个储液桶（CumworksNet_CumBucket / _Advanced_）各写了一行 "
                 + "Class=\"RJW_Menstruation_Fluids.CompProperties_CumGatherer\"，"
                 + "而那个类型在 ELT 月经体液模组的三个 dll 里都不存在 —— "
@@ -1071,7 +1071,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 xmlPatchFile: "CumworksBadCompRefFix.xml"),
 
             new Entry("xmlMiliraApparelPaths", GroupXmlPatches,
-                "米莉拉服装贴图表里有重复条目（【51】）",
+                "【51】米莉拉服装贴图表里有重复条目",
                 "米莉拉的「穿这件衣服就换成自家贴图」表里，BodyStrap 与 TribalA 这两条各出现了两次。"
                 + "游戏往字典里塞第二条时会抛重复键异常，被 catch 吞掉 —— 表面上只是两条红字，"
                 + "实际后果是**这张表的内容与作者预期不一致，该种族整套服装贴图替换会退回人类默认贴图**。"
@@ -1083,7 +1083,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
             // 【57】是 XML 层的：上游把 8 种寿司合并成 4 种，VOE 那个前哨没跟上。
             //   由 Patches\Patch_VoeSushiMigration.xml 执行，所以归在本组。
 new Entry("xmlVoeSushiMigration", GroupXmlPatches,
-                "餐厅前哨还在产已被合并掉的 8 种寿司（【57】）",
+                "【57】餐厅前哨还在产已被合并的 8 种寿司",
                 "Vanilla Cooking Expanded - Sushi 在 1.6/1.7 把原来的 8 种寿司合并成 4 种，"
                 + "旧 defName 全部删掉，并提供了官方的迁移定义。"
                 + "但那份迁移只管**存档**里的引用，管不到模组 XML 之间的引用 ——"
@@ -1098,7 +1098,7 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
 
             // 【58】纯美术：texPath 少了一层子目录，图其实就在同族主包里。
             new Entry("xmlNivarianStarfallBeaconTexPath", GroupXmlPatches,
-                "涅瓦莲星陨信标贴图路径少一层目录（【58】）",
+                "【58】涅瓦莲星陨信标贴图路径少一层目录",
                 "涅瓦莲的附加包给「星陨信标」写的贴图路径是"
                 + "「Nivarian/Building/starfall_beacon」，"
                 + "而主包 keeptpa.NivarianRace 里那张图的实际位置是"
@@ -1114,7 +1114,7 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
                 xmlPatchFile: "Patch_NivarianStarfallBeaconTexPath.xml"),
 
             new Entry("xmlAncientThreatIntField", GroupXmlPatches,
-                "一个整数字段被写成了小数，每次加载刷 38 条（【59】）",
+                "【59】一个整数字段被写成小数，每次加载刷 38 条",
                 "「Ancient amorphous threat」用一条补丁往所有叙事者的父类里加了个组件，"
                 + "其中「第几天触发」那一项写成了 0.5 —— 而它在引擎里是**整数**字段。"
                 + "引擎不会报错，而是把 0.5 截断成 0，再打一条「Parsed 0.5 as int.」；"
@@ -1131,7 +1131,7 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
             //   ★ 第三轮报告把这条标成「写入方未定位（C 级）」，本轮定位到了：
             //     IRBM 本体那份 XML 是干净的，写小数的是 LDR 的 Buildings_MissileSilo_LDR.xml。
             new Entry("xmlSiloTubeIntField", GroupXmlPatches,
-                "发射井的管子尺寸与开盖动画被截断成 0（【61】）",
+                "【61】发射井的管子尺寸与开盖动画被截断成 0",
                 "「边缘弹道导弹:【地球科技】」（nekotee.irbmldr）那份 1,157 行的 XML 里，"
                 + "把 141 个值写成了小数：`size` 有 0.1/0.2/0.3 共 70 处，"
                 + "`coverMovementTicks` 有 0.5/0.1 共 71 处 ——"
