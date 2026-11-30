@@ -49,3 +49,5 @@ _scratch/
 
 # 发布包（§6.2 产物，不进仓库）
 发布/
+_rewrite_batch*.json
+_l10n_dump.json
