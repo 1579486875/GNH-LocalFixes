@@ -170,7 +170,7 @@ This fix: repoints it (def kept, saves stay safe).</GNH_LocalFixes_Toggle_xmlHot
   <GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder>【47】RJW Sex skill missing sort extension</GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder>
   <GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder_Desc>Problem: The skill-order mod needs a SkillOrderExtension on every SkillDef; RJW's Sex skill lacks one, so it errors once per start.
 This fix: adds order=5 in that mod's own format.</GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder_Desc>
-  <GNH_LocalFixes_Toggle_logSpamFilter>【39】Log spam reduction</GNH_LocalFixes_Toggle_logSpamFilter>
+  <GNH_LocalFixes_Toggle_logSpamFilter>【39】Three debug-output floods</GNH_LocalFixes_Toggle_logSpamFilter>
   <GNH_LocalFixes_Toggle_logSpamFilter_Desc>Problem: A few high-frequency log calls flood the log and bury real errors.
 This fix: rewrites 4 target methods to collapse duplicates.</GNH_LocalFixes_Toggle_logSpamFilter_Desc>
   <GNH_LocalFixes_Toggle_deepProfilerQuiet>DeepProfiler log &amp; memory drain (off by default)</GNH_LocalFixes_Toggle_deepProfilerQuiet>
@@ -292,10 +292,10 @@ This fix: restores unresolvable hediffNames back to defNames at startup.</GNH_Lo
   <GNH_LocalFixes_Toggle_graphicAppearancesNre>【72】1.7 wall/rock texture NRE drags TPS to zero</GNH_LocalFixes_Toggle_graphicAppearancesNre>
   <GNH_LocalFixes_Toggle_graphicAppearancesNre_Desc>Problem: A mod's textures were converted to .dds, which Waylith cannot read, so subGraphics stay null and every render throws — 1,078 errors in 16 seconds, TPS 0.0.
 This fix: swallows that NRE so TPS recovers; the textures still show as magenta until upstream is fixed.</GNH_LocalFixes_Toggle_graphicAppearancesNre_Desc>
-  <GNH_LocalFixes_Toggle_subSoundGrainsQuiet>【73】Silence broken sound grains (1.7 engine bug)</GNH_LocalFixes_Toggle_subSoundGrainsQuiet>
+  <GNH_LocalFixes_Toggle_subSoundGrainsQuiet>【73】Mouse-hover sound spam (silences logs only, no audio fix)</GNH_LocalFixes_Toggle_subSoundGrainsQuiet>
   <GNH_LocalFixes_Toggle_subSoundGrainsQuiet_Desc>Problem: 1.7's Resources.LoadAll returns empty for packed audio, spamming 'No resolved grains' on every mouse hover.
 This fix: silences those broken sounds.</GNH_LocalFixes_Toggle_subSoundGrainsQuiet_Desc>
-  <GNH_LocalFixes_Toggle_optionsIconCacheWarm>【74】Warm the options icon cache</GNH_LocalFixes_Toggle_optionsIconCacheWarm>
+  <GNH_LocalFixes_Toggle_optionsIconCacheWarm>【74】Options icon spam (clears Waylith's failed cache and warms icons)</GNH_LocalFixes_Toggle_optionsIconCacheWarm>
   <GNH_LocalFixes_Toggle_optionsIconCacheWarm_Desc>Problem: Waylith permanently caches failed icon loads as null, spamming 'Could not load Texture2D' every frame.
 This fix: clears the cache and pre-warms 9 icons.</GNH_LocalFixes_Toggle_optionsIconCacheWarm_Desc>
 </LanguageData>

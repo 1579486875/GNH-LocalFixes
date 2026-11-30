@@ -165,10 +165,10 @@
   <GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder>【47】RJW 的 Sex 技能缺排序擴展</GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder>
   <GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder_Desc>問題：「角色編輯器 - 技能排序修復」要求每個 SkillDef 都帶 SkillOrderExtension，RJW 的 Sex 技能沒有，於是每次啟動刷一條紅字。
 本項：按它自己的格式補一條 order=5。</GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder_Desc>
-  <GNH_LocalFixes_Toggle_harmonyPatchClassIsolate>【44】一個補丁報錯不再讓整批失效</GNH_LocalFixes_Toggle_harmonyPatchClassIsolate>
+  <GNH_LocalFixes_Toggle_harmonyPatchClassIsolate>【44】單個補丁失敗不再連累整批</GNH_LocalFixes_Toggle_harmonyPatchClassIsolate>
   <GNH_LocalFixes_Toggle_harmonyPatchClassIsolate_Desc>問題：Harmony 批次安裝某個模組的補丁時，一個類別找不到目標方法就整批中斷，該模組其餘功能全丟。
 本項：逐個隔離失敗的補丁類別，其餘照常安裝。</GNH_LocalFixes_Toggle_harmonyPatchClassIsolate_Desc>
-  <GNH_LocalFixes_Toggle_logSpamFilter>【39】日誌刷屏修復</GNH_LocalFixes_Toggle_logSpamFilter>
+  <GNH_LocalFixes_Toggle_logSpamFilter>【39】三處偵錯輸出刷屏</GNH_LocalFixes_Toggle_logSpamFilter>
   <GNH_LocalFixes_Toggle_logSpamFilter_Desc>問題：幾處高頻日誌把整份日誌淹沒，真正的問題被埋掉。
 本項：改 4 個目標方法，把重複日誌替換掉。</GNH_LocalFixes_Toggle_logSpamFilter_Desc>
   <GNH_LocalFixes_Toggle_deepProfilerQuiet>DeepProfiler 拖日誌與記憶體（預設關閉）</GNH_LocalFixes_Toggle_deepProfilerQuiet>
@@ -292,10 +292,10 @@
   <GNH_LocalFixes_Toggle_graphicAppearancesNre>【72】1.7 牆/岩貼圖空引用把 TPS 拖到 0</GNH_LocalFixes_Toggle_graphicAppearancesNre>
   <GNH_LocalFixes_Toggle_graphicAppearancesNre_Desc>問題：某個模組的貼圖轉成 .dds 後 Waylith 讀不出，subGraphics 全為 null，每次渲染拋 NRE —— 實測 16 秒 1,078 條、TPS 0.0。
 本項：只吞這個 NRE，讓 TPS 恢復到正常；貼圖仍顯示為洋紅方塊，等官方修好自動失效。</GNH_LocalFixes_Toggle_graphicAppearancesNre_Desc>
-  <GNH_LocalFixes_Toggle_subSoundGrainsQuiet>【73】空音效靜默（1.7 引擎缺陷）</GNH_LocalFixes_Toggle_subSoundGrainsQuiet>
+  <GNH_LocalFixes_Toggle_subSoundGrainsQuiet>【73】滑鼠懸停音效刷紅字（只靜默日誌，不恢復聲音）</GNH_LocalFixes_Toggle_subSoundGrainsQuiet>
   <GNH_LocalFixes_Toggle_subSoundGrainsQuiet_Desc>問題：1.7 的 Resources.LoadAll 對打包音訊返回空，每次滑鼠懸停都刷「No resolved grains」。
 本項：靜默這些無效音效。</GNH_LocalFixes_Toggle_subSoundGrainsQuiet_Desc>
-  <GNH_LocalFixes_Toggle_optionsIconCacheWarm>【74】設定圖示快取預熱</GNH_LocalFixes_Toggle_optionsIconCacheWarm>
+  <GNH_LocalFixes_Toggle_optionsIconCacheWarm>【74】設定介面圖示刷紅字（清 Waylith 失敗快取並預熱）</GNH_LocalFixes_Toggle_optionsIconCacheWarm>
   <GNH_LocalFixes_Toggle_optionsIconCacheWarm_Desc>問題：Waylith 把首次載入失敗的圖示永久快取為 null，設定介面每幀刷「Could not load Texture2D」。
 本項：清快取並預熱 9 個圖示。</GNH_LocalFixes_Toggle_optionsIconCacheWarm_Desc>
 </LanguageData>

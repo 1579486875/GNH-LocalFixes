@@ -31,7 +31,7 @@
   <GNH_LocalFixes_OnlyCrashes_Tip>把「日志刷屏」「兼容与判定」「XML 补丁」三类关掉，只留下不修就会崩的那些。
 「行为与设置」两项不动 —— 那是你自己的偏好，不是故障修复。</GNH_LocalFixes_OnlyCrashes_Tip>
   <GNH_LocalFixes_RestartHint>★ 改动要重启游戏才生效 —— 补丁一旦挂上就没法中途摘掉，这里决定的是「下次启动装哪几项」。</GNH_LocalFixes_RestartHint>
-  <GNH_LocalFixes_Toggle_harmonyPatchClassIsolate>【44】一个补丁报错不再让整批失效</GNH_LocalFixes_Toggle_harmonyPatchClassIsolate>
+  <GNH_LocalFixes_Toggle_harmonyPatchClassIsolate>【44】单个补丁失败不再连累整批</GNH_LocalFixes_Toggle_harmonyPatchClassIsolate>
   <GNH_LocalFixes_Toggle_harmonyPatchClassIsolate_Desc>问题：Harmony 批量安装某个模组的补丁时，一个类找不到目标方法就整批中断，该模组其余功能全丢。
 本项：逐个隔离失败的补丁类，其余照常安装。</GNH_LocalFixes_Toggle_harmonyPatchClassIsolate_Desc>
   <GNH_LocalFixes_Toggle_assemblyGetTypesFallback>【1】坏程序集不再拖垮整批</GNH_LocalFixes_Toggle_assemblyGetTypesFallback>
@@ -169,7 +169,7 @@
   <GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder>【47】RJW 的 Sex 技能缺排序扩展</GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder>
   <GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder_Desc>问题：「角色编辑器 - 技能排序修复」要求每个 SkillDef 都带 SkillOrderExtension，RJW 的 Sex 技能没有，于是每次启动刷一条红字。
 本项：按它自己的格式补一条 order=5。</GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder_Desc>
-  <GNH_LocalFixes_Toggle_logSpamFilter>【39】日志刷屏修复</GNH_LocalFixes_Toggle_logSpamFilter>
+  <GNH_LocalFixes_Toggle_logSpamFilter>【39】三处调试输出刷屏</GNH_LocalFixes_Toggle_logSpamFilter>
   <GNH_LocalFixes_Toggle_logSpamFilter_Desc>问题：几处高频日志把整份日志淹没，真正的问题被埋掉。
 本项：改 4 个目标方法，把重复日志替换掉。</GNH_LocalFixes_Toggle_logSpamFilter_Desc>
   <GNH_LocalFixes_Toggle_deepProfilerQuiet>DeepProfiler 拖日志与内存（默认关闭）</GNH_LocalFixes_Toggle_deepProfilerQuiet>
@@ -291,10 +291,10 @@
   <GNH_LocalFixes_Toggle_graphicAppearancesNre>【72】1.7 墙/岩贴图空引用把 TPS 拖到 0</GNH_LocalFixes_Toggle_graphicAppearancesNre>
   <GNH_LocalFixes_Toggle_graphicAppearancesNre_Desc>问题：某个模组的贴图转成 .dds 后 Waylith 读不出，subGraphics 全为 null，每次渲染抛 NRE —— 实测 16 秒 1,078 条、TPS 0.0。
 本项：只吞这个 NRE，让 TPS 恢复到正常；贴图仍显示为洋红方块，等官方修好自动失效。</GNH_LocalFixes_Toggle_graphicAppearancesNre_Desc>
-  <GNH_LocalFixes_Toggle_subSoundGrainsQuiet>【73】空音效静默（1.7 引擎缺陷）</GNH_LocalFixes_Toggle_subSoundGrainsQuiet>
+  <GNH_LocalFixes_Toggle_subSoundGrainsQuiet>【73】鼠标悬停音效刷红字（只静默日志，不恢复声音）</GNH_LocalFixes_Toggle_subSoundGrainsQuiet>
   <GNH_LocalFixes_Toggle_subSoundGrainsQuiet_Desc>问题：1.7 的 Resources.LoadAll 对打包音频返回空，每次鼠标悬停都刷「No resolved grains」。
 本项：静默这些无效音效。</GNH_LocalFixes_Toggle_subSoundGrainsQuiet_Desc>
-  <GNH_LocalFixes_Toggle_optionsIconCacheWarm>【74】设置图标缓存预热</GNH_LocalFixes_Toggle_optionsIconCacheWarm>
+  <GNH_LocalFixes_Toggle_optionsIconCacheWarm>【74】设置界面图标刷红字（清 Waylith 失败缓存并预热）</GNH_LocalFixes_Toggle_optionsIconCacheWarm>
   <GNH_LocalFixes_Toggle_optionsIconCacheWarm_Desc>问题：Waylith 把首次加载失败的图标永久缓存为 null，设置界面每帧刷「Could not load Texture2D」。
 本项：清缓存并预热 9 个图标。</GNH_LocalFixes_Toggle_optionsIconCacheWarm_Desc>
 </LanguageData>

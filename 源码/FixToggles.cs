@@ -372,7 +372,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
             //   它修的不是某一个模组，而是「一个补丁类坏掉、整批补丁陪葬」这个结构性问题，
             //   影响面比同组任何一条都大 —— 读这一组时请把它当第 0 条看。
             new Entry("harmonyPatchClassIsolate", GroupCrash,
-                "【44】一个补丁报错不再让整批失效",
+                "【44】单个补丁失败不再连累整批",
                 "Harmony 批量安装补丁时没有逐个兜底：只要有一个补丁类找不到目标方法，"
                 + "整批安装立刻中断，排在后面的全部不生效。而模组通常把安装写在静态构造里，"
                 + "于是「一个方法改了签名」会变成「整个模组几十个功能集体消失」，"
@@ -602,7 +602,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 "GNH.LocalFixes.Patch_Thing_DynamicDrawPhase_SwallowRealtimeNre"),
 
             new Entry("logSpamFilter", GroupSpam,
-                "【39】日志刷屏修复",
+                "【39】三处调试输出刷屏",
                 "WeaponStats（工坊 974066449）在 Source\\WeaponsTab\\Turret.cs:74 里写着 "
                 + "Log.Message(th.def.defName) —— 每开一次武器统计面板，每个炮塔就刷一行"
                 + "（实测 21 点一小时 2,737 条，Turret_MiniTurret 552 次）；同文件还有固定串「Update weapons list」。"
@@ -743,7 +743,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "★ 作者哪天自己改对了，本项就什么都不做；关掉本项 → 红字原样回来。"),
 
             new Entry("subSoundGrainsQuiet", GroupSpam,
-                "【73】空音效静默（1.7 引擎缺陷）",
+                "【73】鼠标悬停音效刷红字（只静默日志，不恢复声音）",
                 "2026-11-29 实机：一进主菜单，鼠标划过按钮就刷「Cannot play Mouseover_Standard ... "
                 + "No resolved grains」，整局 466 条，光点开一次设置界面就几十条。"
                 + "根因在 1.7 引擎：Mouseover_Standard 是原版 SoundDef，它的 AudioGrain_Folder 靠 "
@@ -753,7 +753,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "★ 本项【不恢复声音】—— 那些音效依然不会响，只是不再刷红字；"
                 + "官方修好引擎后本项自动不再触发（只在 grains 真的为空时才拦）。"),
             new Entry("optionsIconCacheWarm", GroupSpam,
-                "【74】设置图标缓存预热",
+                "【74】设置界面图标刷红字（清 Waylith 失败缓存并预热）",
                 "2026-11-30 实机：停在「设置 → 视频」页时，日志每帧刷 "
                 + "「Could not load Texture2D at 'UI/Icons/Options/OptionsVideo'」，20 秒 1,329 条。"
                 + "根因在 Waylith：Resources.TryLoadFileBackedResource 用 "
