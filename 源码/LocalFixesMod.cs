@@ -1322,28 +1322,16 @@ namespace GNH.LocalFixes
                 }
             }
 
-            int total, loadedCount, disabledCount, missingCount, failedCount, notRunCount;
-            FixReport.Count(out total, out loadedCount, out disabledCount,
-                out missingCount, out failedCount, out notRunCount);
-            string status = string.Format(Translated("GNH_LocalFixes_StatusSummary",
-                    "本次启动：共 {0} 项 —— 已装载 {1} 项 · 已关闭 {2} 项 · 目标模组未安装 {3} 项"),
-                total, loadedCount, disabledCount, missingCount);
-            if (failedCount > 0)
-            {
-                status += string.Format(Translated("GNH_LocalFixes_StatusFailed",
-                    " · 安装失败 {0} 项"), failedCount);
-            }
-            // 「未运行」必须印出来。
+            // 【2026-11-30 去重】这里原来把 BuildStatusText 的拼接逻辑又抄了一遍。
+            //   两份逻辑只要有一天改歪一份（比如给某一段加个条件），
+            //   测量高度与绘制内容就会对不上 —— 表现是顶部压字或列表被推下去一截。
+            //   现在统一调 BuildStatusText，物理上不可能不一致。
             //
-            // 以前只在「安装失败 > 0」时才追加，于是差额在没有报错的情况下**凭空消失**：
-            // 玩家看到「共 42 项 · 已装载 26 项 · 已关闭 0 · 未启用 0」，
-            // 剩下的 11 项在界面上无处交代（2026-10-19 玩家实际提出的疑问）。
-            // 数字必须能加得起来，哪怕最后一项叫「未运行」。
-            if (notRunCount > 0)
-            {
-                status += string.Format(Translated("GNH_LocalFixes_StatusNotRun",
-                    " · 未运行 {0} 项"), notRunCount);
-            }
+            // 「未运行」必须印出来的原因（原注释保留在 BuildStatusText 里）：
+            //   以前只在「安装失败 > 0」时才追加，差额会在没有报错的情况下凭空消失 ——
+            //   玩家看到「共 42 项 · 已装载 26 项 · 已关闭 0 · 未启用 0」，
+            //   剩下 11 项无处交代（2026-10-19 玩家实际提出）。
+            string status = BuildStatusText(settings);
             // 状态行：高度按实测来，不再写死 22px
             float statusY = rect.y + HeaderButtonRowHeight + HeaderRowGap;
             float statusH = Text.CalcHeight(status, rect.width);
