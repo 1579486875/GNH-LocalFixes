@@ -349,7 +349,12 @@ namespace GNH.LocalFixes
                                   + "  disallowedTraits=" + DescribeList(disallowedTraitsField == null ? null : disallowedTraitsField.GetValue(template));
                         }
                     }
-                    catch { }
+                    catch
+                    {
+                        // 读模板的 forcedTraits/disallowedTraits 只为打一行诊断文本；
+                        // 反射失败就保持上面算出来的 state（可能是空串），绝不因此中断主流程 ——
+                        // 本方法的职责是「接管绘制」，不是「把诊断打全」，诊断失败不该让玩家看到异常。
+                    }
                     try
                     {
                         object tv = utilityTraitsField == null ? null : utilityTraitsField.GetValue(null);
@@ -357,7 +362,11 @@ namespace GNH.LocalFixes
                             ? "Utility.Traits 是 null"
                             : ("Utility.Traits=" + DescribeList(tv));
                     }
-                    catch { }
+                    catch
+                    {
+                        // 同理：Utility.Traits 读不到就让它保持上一句赋的 "Utility.Traits 是 null"。
+                        // 这行 Log 是我们自己加的诊断，缺一半信息总好过抛异常把绘制打断。
+                    }
                     Log.Message("[GNH LocalFixes] 【70】特性栏替代实现已接管绘制（" + labelKey + "）。当前模板："
                         + state + "  ｜ " + traitsState);
                 }
@@ -395,7 +404,11 @@ namespace GNH.LocalFixes
                               + "  disallowedTraits=" + DescribeList(disallowedTraitsField == null ? null : disallowedTraitsField.GetValue(template));
                     }
                 }
-                catch { }
+                catch
+                {
+                    // 与上面第一处同型：这段只是为诊断文本收集 forcedTraits/disallowedTraits，
+                    // 反射失败就少打几个字段，不影响「接管绘制」这个主职责。
+                }
                 try
                 {
                     // IL 里 DrawBackstoryTraits 有一段是

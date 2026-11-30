@@ -317,7 +317,12 @@ namespace GNH.LocalFixes
                     }
                 }
             }
-            catch { }
+            catch
+            {
+                // 反射读 Utility.YellowColor 只是为了把标题色对齐原版；
+                // 读不到（字段改名 / 类型不在）就用上面那个默认色兜底。
+                // 这里绝不能抛 —— 它被每帧的绘制路径调用，抛一次就是满屏红字。
+            }
             cachedTitleColor = c;
             return c;
         }
