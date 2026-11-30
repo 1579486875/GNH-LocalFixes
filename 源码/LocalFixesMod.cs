@@ -1187,7 +1187,14 @@ namespace GNH.LocalFixes
             Text.Font = GameFont.Small;
 
             // ---- 顶部：批量按钮 + 当前状态 + 重启提示 ----
-            const float headerHeight = 86f;
+            //
+            // 【2026-11-30 修】原来是 `const float headerHeight = 86f;` —— 写死的高度。
+            //   但「状态摘要」约 57 字、「重启提示」约 47 字，**会按窗口宽度自动换行**：
+            //     窗口 600px 时状态摘要是 2 行（44px）却只给 22px；
+            //     窗口 500px 时两句都是 2 行。
+            //   溢出的文字会画到下面的分组标题与开关描述上，看起来像「好几个描述拼在一起」。
+            //   改成实测高度：测量与绘制共用 BuildStatusText / 同一个常量，不可能对不上。
+            float headerHeight = MeasureSettingsHeaderHeight(inRect.width, settings);
             DrawSettingsHeader(new Rect(inRect.x, inRect.y, inRect.width, headerHeight), settings);
 
             // ---- 下面：可滚动的开关列表 ----
@@ -1212,6 +1219,61 @@ namespace GNH.LocalFixes
         // 分组标题占的高度。测量与绘制共用同一个常数 ——
         // 两处不一致的后果是「滚不到底」或者「底部空一大片」，而且很难看出是哪边错了。
         private const float GroupHeaderHeight = 34f;
+
+        // ── 顶部区域的高度常量（测量与绘制共用，改一处即可）────────────────
+        private const float HeaderButtonRowHeight = 30f;   // 三个批量按钮那一行
+        private const float HeaderRowGap          = 6f;    // 按钮行 → 状态行
+        private const float HeaderHintGap         = 4f;    // 状态行 → 重启提示
+        private const float HeaderBottomGap       = 6f;    // 顶部区 → 滚动列表
+
+        /// <summary>
+        /// 拼出「本次启动：共 N 项 —— …」这句话。
+        /// **测量与绘制必须都调这一个方法** —— 各拼一次的话，
+        /// 只要有一处条件分支不同（比如 failedCount 判断），高度就对不上。
+        /// </summary>
+        private static string BuildStatusText(GNHLocalFixesSettings settings)
+        {
+            int total, loadedCount, disabledCount, missingCount, failedCount, notRunCount;
+            FixReport.Count(out total, out loadedCount, out disabledCount,
+                out missingCount, out failedCount, out notRunCount);
+            string status = string.Format(Translated("GNH_LocalFixes_StatusSummary",
+                    "本次启动：共 {0} 项 —— 已装载 {1} 项 · 已关闭 {2} 项 · 目标模组未安装 {3} 项"),
+                total, loadedCount, disabledCount, missingCount);
+            if (failedCount > 0)
+            {
+                status += string.Format(Translated("GNH_LocalFixes_StatusFailed",
+                    " · 安装失败 {0} 项"), failedCount);
+            }
+            // 「未运行」必须印出来 —— 理由见 DrawSettingsHeader 里的长注释。
+            if (notRunCount > 0)
+            {
+                status += string.Format(Translated("GNH_LocalFixes_StatusNotRun",
+                    " · 未运行 {0} 项"), notRunCount);
+            }
+            return status;
+        }
+
+        /// <summary>
+        /// 顶部区域的**实测**高度。两句文案都会按宽度换行，写死高度在窄窗口下必然溢出。
+        /// </summary>
+        private static float MeasureSettingsHeaderHeight(float width, GNHLocalFixesSettings settings)
+        {
+            GameFont prevFont = Text.Font;
+            bool prevWrap = Text.WordWrap;
+            Text.Font = GameFont.Small;
+            Text.WordWrap = true;
+            float h = HeaderButtonRowHeight + HeaderRowGap;
+            h += Text.CalcHeight(BuildStatusText(settings), width);
+            h += HeaderHintGap;
+            h += Text.CalcHeight(
+                Translated("GNH_LocalFixes_RestartHint",
+                    "★ 改动要重启游戏才生效 —— 补丁一旦挂上就没法中途摘掉，这里决定的是「下次启动装哪几项」。"),
+                width);
+            h += HeaderBottomGap;
+            Text.Font = prevFont;
+            Text.WordWrap = prevWrap;
+            return h;
+        }
 
         /// <summary>
         /// 顶部那一行：三个批量按钮 + 当前状态 + 「要重启才生效」的提示。
@@ -1282,7 +1344,10 @@ namespace GNH.LocalFixes
                 status += string.Format(Translated("GNH_LocalFixes_StatusNotRun",
                     " · 未运行 {0} 项"), notRunCount);
             }
-            Rect statusRect = new Rect(rect.x, rect.y + 36f, rect.width, 22f);
+            // 状态行：高度按实测来，不再写死 22px
+            float statusY = rect.y + HeaderButtonRowHeight + HeaderRowGap;
+            float statusH = Text.CalcHeight(status, rect.width);
+            Rect statusRect = new Rect(rect.x, statusY, rect.width, statusH);
             Widgets.Label(statusRect, status);
             if (FixReport.XmlPatchesServedFromCache)
             {
@@ -1297,9 +1362,11 @@ namespace GNH.LocalFixes
 
             Color prevColor = GUI.color;
             GUI.color = new Color(1f, 0.85f, 0.45f);
-            Widgets.Label(new Rect(rect.x, rect.y + 58f, rect.width, 26f),
-                Translated("GNH_LocalFixes_RestartHint",
-                    "★ 改动要重启游戏才生效 —— 补丁一旦挂上就没法中途摘掉，这里决定的是「下次启动装哪几项」。"));
+            string hintText = Translated("GNH_LocalFixes_RestartHint",
+                "★ 改动要重启游戏才生效 —— 补丁一旦挂上就没法中途摘掉，这里决定的是「下次启动装哪几项」。");
+            float hintY = statusY + statusH + HeaderHintGap;
+            float hintH = Text.CalcHeight(hintText, rect.width);
+            Widgets.Label(new Rect(rect.x, hintY, rect.width, hintH), hintText);
             GUI.color = prevColor;
         }
 
@@ -1357,7 +1424,18 @@ namespace GNH.LocalFixes
                 cacheDesc[i] = Translated(FixToggles.DescKeyOf(e.Id), e.Desc);
                 cacheGroup[i] = Translated(e.Group, FixToggles.GroupFallback(e.Group));
                 // 26f = 复选框那一行；说明文本按实际换行后的高度算；10f = 项与项之间的间隔。
+                // 【2026-11-30 修】测量前必须把 Font 与 WordWrap 钉死。
+                //   `Text.CalcHeight` 用的是**当前**字体与换行开关；
+                //   而 DrawToggleList 里画完分组标题会把 Font 还原、画完状态文字又会切 Tiny，
+                //   只要有一处没还原干净，测出来的高度和画出来的就不同 ——
+                //   表现是「句子在中间被硬断行」或者「描述压到下一项上」。
+                GameFont savedFont = Text.Font;
+                bool savedWrap = Text.WordWrap;
+                Text.Font = GameFont.Small;
+                Text.WordWrap = true;
                 cacheDescHeight[i] = Text.CalcHeight(cacheDesc[i], width - 26f);
+                Text.Font = savedFont;
+                Text.WordWrap = savedWrap;
 
                 if (e.Group != lastGroup)
                 {
@@ -1547,10 +1625,20 @@ namespace GNH.LocalFixes
                 }
 
                 // 说明单独一行、缩进对齐到标题文字下面。
+                // 【2026-11-30 修】绘制时也必须与测量用同一组 Font/WordWrap，
+                //   否则换行位置会对不上（症状：句子从中间断开、或压到下一项）。
                 float descHeight = cacheDescHeight[i];
                 Rect descRect = listing.GetRect(descHeight);
-                Widgets.Label(new Rect(descRect.x + 26f, descRect.y, descRect.width - 26f, descHeight),
-                    cacheDesc[i]);
+                {
+                    GameFont savedFont2 = Text.Font;
+                    bool savedWrap2 = Text.WordWrap;
+                    Text.Font = GameFont.Small;
+                    Text.WordWrap = true;
+                    Widgets.Label(new Rect(descRect.x + 26f, descRect.y,
+                        descRect.width - 26f, descHeight), cacheDesc[i]);
+                    Text.Font = savedFont2;
+                    Text.WordWrap = savedWrap2;
+                }
 
                 listing.Gap(10f);
             }
