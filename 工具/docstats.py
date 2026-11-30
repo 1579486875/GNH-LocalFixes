@@ -82,7 +82,14 @@ n_advanced = len(re.findall(r'new Entry\("[^"]+",\s*GroupAdvanced', block))
 n_xml = len(re.findall(r'new Entry\("[^"]+",\s*GroupXmlPatches', block))
 print(f"分组实测：诊断 {diag5} / 崩溃 {n_crash} / 刷屏 {n_spam} / 兼容 {n_compat} / "
       f"行为 {n_behaviour} / 剖析 {n_advanced} / XML {n_xml} = {diag5+n_crash+n_spam+n_compat+n_behaviour+n_advanced+n_xml}")
-fix_count = total - diag
+# 【2026-11-30 订正】还要排除 `xmlPatchGate`。
+#   它在 GroupXmlPatches（不是 Diagnostics/Advanced），但描述里明写
+#   「★ 这一项只决定「开关是否生效」，本身不修任何问题」——
+#   与诊断工具、deepProfilerQuiet 同属「占一个开关、不算一条修复」。
+#   不排除的后果：这里算出 75，而运行时自检（源码/DocStatsSelfCheck.cs）算出 74，
+#   两个工具对同一件事给出相反结论（本轮实测：full-regression 报错、docstats 却说一致）。
+gate = len(re.findall(r'new Entry\("xmlPatchGate"', block))
+fix_count = total - diag - gate
 
 xml_refs = re.findall(r'xmlPatchFile:\s*"([^"]+)"', tg)
 xml_files = sorted(os.path.basename(p) for p in glob.glob(os.path.join(PATCHES, "*.xml")))
@@ -92,7 +99,8 @@ code_installs = len(re.findall(r"TryInstall\(", md))
 
 print(f"总项数（FixToggles.All）      : {total}")
 print(f"其中诊断工具（不占修复编号）  : {diag}")
-print(f"修复项数（= 总项数 − 诊断）   : {fix_count}")
+print(f"其中 xmlPatchGate（总控，不算修复）: {gate}")
+print(f"修复项数（= 总项数 − 诊断 − 总控）: {fix_count}")
 print(f"独立开关数                    : {total}（每条一项）")
 print(f"代码侧 TryInstall 安装点      : {code_installs}")
 print(f"XML 补丁文件（Patches/*.xml） : {len(xml_files)}")
@@ -117,8 +125,16 @@ if dupes:
 about, about_bom = read(ABOUT)
 readme, readme_bom = read(README)
 
-# About：简介里的「现在 N 条」
+# About：简介里的修复条数。
+# 【2026-11-30 订正】简介的写法换过一次，两种都要认：
+#   旧：「……现在 42 条，条条独立。」
+#   新：「■ 修复速览（74 条，编号与设置界面一一对应）」
+#   只认旧的会导致 about_declared = None → 下面的对账被整段跳过 →
+#   工具报「✅ 一致」而实际上一个数字都没比（本轮实测踩到，full-regression 才暴露）。
+#   源码/DocStatsSelfCheck.cs 早就两种都认，这里必须同步。
 m = re.search(r"现在\s*(\d+)\s*条", about)
+if not m:
+    m = re.search(r"修复速览\s*[（(]\s*(\d+)\s*条", about)
 about_declared = int(m.group(1)) if m else None
 print(f"\nAbout.xml 简介声明            : {about_declared}")
 
