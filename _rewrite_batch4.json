@@ -1,0 +1,130 @@
+{
+ "ew2TranspilerProbe": [
+  "详细错误勘探（默认关闭）",
+  "问题：游戏一闪就退、日志里一个字都没有时，无法判断是哪个 transpiler 改了同一个方法。\n本项：只读勘探，列出目标方法的全部 transpiler 及其顺序，不改任何行为。",
+  "詳細錯誤勘探（預設關閉）",
+  "問題：遊戲一閃就退、日誌裡一個字都沒有時，無法判斷是哪個 transpiler 改了同一個方法。\n本項：只讀勘探，列出目標方法的全部 transpiler 及其順序，不改任何行為。",
+  "Transpiler conflict survey (off by default)",
+  "Problem: When the game vanishes with an empty log, there is no way to tell which transpiler touched the same method.\nThis fix: read-only survey listing every transpiler on the target and its order."
+ ],
+ "ew2DeathPathRepair": [
+  "【42】ExtraWeapon2 击杀回调兜底",
+  "问题：该模组在击杀回调里遍历额外武器并逐个调原版方法，而上游生成失败返回空角色时会抛空引用。\n本项：只拦这条空引用，武器逻辑不变。",
+  "【42】ExtraWeapon2 擊殺回呼兜底",
+  "問題：該模組在擊殺回呼裡遍歷額外武器並逐個調原版方法，而上游生成失敗返回空角色時會拋空引用。\n本項：只攔這條空引用，武器邏輯不變。",
+  "【42】ExtraWeapon2 kill-callback guard",
+  "Problem: Its kill callback walks extra weapons calling a vanilla method, which throws when pawn generation returned null.\nThis fix: catches only that null reference; weapon logic unchanged."
+ ],
+ "xmlCumworksBadCompRef": [
+  "【48】无限精液工坊：两个储液桶写了不存在的组件",
+  "问题：两个储液桶各写了一行指向 RJW_Menstruation_Fluids.CompProperties_CumGatherer 的类，而该类型在 ELT 的三个 dll 里都不存在。\n本项：摘掉这两行（MayRequire 只查模组不查类型）。",
+  "【48】無限精液工坊：兩個儲液桶寫了不存在的元件",
+  "問題：兩個儲液桶各寫了一行指向 RJW_Menstruation_Fluids.CompProperties_CumGatherer 的類，而該型別在 ELT 的三個 dll 裡都不存在。\n本項：摘掉這兩行（MayRequire 只查模組不查型別）。",
+  "【48】Cumworks: two tanks reference a missing comp",
+  "Problem: Two storage tanks name RJW_Menstruation_Fluids.CompProperties_CumGatherer, a type absent from all three ELT dlls.\nThis fix: removes both lines (MayRequire checks the mod, not the type)."
+ ],
+ "rjwPawnGenPostfixNull": [
+  "【49】RJW 生成失败被放大成世界生成崩溃",
+  "问题：RJW 给「生成角色」挂的后处理没有判空，上游重试上百次后返回空角色时仍做后处理，当场抛空引用。\n本项：拦掉这条空引用，失败不再升级成世界生成中断。",
+  "【49】RJW 生成失敗被放大成世界生成崩潰",
+  "問題：RJW 給「生成角色」掛的後處理沒有判空，上游重試上百次後返回空角色時仍做後處理，當場拋空引用。\n本項：攔掉這條空引用，失敗不再升級成世界生成中斷。",
+  "【49】RJW generation failure amplified to worldgen crash",
+  "Problem: RJW's pawn-generation postfix is unguarded, so a null pawn from failed retries throws inside the faction worldgen step.\nThis fix: catches it so one failed leader no longer aborts worldgen."
+ ],
+ "mechanitorBandwidthGizmo": [
+  "【50】机械师带宽面板每帧刷屏",
+  "问题：带宽面板的排版循环有除零隐患，格子边长算成 0 后循环跑满 1000 次，每帧重来一次并烧日志额度。\n本项：把格子上限钳到 1024，每帧的 Log.Error 改成只报一次。",
+  "【50】機械師頻寬面板每幀刷屏",
+  "問題：頻寬面板的排版迴圈有除零隱患，格子邊長算成 0 後迴圈跑滿 1000 次，每幀重來一次並燒日誌額度。\n本項：把格子上限鉗到 1024，每幀的 Log.Error 改成只報一次。",
+  "【50】Mechanitor bandwidth panel per-frame spam",
+  "Problem: The panel's layout loop divides by a zero cell size, runs 1000 iterations every frame, and burns the log budget.\nThis fix: clamps cells to 1024 and reports the error once."
+ ],
+ "xmlMiliraApparelPaths": [
+  "【51】米莉拉服装贴图表里有重复条目",
+  "问题：BodyStrap 与 TribalA 在贴图表里各出现两次，游戏往字典塞第二条时抛重复键异常并被吞掉，整套服装贴图退回人类默认。\n本项：只在真的重复时删掉多余那条。",
+  "【51】米莉拉服裝貼圖表裡有重複條目",
+  "問題：BodyStrap 與 TribalA 在貼圖表裡各出現兩次，遊戲往字典塞第二條時拋重複鍵異常並被吞掉，整套服裝貼圖退回人類預設。\n本項：只在真的重複時刪掉多餘那條。",
+  "【51】Duplicate entries in Milira's apparel texture table",
+  "Problem: BodyStrap and TribalA appear twice; the duplicate-key exception is swallowed and all that race's apparel textures fall back to human defaults.\nThis fix: removes the extra entry only when actually duplicated."
+ ],
+ "xiuxianCopyBookGuard": [
+  "【52】边缘仙路配方补丁在 DefOf 就绪前必崩",
+  "问题：该模组的 postfix 用 try/catch 包住逻辑，但 finally 里又去解引用同一个 DefOf 字段，而那时它还是 null。\n本项：DefOf 未就绪时整段跳过，不再中断 play-data 加载。",
+  "【52】邊緣仙路配方補丁在 DefOf 就緒前必崩",
+  "問題：該模組的 postfix 用 try/catch 包住邏輯，但 finally 裡又去解引用同一個 DefOf 欄位，而那時它還是 null。\n本項：DefOf 未就緒時整段跳過，不再中斷 play-data 載入。",
+  "【52】RimImmortal recipe patch crashes before DefOf ready",
+  "Problem: Its postfix tries to guard with try/catch but the finally block dereferences the same DefOf, still null at that stage.\nThis fix: skips the whole postfix until the DefOf is ready."
+ ],
+ "pawnGenDeathProbe": [
+  "世界生成期死亡取证（默认关闭）",
+  "问题：「某个派系的领袖怎么都生不出来」这类疑难没有现场数据。\n本项：只读勘探，把该角色的种族、派系、每条 Hediff 与五项死亡判据结果写进日志，每进程最多 24 条。",
+  "世界生成期死亡取證（預設關閉）",
+  "問題：「某個派系的領袖怎麼都生不出來」這類疑難沒有現場資料。\n本項：只讀勘探，把該角色的種族、派系、每條 Hediff 與五項死亡判據結果寫進日誌，每行程最多 24 條。",
+  "Pawn-generation death forensics (off by default)",
+  "Problem: 'This faction's leader never generates' has no on-site data to work from.\nThis fix: read-only, logs the pawn's race, faction, every Hediff and all five death checks — max 24 lines per process."
+ ],
+ "pawnGenRestorePartGuard": [
+  "【53】世界生成期装义体被误判死亡",
+  "问题：原版装义体时会顺手做一次死亡判定，可装配还没做完，角色当场被判死，派系领袖连生 120 次全败。\n本项：只在「角色正在生成」时关掉那次多余判定。",
+  "【53】世界生成期裝義體被誤判死亡",
+  "問題：原版裝義體時會順手做一次死亡判定，可裝配還沒做完，角色當場被判死，派系領袖連生 120 次全敗。\n本項：只在「角色正在生成」時關掉那次多餘判定。",
+  "【53】False death while installing prosthetics at worldgen",
+  "Problem: Vanilla's prosthetic install runs a death check mid-assembly, so the pawn is declared dead and faction leaders fail 120 times.\nThis fix: skips that check only while a pawn is being generated."
+ ],
+ "twilightGameComponentRebuild": [
+  "【54】贞操科技的核心组件从来没被创建",
+  "问题：该组件把构造函数写成无参形式，引擎按「传一个 Game 对象」创建，参数对不上就创建失败，整套系统功能全不工作。\n本项：引擎建完组件后用无参构造补进去（幂等）。",
+  "【54】貞操科技的核心元件從來沒被建立",
+  "問題：該元件把建構子寫成無參形式，引擎按「傳一個 Game 物件」建立，參數對不上就建立失敗，整套系統功能全不工作。\n本項：引擎建完元件後用無參建構補進去（冪等）。",
+  "【54】Chastity-tech core component never created",
+  "Problem: The component's constructor takes no arguments while the engine passes a Game object, so creation always fails and the system never runs.\nThis fix: adds it via the parameterless constructor after the engine builds components (idempotent)."
+ ],
+ "ravenChooseImplantZeroWeight": [
+  "【66】帝国头衔生成时刷「总权重 0」",
+  "问题：挑植入体时候选集可能一个「市值为正」的都不剩，调用原版按权重随机时总权重为 0，那只角色一个植入体都不装。\n本项：先看一遍候选，全为 0 就安静返回 null，不打 ERROR。",
+  "【66】帝國頭銜生成時刷「總權重 0」",
+  "問題：挑植入體時候選集可能一個「市值為正」的都不剩，呼叫原版按權重隨機時總權重為 0，那隻角色一個植入體都不裝。\n本項：先看一遍候選，全為 0 就安靜返回 null，不打 ERROR。",
+  "【66】'total weight 0' during imperial title generation",
+  "Problem: The implant candidates can all end up with non-positive weight, so the weighted pick gets zero total and installs nothing.\nThis fix: scans first and returns null quietly instead of logging an error."
+ ],
+ "tsindGarageDoorsQuiet": [
+  "【67】车库门的可选增强找不到目标 def",
+  "问题：该 QA 补丁的两条 XPath 没有守卫，车库门本体没装时每次启动刷 4 条「Failed to find a node」。\n本项：静音这 4 条，首次静默时打一行说明。",
+  "【67】車庫門的可選增強找不到目標 def",
+  "問題：該 QA 補丁的兩條 XPath 沒有守衛，車庫門本體沒裝時每次啟動刷 4 條「Failed to find a node」。\n本項：靜音這 4 條，首次靜默時打一行說明。",
+  "【67】Garage-door QA patch cannot find its target",
+  "Problem: Its two XPaths are unguarded, so with the garage-door mod absent it logs 4 'Failed to find a node' errors per start.\nThis fix: silences those 4 and explains once on first suppression."
+ ],
+ "descriptionWhitespaceTrim": [
+  "【68】翻译给描述多带了首尾空白",
+  "问题：有些模组的 DefInjected 翻译在 description 结尾多留了空格或换行，DevMode 下每次加载都刷 config error。\n本项：在语言注入后、校验前裁掉首尾空白，只动纯空白。",
+  "【68】翻譯給描述多帶了首尾空白",
+  "問題：有些模組的 DefInjected 翻譯在 description 結尾多留了空格或換行，DevMode 下每次載入都刷 config error。\n本項：在語言注入後、校驗前裁掉首尾空白，只動純空白。",
+  "【68】Translations leave leading/trailing whitespace",
+  "Problem: Some DefInjected descriptions end with a stray space or newline, so DevMode flags a config error on every load.\nThis fix: trims surrounding whitespace after language injection and before validation."
+ ],
+ "nmmTabCustomRaceMissing": [
+  "【69】人工种族的「裸体评价」页签不出现",
+  "问题：有些种族自己抄了一份 15 项页签列表、不继承 BasePawn，而本页签是靠补丁挂到 BasePawn 上的，这类种族天然拿不到。\n本项：给这些硬编码页签列表的种族补上该页签。",
+  "【69】人工種族的「裸體評價」頁籤不出現",
+  "問題：有些種族自己抄了一份 15 項頁籤清單、不繼承 BasePawn，而本頁籤是靠補丁掛到 BasePawn 上的，這類種族天然拿不到。\n本項：給這些硬編碼頁籤清單的種族補上該頁籤。",
+  "【69】Nudity tab missing on custom races",
+  "Problem: Some races hard-code their own 15-tab list instead of inheriting BasePawn, so a tab injected on BasePawn never reaches them.\nThis fix: adds the tab to those hard-coded lists."
+ ],
+ "rqpFactionLeaderGuard": [
+  "【55】帝国头衔生成时的集合改动异常",
+  "问题：该模组校正派系领袖背景故事时，在遍历集合的过程中改动它，抛「Collection was modified」。\n本项：只把这一种异常单独摘掉并合并成一条。",
+  "【55】帝國頭銜生成時的集合改動異常",
+  "問題：該模組校正派系領袖背景故事時，在遍歷集合的過程中改動它，拋「Collection was modified」。\n本項：只把這一種異常單獨摘掉並合併成一條。",
+  "【55】Collection-modified during imperial title generation",
+  "Problem: That mod mutates a collection while iterating it when fixing faction-leader backstories.\nThis fix: catches only that exception and reports it once."
+ ],
+ "factionOfPlayerNoise": [
+  "【56】世界生成期刷 720 条「找不到玩家派系」",
+  "问题：Faction.OfPlayer 的 getter 找不到玩家派系就打一条 Error，而世界生成时玩家派系本来就还没建立。\n本项：在「还没进地图」时改走静默版本，返回值与原版一样是 null。",
+  "【56】世界生成期刷 720 條「找不到玩家派系」",
+  "問題：Faction.OfPlayer 的 getter 找不到玩家派系就打一條 Error，而世界生成時玩家派系本來就還沒建立。\n本項：在「還沒進地圖」時改走靜默版本，返回值與原版一樣是 null。",
+  "【56】720 'player faction not found' lines at worldgen",
+  "Problem: Faction.OfPlayer's getter logs an error when it finds none, which is the normal state before a colony map exists.\nThis fix: uses the silent path before the map exists; the returned value is still null."
+ ]
+}

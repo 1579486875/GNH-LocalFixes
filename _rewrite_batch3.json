@@ -1,0 +1,138 @@
+{
+ "xmlElToroAnimsRottiRef": [
+  "【7】通用动物动画指向已删的 Rotti",
+  "问题：动画定义里仍列着已被删除的 Rotti 种族，加载时刷悬空引用。\n本项：摘掉那条引用。",
+  "【7】通用動物動畫指向已刪的 Rotti",
+  "問題：動畫定義裡仍列著已被刪除的 Rotti 種族，載入時刷懸空引用。\n本項：摘掉那條引用。",
+  "【7】Animal-animation dangling Rotti reference",
+  "Problem: The animation definitions still list the removed Rotti race, causing dangling-reference errors.\nThis fix: removes that reference."
+ ],
+ "xmlTY2ValleyArtillery": [
+  "【13】溪谷联邦炮塔引用已删类型",
+  "问题：该模组给炮塔塞了 VFE Security 1.6 已删除的 CompProperties_LongRangeArtillery，整个 Def 加载失败、炮塔消失。\n本项：摘掉这个节点。",
+  "【13】溪谷聯邦砲塔引用已刪型別",
+  "問題：該模組給砲塔塞了 VFE Security 1.6 已刪除的 CompProperties_LongRangeArtillery，整個 Def 載入失敗、砲塔消失。\n本項：摘掉這個節點。",
+  "【13】Valley artillery references a removed type",
+  "Problem: The mod attaches VFE Security's deleted CompProperties_LongRangeArtillery, so the whole Def fails and the turret disappears.\nThis fix: removes that node."
+ ],
+ "xmlIncestuosIssueRestore": [
+  "【30】补回被删掉的戒律 issue",
+  "问题：「乱伦许可」删掉了 Incestuos_Disapproved_CloseOnly 的 issue 节点，打开文化界面一次刷 350 条空引用。\n本项：只把 issue 补回来，不复活被一并删掉的 comps。",
+  "【30】補回被刪掉的戒律 issue",
+  "問題：「亂倫許可」刪掉了 Incestuos_Disapproved_CloseOnly 的 issue 節點，開啟文化介面一次刷 350 條空引用。\n本項：只把 issue 補回來，不復活被一併刪掉的 comps。",
+  "【30】Restore a deleted precept issue",
+  "Problem: The incest-permission mod deleted that precept's issue node, causing 350 null references when opening the ideoligion page.\nThis fix: restores only the issue, not the comps removed with it."
+ ],
+ "xmlMiliraNavigatorUniform": [
+  "【31】米莉拉领航员制服的 layers / comps",
+  "问题：那件制服把父类的 apparel/layers 与 comps 写成含空白文本的空元素，每次染色报「Failed to get last layer」，还丢了「避免友伤」。\n本项：补齐这两处。",
+  "【31】米莉拉領航員制服的 layers / comps",
+  "問題：那件制服把父類的 apparel/layers 與 comps 寫成含空白文字的空元素，每次染色報「Failed to get last layer」，還丟了「避免友傷」。\n本項：補齊這兩處。",
+  "【31】Milira navigator uniform layers/comps",
+  "Problem: That uniform writes empty-with-whitespace apparel/layers and comps, so dyeing logs 'Failed to get last layer' and friendly-fire avoidance is lost.\nThis fix: restores both."
+ ],
+ "xmlOasfcTsarXenotype": [
+  "【18】金鸢尾兰「不知名的沙皇」缺 xenotypeSet",
+  "问题：该模板没有 xenotypeSet，生成出来变成普通智人（没有鼠耳尾巴、脸还发黑）。\n本项：补一个固定的 Ratkin_OA（需金鸢尾兰本体 + Oberonia aurea 框架，缺一不动）。",
+  "【18】金鳶尾蘭「不知名的沙皇」缺 xenotypeSet",
+  "問題：該模板沒有 xenotypeSet，生成出來變成普通智人（沒有鼠耳尾巴、臉還發黑）。\n本項：補一個固定的 Ratkin_OA（需金鳶尾蘭本體 + Oberonia aurea 框架，缺一不動）。",
+  "【18】Golden Iris 'unknown tsar' missing xenotypeSet",
+  "Problem: That template has no xenotypeSet, so the pawn spawns as a plain baseliner (no rat ears or tail, dark face).\nThis fix: sets a fixed Ratkin_OA; needs both the race mod and the Oberonia aurea framework."
+ ],
+ "xmlSnowRabbitTattooIcon": [
+  "【19】雪兔纹身图标大小写不符",
+  "问题：iconPath 与磁盘文件名大小写不一致，文化界面刷红字。\n本项：改回真实文件名。",
+  "【19】雪兔紋身圖示大小寫不符",
+  "問題：iconPath 與磁碟檔案名大小寫不一致，文化介面刷紅字。\n本項：改回真實檔案名。",
+  "【19】Snow Rabbit tattoo icon case mismatch",
+  "Problem: The iconPath case does not match the file on disk, so the ideoligion page logs errors.\nThis fix: points it at the real file name."
+ ],
+ "xmlVfeeRoyalTitleExt": [
+  "【3】VFE Empire 爵位扩展被清空",
+  "问题：disroom.mashiro 把爵位的 modExtensions 整片换空，而 WorldComponent_Hierarchy 取扩展时不判空，会中断整轮世界组件初始化。\n本项：按实际生效的 def 逐个补回（必须排在 disroom.mashiro 之后）。",
+  "【3】VFE Empire 爵位擴展被清空",
+  "問題：disroom.mashiro 把爵位的 modExtensions 整片換空，而 WorldComponent_Hierarchy 取擴展時不判空，會中斷整輪世界元件初始化。\n本項：按實際生效的 def 逐個補回（必須排在 disroom.mashiro 之後）。",
+  "【3】VFE Empire royal titles wiped out",
+  "Problem: disroom.mashiro blanks every title's modExtensions, and WorldComponent_Hierarchy dereferences them unguarded, aborting world-component init.\nThis fix: restores them per active def (must load after disroom.mashiro)."
+ ],
+ "xmlVfePianoFirepit": [
+  "【8】VFE 钢琴/营火/石棺补丁没执行",
+  "问题：VFE 自己的 FindMod 比的是显示名，中文下 Royalty 被译成「皇权」而匹配不上，那 8 条操作从未执行。\n本项：补做这 8 条；若【4】开着，本项自动匹配 0 个节点。",
+  "【8】VFE 鋼琴/營火/石棺補丁沒執行",
+  "問題：VFE 自己的 FindMod 比的是顯示名，中文下 Royalty 被譯成「皇權」而匹配不上，那 8 條操作從未執行。\n本項：補做這 8 條；若【4】開著，本項自動匹配 0 個節點。",
+  "【8】VFE piano/firepit/sarcophagus patches skipped",
+  "Problem: VFE's own FindMod compares display names, so under Chinese 'Royalty' never matches and those 8 operations never ran.\nThis fix: redoes them; if #4 is on, this matches zero nodes."
+ ],
+ "xmlRjw17SraeLibField": [
+  "【36】1.7 下 SRAELib 字段缺失刷红字",
+  "问题：雪兔服装扩展的 1.6 目录里放了两个同名程序集，游戏加载到旧的那个，导致 ThoughtDef 字段不存在。\n本项：仅在 1.7 下摘掉那个失效字段（1.6 下该字段有效，不能删）。",
+  "【36】1.7 下 SRAELib 欄位缺失刷紅字",
+  "問題：雪兔服裝擴展的 1.6 目錄裡放了兩個同名組件，遊戲載入到舊的那個，導致 ThoughtDef 欄位不存在。\n本項：僅在 1.7 下摘掉那個失效欄位（1.6 下該欄位有效，不能刪）。",
+  "【36】SRAELib missing field under 1.7",
+  "Problem: That mod ships two same-named assemblies in its 1.6 folder; the game loads the old one, so a ThoughtDef field is missing.\nThis fix: removes that field on 1.7 only — it is valid on 1.6."
+ ],
+ "xmlRjw17HediffVisible": [
+  "【37】HediffStage.visible 字段不存在",
+  "问题：某些模组给 HediffStage 写了 visible 字段，而 1.6 与 1.7 都没有这个字段（只有 becomeVisible）。\n本项：摘掉它，不改任何行为。",
+  "【37】HediffStage.visible 欄位不存在",
+  "問題：某些模組給 HediffStage 寫了 visible 欄位，而 1.6 與 1.7 都沒有這個欄位（只有 becomeVisible）。\n本項：摘掉它，不改任何行為。",
+  "【37】HediffStage.visible does not exist",
+  "Problem: Some mods set a 'visible' field on HediffStage, which neither 1.6 nor 1.7 has (only becomeVisible).\nThis fix: removes it; behaviour unchanged."
+ ],
+ "xmlNmmStaleCompCleanup": [
+  "【43】裸体评价 1.7 重构后的过期 comp",
+  "问题：NMM Combined Edition 的 1.7 patch 仍给 BasePawn 追加 10 个旧架构组件，而 1.7 的 dll 里那些类型全不存在。\n本项：摘掉这 10 个已失效的 comp。",
+  "【43】裸體評價 1.7 重構後的過期 comp",
+  "問題：NMM Combined Edition 的 1.7 patch 仍給 BasePawn 追加 10 個舊架構元件，而 1.7 的 dll 裡那些型別全不存在。\n本項：摘掉這 10 個已失效的 comp。",
+  "【43】NMM stale comps after the 1.7 rewrite",
+  "Problem: NMM's 1.7 patch still appends 10 old-architecture comps to BasePawn, but those types no longer exist in the 1.7 dll.\nThis fix: removes those 10 stale comps."
+ ],
+ "xmlHotwifeInverse": [
+  "【45】淫妻与公牛：10 个关系 def 写了不存在的字段",
+  "问题：10 个 PawnRelationDef 都写了 <inverse>，而 RimWorld 的 PawnRelationDef 从来没有这个字段（1.6/1.7 都是 21 个字段、无它）。\n本项：摘掉这 10 行，关系反向逻辑走原版机制。",
+  "【45】淫妻與公牛：10 個關係 def 寫了不存在的欄位",
+  "問題：10 個 PawnRelationDef 都寫了 <inverse>，而 RimWorld 的 PawnRelationDef 從來沒有這個欄位（1.6/1.7 都是 21 個欄位、無它）。\n本項：摘掉這 10 行，關係反向邏輯走原版機制。",
+  "【45】Hotwife: 10 relation defs use a nonexistent field",
+  "Problem: All 10 PawnRelationDefs set <inverse>, which RimWorld's PawnRelationDef has never had (21 fields in both 1.6 and 1.7).\nThis fix: removes those lines; reverse relations use the vanilla mechanism."
+ ],
+ "xmlHotwifeJobDriver": [
+  "【46】淫妻与公牛：一个 JobDef 指向不存在的类",
+  "问题：FWQ_FamilyCheckIn 的 driverClass 写成了一个不存在的类，而该模组真实存在的 JobDriver 只有一个。\n本项：改指向那个真实类（不删 def，存档安全）。",
+  "【46】淫妻與公牛：一個 JobDef 指向不存在的類別",
+  "問題：FWQ_FamilyCheckIn 的 driverClass 寫成了一個不存在的類別，而該模組真實存在的 JobDriver 只有一個。\n本項：改指向那個真實類別（不刪 def，存檔安全）。",
+  "【46】Hotwife: a JobDef points at a missing class",
+  "Problem: FWQ_FamilyCheckIn's driverClass names a class that does not exist; the mod has only one real JobDriver.\nThis fix: repoints it (def kept, saves stay safe)."
+ ],
+ "xmlRjwSkillSexOrder": [
+  "【47】RJW 的 Sex 技能缺排序扩展",
+  "问题：「角色编辑器 - 技能排序修复」要求每个 SkillDef 都带 SkillOrderExtension，RJW 的 Sex 技能没有，于是每次启动刷一条红字。\n本项：按它自己的格式补一条 order=5。",
+  "【47】RJW 的 Sex 技能缺排序擴展",
+  "問題：「角色編輯器 - 技能排序修復」要求每個 SkillDef 都帶 SkillOrderExtension，RJW 的 Sex 技能沒有，於是每次啟動刷一條紅字。\n本項：按它自己的格式補一條 order=5。",
+  "【47】RJW Sex skill missing sort extension",
+  "Problem: The skill-order mod needs a SkillOrderExtension on every SkillDef; RJW's Sex skill lacks one, so it errors once per start.\nThis fix: adds order=5 in that mod's own format."
+ ],
+ "deepProfilerQuiet": [
+  "DeepProfiler 拖日志与内存（默认关闭）",
+  "问题：开着「详细日志」时，Verse.DeepProfiler 每次 LongEvent 都打印整棵调用树，实测一局 14.5 小时产生 7,105 次调用记录。\n本项：静默它（关的是游戏自带剖析器，不修任何模组缺陷）。",
+  "DeepProfiler 拖日誌與記憶體（預設關閉）",
+  "問題：開著「詳細日誌」時，Verse.DeepProfiler 每次 LongEvent 都列印整棵呼叫樹，實測一局 14.5 小時產生 7,105 次呼叫記錄。\n本項：靜默它（關的是遊戲自帶剖析器，不修任何模組缺陷）。",
+  "DeepProfiler log & memory drain (off by default)",
+  "Problem: With verbose logging on, Verse.DeepProfiler prints a full call tree for every LongEvent — 7,105 records in 14.5 hours.\nThis fix: silences it (it targets the built-in profiler, not any mod bug)."
+ ],
+ "fixPawnScribeNull": [
+  "【40】读档刷上百条 /fixPawn 报错",
+  "问题：「裸体评价」的 Fixation 组件无条件读 fixPawn，而 1.6→1.7 迁移后这些引用解析不出来，每次读档固定刷报错。\n本项：只在该值为 null 时跳过那次读取，存档格式不变。",
+  "【40】讀檔刷上百條 /fixPawn 報錯",
+  "問題：「裸體評價」的 Fixation 元件無條件讀 fixPawn，而 1.6→1.7 遷移後這些引用解析不出來，每次讀檔固定刷報錯。\n本項：只在該值為 null 時跳過那次讀取，存檔格式不變。",
+  "【40】Hundreds of /fixPawn errors on load",
+  "Problem: NMM's Fixation comp reads fixPawn unconditionally, but those references no longer resolve after the 1.6→1.7 migration.\nThis fix: skips that read when null; save format unchanged."
+ ],
+ "assignableCompDupeGuard": [
+  "【41】同一台建筑挂了两个「可分配」组件",
+  "问题：有些存档里的床/座椅被塞进两个 CompAssignableToPawn 系组件，用同一个父对象登记同一份列表，读档时固定刷重复登记报错。\n本项：读档时一次性放行，不删任何组件。",
+  "【41】同一台建築掛了兩個「可分配」元件",
+  "問題：有些存檔裡的床/座椅被塞進兩個 CompAssignableToPawn 系元件，用同一個父物件登記同一份清單，讀檔時固定刷重複登記報錯。\n本項：讀檔時一次性放行，不刪任何元件。",
+  "【41】Two assignable comps on one building",
+  "Problem: Some saves have two CompAssignableToPawn comps on a bed/seat registering the same list, erroring on every load.\nThis fix: lets it pass once during load; no comps removed."
+ ]
+}

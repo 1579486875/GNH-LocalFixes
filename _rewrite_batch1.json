@@ -1,0 +1,122 @@
+{
+ "harmonyPatchClassIsolate": [
+  "【44】一个补丁报错不再让整批失效",
+  "问题：Harmony 批量安装某个模组的补丁时，一个类找不到目标方法就整批中断，该模组其余功能全丢。\n本项：逐个隔离失败的补丁类，其余照常安装。",
+  "【44】一個補丁報錯不再讓整批失效",
+  "問題：Harmony 批次安裝某個模組的補丁時，一個類別找不到目標方法就整批中斷，該模組其餘功能全丟。\n本項：逐個隔離失敗的補丁類別，其餘照常安裝。",
+  "【44】One broken patch no longer kills the batch",
+  "Problem: Harmony installs a mod's patches in one batch; if a single class fails to resolve, the whole batch aborts.\nThis fix: isolates the failing class and installs the rest."
+ ],
+ "assemblyGetTypesFallback": [
+  "【1】坏程序集不再拖垮整批",
+  "问题：某模组的 dll 引用了没有的程序集，游戏枚举类型会整体失败，后面所有模组都扫不到。\n本项：把失败降级为「少几个类，清单仍可用」。",
+  "【1】壞組件不再拖垮整批",
+  "問題：某模組的 dll 引用了沒有的組件，遊戲列舉型別會整體失敗，後面所有模組都掃不到。\n本項：把失敗降級為「少幾個類別，清單仍可用」。",
+  "【1】One broken assembly no longer kills the rest",
+  "Problem: A mod dll references a missing assembly, so type enumeration fails for every mod loaded after it.\nThis fix: degrades to 'a few types missing, list still usable'."
+ ],
+ "techHediffsZeroBudget": [
+  "【10】植入体预算为 0 时崩溃",
+  "问题：原版在植入体预算恰好为 0 时以 0 权重抽到 null 并解引用，直接崩。\n本项：补空值保护。",
+  "【10】植入體預算為 0 時崩潰",
+  "問題：原版在植入體預算恰好為 0 時以 0 權重抽到 null 並解引用，直接崩。\n本項：補空值保護。",
+  "【10】Crash when implant budget is zero",
+  "Problem: Vanilla rolls from a zero-weight list when the implant budget is exactly 0, gets null, and crashes.\nThis fix: adds a null guard."
+ ],
+ "musicManagerFadeout": [
+  "【12】音乐淡出每帧报错",
+  "问题：「乐器」分组里混进非乐器对象时，淡出逻辑每帧抛 InvalidCastException。\n本项：在源头拦截，并加一层兜底。",
+  "【12】音樂淡出每幀報錯",
+  "問題：「樂器」分組裡混進非樂器物件的話，淡出邏輯每幀拋 InvalidCastException。\n本項：在源頭攔截，並加一層兜底。",
+  "【12】Music fadeout error every frame",
+  "Problem: A non-instrument object in the instruments group makes the fadeout throw every frame.\nThis fix: blocks it at the source and adds a fallback."
+ ],
+ "nmmIdeoTrackerNull": [
+  "【16】连开新局卡死在生成阶段",
+  "问题：NudityMattersMore 的 CoverBody.UpdateIdeo 会读到残留的同号记录并解引用空值，掀翻角色生成。\n本项：在它之前清掉残留。",
+  "【16】連開新局卡死在生成階段",
+  "問題：NudityMattersMore 的 CoverBody.UpdateIdeo 會讀到殘留的同號記錄並解引用空值，掀翻角色生成。\n本項：在它之前清掉殘留。",
+  "【16】New-game freeze during pawn generation",
+  "Problem: NudityMattersMore's CoverBody.UpdateIdeo reads a stale same-id entry and dereferences null, breaking generation.\nThis fix: clears the stale entry first."
+ ],
+ "alliesAreHelpfulCurJobNull": [
+  "【20】Allies are Helpful 角色空引用",
+  "问题：该模组在「角色当前没有工作」时读空对象，中断 TickRare。\n本项：把读 Job 字段的几处改成 null 安全写法。",
+  "【20】Allies are Helpful 角色空引用",
+  "問題：該模組在「角色當前沒有工作」時讀空物件，中斷 TickRare。\n本項：把讀 Job 欄位的幾處改成 null 安全寫法。",
+  "【20】Allies are Helpful pawn null reference",
+  "Problem: That mod reads a null object when a pawn has no current job, aborting TickRare.\nThis fix: makes those Job reads null-safe."
+ ],
+ "srceLibConcurrency": [
+  "【25】雪兔公共库并发崩溃",
+  "问题：SRCELib 的两个静态缓存没有锁，并行渲染时写坏集合，部分角色每次绘制都抛异常、不显示。\n本项：给它加锁。",
+  "【25】雪兔公共庫並行崩潰",
+  "問題：SRCELib 的兩個靜態快取沒有鎖，並行渲染時寫壞集合，部分角色每次繪製都拋異常、不顯示。\n本項：給它加鎖。",
+  "【25】Snow Rabbit library concurrency crash",
+  "Problem: SRCELib's two static caches have no lock; concurrent rendering corrupts them and some pawns stop rendering.\nThis fix: adds a lock."
+ ],
+ "gfmIdleCombatDeepCopy": [
+  "【26】Guards For Me 行为树残缺",
+  "问题：该模组的 DeepCopy 从原版复制时忘了改强转目标，必然抛 InvalidCastException，三棵行为树没被复制。\n本项：只改那两条 IL 指令。",
+  "【26】Guards For Me 行為樹殘缺",
+  "問題：該模組的 DeepCopy 從原版複製時忘了改強轉目標，必然拋 InvalidCastException，三棵行為樹沒被複製。\n本項：只改那兩條 IL 指令。",
+  "【26】Guards For Me think-tree damage",
+  "Problem: That mod's DeepCopy was copied from vanilla without changing the cast target, so three think-trees never copy.\nThis fix: rewrites just those two IL instructions."
+ ],
+ "ccoeReflection": [
+  "【9】CCOE 反射异常红字",
+  "问题：CCOE 有三个前缀方法在角色没有对应组件时抛 TargetException，月经结算失败并刷红字。\n本项：三处都改成安全写法。",
+  "【9】CCOE 反射異常紅字",
+  "問題：CCOE 有三個前綴方法在角色沒有對應元件時拋 TargetException，月經結算失敗並刷紅字。\n本項：三處都改成安全寫法。",
+  "【9】CCOE reflection exception spam",
+  "Problem: Three CCOE prefixes throw TargetException when the pawn lacks the component, failing menstruation logic.\nThis fix: makes all three null-safe."
+ ],
+ "fixVfeeInstrumentSpace": [
+  "【5】VFE Empire「乐器空间」空引用",
+  "问题：该判断缺空值保护，九个用到「乐器空间」的爵位房间需求无法正常工作。\n本项：补上空值保护（自带探测，多数情况不必手动关）。",
+  "【5】VFE Empire「樂器空間」空引用",
+  "問題：該判斷缺空值保護，九個用到「樂器空間」的爵位房間需求無法正常工作。\n本項：補上空值保護（自帶探測，多數情況不必手動關）。",
+  "【5】VFE Empire 'instrument space' null crash",
+  "Problem: That check lacks a null guard, so nine noble titles needing 'instrument space' cannot work.\nThis fix: adds the guard (self-detecting, rarely needs manual toggling)."
+ ],
+ "crossPromotionUnpatch": [
+  "【6】打开「模组」页面崩溃",
+  "问题：CrossPromotion 在模组页面调用 Steam 早已废弃的接口，一打开就崩。\n本项：摘掉那段前置处理。",
+  "【6】開啟「模組」頁面崩潰",
+  "問題：CrossPromotion 在模組頁面呼叫 Steam 早已廢棄的介面，一開啟就崩。\n本項：摘掉那段前置處理。",
+  "【6】Crash when opening the Mods page",
+  "Problem: CrossPromotion calls a long-deprecated Steam interface while drawing the Mods page, so opening it crashes.\nThis fix: removes that pre-processing block."
+ ],
+ "steamWorkshopHook": [
+  "【22】Steam 工坊信息崩溃（第二道保险）",
+  "问题：与【6】是同一场崩溃的另一条路径，取工坊信息的链路上有空值和异常。\n本项：把这条链路整体兜住。",
+  "【22】Steam 工坊資訊崩潰（第二道保險）",
+  "問題：與【6】是同一場崩潰的另一條路徑，取工坊資訊的鏈路上有空值和異常。\n本項：把這條鏈路整體兜住。",
+  "【22】Steam workshop info crash (second net)",
+  "Problem: The other path of the same crash — nulls and exceptions along the workshop-info chain.\nThis fix: catches the whole chain."
+ ],
+ "logSpamFilter": [
+  "【39】日志刷屏修复",
+  "问题：几处高频日志把整份日志淹没，真正的问题被埋掉。\n本项：改 4 个目标方法，把重复日志替换掉。",
+  "【39】日誌刷屏修復",
+  "問題：幾處高頻日誌把整份日誌淹沒，真正的問題被埋掉。\n本項：改 4 個目標方法，把重複日誌替換掉。",
+  "【39】Log spam reduction",
+  "Problem: A few high-frequency log calls flood the log and bury real errors.\nThis fix: rewrites 4 target methods to collapse duplicates."
+ ],
+ "subSoundGrainsQuiet": [
+  "【73】空音效静默（1.7 引擎缺陷）",
+  "问题：1.7 的 Resources.LoadAll 对打包音频返回空，每次鼠标悬停都刷「No resolved grains」。\n本项：静默这些无效音效。",
+  "【73】空音效靜默（1.7 引擎缺陷）",
+  "問題：1.7 的 Resources.LoadAll 對打包音訊返回空，每次滑鼠懸停都刷「No resolved grains」。\n本項：靜默這些無效音效。",
+  "【73】Silence broken sound grains (1.7 engine bug)",
+  "Problem: 1.7's Resources.LoadAll returns empty for packed audio, spamming 'No resolved grains' on every mouse hover.\nThis fix: silences those broken sounds."
+ ],
+ "optionsIconCacheWarm": [
+  "【74】设置图标缓存预热",
+  "问题：Waylith 把首次加载失败的图标永久缓存为 null，设置界面每帧刷「Could not load Texture2D」。\n本项：清缓存并预热 9 个图标。",
+  "【74】設定圖示快取預熱",
+  "問題：Waylith 把首次載入失敗的圖示永久快取為 null，設定介面每幀刷「Could not load Texture2D」。\n本項：清快取並預熱 9 個圖示。",
+  "【74】Warm the options icon cache",
+  "Problem: Waylith permanently caches failed icon loads as null, spamming 'Could not load Texture2D' every frame.\nThis fix: clears the cache and pre-warms 9 icons."
+ ]
+}
