@@ -752,6 +752,18 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "实测 MouseoverButtonCategory_2a~2d.ogg 四个文件都在）。"
                 + "★ 本项【不恢复声音】—— 那些音效依然不会响，只是不再刷红字；"
                 + "官方修好引擎后本项自动不再触发（只在 grains 真的为空时才拦）。"),
+            new Entry("optionsIconCacheWarm", GroupSpam,
+                "设置界面图标刷红字（【74】）",
+                "2026-11-30 实机：停在「设置 → 视频」页时，日志每帧刷 "
+                + "「Could not load Texture2D at 'UI/Icons/Options/OptionsVideo'」，20 秒 1,329 条。"
+                + "根因在 Waylith：Resources.TryLoadFileBackedResource 用 "
+                + "FileBackedResourceCache.GetOrAdd(...) 缓存结果 —— **null 也被缓存**。"
+                + "OptionsVideo 第一次被查询时资源系统还没就绪，失败后 null 永久留在缓存里。"
+                + "★ 已排除：资源缺失（Assets.zip 里有、bake.manifest 登记且哈希匹配）、"
+                + "模组提供（全库 0 个）、显存（8GB 只用 3.4GB）。"
+                + "本项在所有资源就绪后清一次该缓存再预热 9 个图标，把有效纹理写回去。"
+                + "探针实测：加载完成后这 9 个图标全部能读出（64×64）。"),
+
 
             // ---------------- 兼容与判定 ----------------
             new Entry("patchVerbPropertiesAdjustedRange", GroupCompat,

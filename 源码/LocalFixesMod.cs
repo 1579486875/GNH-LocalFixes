@@ -339,8 +339,9 @@ namespace GNH.LocalFixes
             // 【73】1.7 的 Resources.LoadAll 读不出打包音频 → 空音效每次悬停刷一条红字。
             // 与【39】同属日志刷屏组，但它拦的是「TryPlay 且 grains 为空」这一条路径。
             TryInstall("subSoundGrainsQuiet", "SubSoundGrainsQuietFix", SubSoundGrainsQuietFix.Install);
-            // 【临时探针】测完即删：逐个探测 UI/Icons/Options 下 8 个图标能否读出。
-            TryInstall("probeOptionsIcons", "Probe_OptionsIcons", Probe_OptionsIcons.Install);
+            // 【74】Waylith 把首次加载失败的贴图永久缓存成 null → 设置界面每帧刷红字。
+            // 本项在所有资源就绪后清一次该缓存并预热，把有效纹理写回去。
+            TryInstall("optionsIconCacheWarm", "OptionsIconCacheWarmFix", OptionsIconCacheWarmFix.Install);
             TryInstall("deepProfilerQuiet", "DeepProfilerQuietFix", DeepProfilerQuietFix.Install);
             TryInstall("fixPawnScribeNull", "FixPawnScribeNullFix", FixPawnScribeNullFix.Install);
 
