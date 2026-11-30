@@ -9,6 +9,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Text;
 using HarmonyLib;
 using UnityEngine;
 using Verse;
@@ -95,7 +96,7 @@ namespace GNH.LocalFixes
             "UI/Icons/Options/OptionsMod",
             "UI/Icons/Options/OptionsUI",
             "UI/Icons/Options/OptionsVideo",
-            "UI/Icons/Language",
+            "UI/Icons/language",   // 注意：Assets.zip 里实际是小写 language.png
         };
 
         // 安装入口：由 LocalFixesMod 在 TryInstall 链里调用。
@@ -115,6 +116,7 @@ namespace GNH.LocalFixes
                     {
                         int cleared = ClearResourceCache();
                         int ok = 0, bad = 0;
+                        var failed = new List<string>();
                         foreach (string p in Paths)
                         {
                             Texture2D tex = null;
@@ -126,7 +128,7 @@ namespace GNH.LocalFixes
                             {
                                 Log.Warning("[GNH LocalFixes] 【74】预热 " + p + " 时抛异常：" + ex.GetType().Name);
                             }
-                            if (tex != null) ok++; else bad++;
+                            if (tex != null) ok++; else { bad++; failed.Add(p); }
                         }
 
                         if (bad == 0)
@@ -138,10 +140,19 @@ namespace GNH.LocalFixes
                         }
                         else
                         {
-                            Log.Warning("[GNH LocalFixes] 【74】清理了 " + cleared + " 条缓存，但预热仍有 " + bad
-                                + " 个图标读不出来（成功 " + ok + "/" + Paths.Length + "）。"
-                                + "这说明资源本身在当前环境下确实读不到，不是缓存问题 —— "
-                                + "本项不会假装成功，那几个图标仍会显示为空。");
+                            // 2026-11-30 12:19 实测：第一版没列出失败的是哪个，只能靠猜。
+                            // 现在把失败路径逐个写出来 —— 诊断信息不写全等于没写。
+                            var sb = new StringBuilder();
+                            sb.Append("[GNH LocalFixes] 【74】清理了 ").Append(cleared)
+                              .Append(" 条缓存，预热 ").Append(ok).Append("/").Append(Paths.Length)
+                              .Append(" 个图标成功，失败的 ").Append(bad).Append(" 个是：");
+                            foreach (string p2 in Paths)
+                            {
+                                if (failed.Contains(p2)) sb.Append("\n    ❌ ").Append(p2);
+                            }
+                            sb.Append("\n这些在当前环境下确实读不到（不是缓存问题），那几个图标仍会显示为空。"
+                                + "其余 ").Append(ok).Append(" 个已成功预热，不会再刷红字。");
+                            Log.Warning(sb.ToString());
                         }
                     }
                     catch (Exception ex)
