@@ -337,8 +337,18 @@ namespace GNH.LocalFixes
                 LongEventHandler.ExecuteWhenFinished(CumpilationSettingsRestoreFix.Install));
             TryInstall("rjwRacePartHediffNameFix", "RjwRacePartHediffNameFix", () =>
                 LongEventHandler.ExecuteWhenFinished(RjwRacePartHediffNameFix.Install));
-            TryInstall("DocStatsSelfCheck", "DocStatsSelfCheck", () =>
-                LongEventHandler.ExecuteWhenFinished(DocStatsSelfCheck.Run));
+            // DocStatsSelfCheck 是「文档自检」，**不是受开关管辖的修复项**
+            //（它不在 FixToggles 里）。所以直接排队，不走 TryInstall —— 否则
+            // FixReport.MarkLoaded 会把它记进 loaded 集合（该方法对未知 id 不做校验），
+            // 让设置界面顶部的「已运行 N 项」多算一项。
+            try
+            {
+                LongEventHandler.ExecuteWhenFinished(DocStatsSelfCheck.Run);
+            }
+            catch (Exception exDoc)
+            {
+                SafeLogWarning("[GNH LocalFixes] 排队文档自检时出错（已忽略）：" + exDoc.Message);
+            }
 
             // ⚠ RimUnityPostFxUnpatch 曾经也在这里装（2026-10-16 加，2026-10-17 由用户指示移除）。
             //
@@ -664,7 +674,12 @@ namespace GNH.LocalFixes
             //
             //   传空方法是两头都满足：闸门「开关接线」看得到接线，又不引用那个类。
             //   真正的「装上了」记账由静态构造自己调 FixReport.MarkLoaded 完成。
-            TryInstall("rjwRacePartHediffNameFix", "RjwRacePartHediffNameFix", EmptyInstall);
+            // 【2026-12-01 更新】上面已经用 `() => LongEventHandler.ExecuteWhenFinished(...)`
+            // 真装了，这里的 EmptyInstall 占位不再需要（留着会多记一次 MarkLoaded，
+            // 虽然 HashSet 会去重、无害，但语义上重复）。
+            // 上面那段「必须传 EmptyInstall」的历史说明保留 —— 它记录的是 2026-11-27 那次
+            // 连错六版的原因（构造函数期引用即触发静态构造），那个坑仍然要记住：
+            // **解决方法不是「不引用」，而是「在 lambda 体内延迟引用」**。
         }
 
         /// <summary>
