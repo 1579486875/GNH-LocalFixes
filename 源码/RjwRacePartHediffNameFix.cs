@@ -162,7 +162,7 @@ namespace GNH.LocalFixes
         /// <summary>
         /// 扫描全部 <c>RacePartDef</c>，把查不到 HediffDef 的 <c>hediffName</c> 还原成 <c>defName</c>。
         /// </summary>
-        private static void Install()
+        internal static void Install()
         {
             if (done) return;
             done = true;

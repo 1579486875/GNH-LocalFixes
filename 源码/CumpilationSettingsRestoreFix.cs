@@ -74,7 +74,7 @@ namespace GNH.LocalFixes
         }
 
         // 安装本项补丁。由 FixToggles 的开关控制；具体修什么见文件头。
-        private static void Install()
+        internal static void Install()
         {
             if (patched) return;
             patched = true;

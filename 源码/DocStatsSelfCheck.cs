@@ -37,6 +37,9 @@ namespace GNH.LocalFixes
     {
         private const string OurPackageId = "gnh.cn.cys.localfixes";
 
+        /// <summary>已跑过标志：静态构造与 TryInstall 两条路都调 Run()，靠它去重。</summary>
+        private static bool ran;
+
         /// <summary>
         /// 静态构造函数：把「文档里写的数字」与「仓库里的实际文件」对一次账。
         /// 只打日志、不改任何东西 —— 用它的原因是 About.xml / README 里的数字
@@ -58,8 +61,10 @@ namespace GNH.LocalFixes
         // 把「About.xml 声明的修复条数」与「`FixToggles.All` 的真实条数」比一次。
         // **只在不一致时打 WARNING** —— 所以平时日志里看不到它，别以为它没跑。
         // 找不到 About.xml（工坊版被改名等）就直接返回，不当成缺陷报。
-        private static void Run()
+        internal static void Run()
         {
+            if (ran) return;
+            ran = true;
             // 只数「修复项」：About 里那句「现在 N 条」说的是**修复**条数。
             //
             // 【2026-11-16 订正】工具的口径 = **诊断工具整组 + 性能剖析那一项**。

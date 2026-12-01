@@ -311,6 +311,35 @@ namespace GNH.LocalFixes
             TryInstall("vanillaOverlayGraphicRetry", "VanillaOverlayGraphicRetryFix",
                 VanillaOverlayGraphicRetryFix.Install);
 
+            // 【2026-12-01 修 —— 真缺陷】
+            //
+            // 实测（13:54:36 那次启动）：本补丁里 5 个标了 [StaticConstructorOnStartup]
+            // 的类**一个都没触发**。日志里 6 种可能的输出（Skipped / not detected /
+            // 已挂上 / 已安装 / Error / Warning）一条都没有。
+            //
+            // 反编译查明：`StaticConstructorOnStartupUtility.CallAll()` 遍历的是
+            // `GenTypes.AllTypesWithAttribute<StaticConstructorOnStartup>()`，而它读
+            // `GenTypes.AllTypes` —— **两者都带静态缓存**（`allTypesCached` /
+            // `cachedTypesWithAttribute`）。最可能的情况是：那个缓存被更早的调用
+            // 构建过，那时本模组的 dll 还没进 `RunningMods.assemblies.loadedAssemblies`，
+            // 于是 `CallAll` 命中旧缓存、永远看不到我们的类。
+            //
+            // 修法：改用 `LongEventHandler.ExecuteWhenFinished` 再挂一次。
+            // 这条路有**两个已在实机验证成功的先例**（【74】与【75】都用它，日志证明
+            // 100% 执行）。两条路并存、谁先到谁生效，重复调用由各入口自己的幂等标志挡掉。
+            //
+            // 为什么不能在构造函数里直接调（老注释的原话）：构造函数跑在 `AddAllInMods`
+            // **之前**，那时所有 `AllDefs` 都是空的、`VariousDefOf` 也还没初始化。
+            // `ExecuteWhenFinished` 比构造函数晚得多，正好避开这一点。
+            TryInstall("ccoeReflection", "CcoeReflectionFix", () =>
+                LongEventHandler.ExecuteWhenFinished(CcoeReflectionFix.Install));
+            TryInstall("cumpilationSettingsRestore", "CumpilationSettingsRestoreFix", () =>
+                LongEventHandler.ExecuteWhenFinished(CumpilationSettingsRestoreFix.Install));
+            TryInstall("rjwRacePartHediffNameFix", "RjwRacePartHediffNameFix", () =>
+                LongEventHandler.ExecuteWhenFinished(RjwRacePartHediffNameFix.Install));
+            TryInstall("DocStatsSelfCheck", "DocStatsSelfCheck", () =>
+                LongEventHandler.ExecuteWhenFinished(DocStatsSelfCheck.Run));
+
             // ⚠ RimUnityPostFxUnpatch 曾经也在这里装（2026-10-16 加，2026-10-17 由用户指示移除）。
             //
             // 移除原因：那场崩溃（crash-20261016-132826.txt，开在主菜单约 21 分钟后被渲染线程
