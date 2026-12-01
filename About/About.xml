@@ -134,7 +134,16 @@
 
 最上面那两组一共 6 项，默认全关，只有你主动打开才动。用途是某个红字查不到来源时，让补丁把「是谁在哪一行干的」打进日志。
 
-编号与开关不是严格一一对应，两个方向都有：有的修复占两个开关（方便单独排查），有的一个开关管着一个文件里七节小修。唯一的例外是【1】，它给别的模组补一个任务类型，类型必须编进 dll 才能被解析，运行时关不掉，删掉 Assemblies 目录它就跟着没了。</description>
+编号与开关不是严格一一对应，两个方向都有：有的修复占两个开关（方便单独排查），有的一个开关管着一个文件里七节小修。唯一的例外是【1】，它给别的模组补一个任务类型，类型必须编进 dll 才能被解析，运行时关不掉，删掉 Assemblies 目录它就跟着没了。
+
+── 关于「洋红方块」（污渍 / 雕塑 / 废墟 / 光效）──
+不是本补丁的问题，是启动方式少了 -debug。
+实测同一台机器同一天：Steam / RimCrow 启动（自动带 -debug）→ 日志 0 条；
+命令行直接跑 RimWorld.exe（不带参数）→ 每次进地图约 179 条。
+原因：1.7 的 Assets.zip 里贴图叫 xxx.png.dds.split，引擎的 ContentPack.Suffixes
+会在挂载时剥掉 .dds.split，之后只有 -debug 那条加载路径能把它拼回来。
+怎么确认：看 Player.log 第二行的 Command:，没有 -debug 就是。
+怎么修：启动时带上 -debug，或者用 Steam / RimCrow 的「启动游戏」按钮。</description>
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>

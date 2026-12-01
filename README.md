@@ -262,6 +262,44 @@ About.xml 里已经写好了 `loadAfter`，游戏的自动排序基本能处理�
   「原版那句判断现在还崩不崩」，一旦发现 VFE Empire 自己修好了就**自动让路、什么都不做**。
   只有「作者改了判断逻辑本身的写法」时才用得上这个开关。
 
+### ⚠ 为什么我用命令行启动会出现洋红方块？
+
+**一句话：不是补丁的问题，是启动方式少了 `-debug`。**
+
+**现象**：地图上的**污渍 / 雕塑 / 废墟 / 光效**变成洋红色方块，日志里每次进地图约 **179 条**：
+
+```
+ERROR Collection cannot init: No textures found at path Things/Filth/Spatter
+ERROR Collection cannot init: No textures found at path Things/Building/Ruins/AncientSpacerCrate
+```
+
+**实测（同一台机器、同一份模组列表、同一天）**：
+
+| 启动方式 | `Player.log` 的 `Command:` 行 | `No textures` |
+|---|---|---:|
+| **Steam / RimCrow 启动** | `RimWorld.dll **-debug**` | **0** ✅ |
+| 命令行直接跑 `RimWorld.exe`（不带参数） | `RimWorld.dll` | **179** ❌ |
+
+**原因**：1.7（Waylith 引擎）的 `Assets.zip` 里贴图叫 `xxx.png.dds.split`，
+引擎的 `ContentPack.Suffixes` 会在挂载时剥掉 `.dds.split`，之后**只有 `-debug` 那条加载路径**能把它拼回来。
+Steam 的 1.7 测试版分支（`BetaKey = unstable`）会自动加 `-debug`，命令行直接跑则不会。
+
+**怎么确认自己是不是踩了这个**：看 `Player.log` 第二行的 `Command:` —— 没有 `-debug` 就是。
+
+**怎么修**：**带上 `-debug` 启动**。
+
+```bat
+:: Windows 快捷方式 / bat
+"D:\steam\steamapps\common\RimWorld\RimWorldWin64.exe" -debug
+```
+
+或者用 Steam / RimCrow 的「启动游戏」按钮（它们会自动加）。
+
+> **这条与模组列表无关、与本补丁无关** —— 你换成任何 1,000+ 模组的组合、
+> 或者干脆不装本补丁，只要不带 `-debug` 又加载了大量贴图，都会看到同样的洋红方块。
+
+---
+
 ### 怎么确认它真的装上了？
 
 启动一次游戏，然后打开日志文件：
