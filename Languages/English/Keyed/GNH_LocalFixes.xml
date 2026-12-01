@@ -301,7 +301,4 @@ This fix: clears the cache and pre-warms 9 icons.</GNH_LocalFixes_Toggle_options
   <GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry>【75】Vanilla overlay textures turn magenta</GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry>
   <GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry_Desc>Problem: Waylith reads the three vanilla overlay textures (darklight / fire / sanguophage meeting fire) before resources are ready, caches the failure, and they stay magenta forever.
 This fix: reloads those three after resources are ready.</GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry_Desc>
-  <GNH_LocalFixes_Toggle_waylithTextureSplit>【76】Multi-frame textures turn magenta</GNH_LocalFixes_Toggle_waylithTextureSplit>
-  <GNH_LocalFixes_Toggle_waylithTextureSplit_Desc>Problem: Waylith's texture extension list has no &quot;.split&quot;, but 1.7 packs textures as xxx.dds.split - so Resources.LoadAll skips every multi-frame texture and they render as magenta.
-This fix: append &quot;.split&quot; to that list; the original 7 entries are untouched.</GNH_LocalFixes_Toggle_waylithTextureSplit_Desc>
 </LanguageData>

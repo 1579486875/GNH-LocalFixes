@@ -303,16 +303,6 @@ namespace GNH.LocalFixes
             // 放在 Crash 组：它兜的是「每帧抛异常」这种会把帧数拖死的情况。
             TryInstall("graphicAppearancesNre", "GraphicAppearancesNreFix", GraphicAppearancesNreFix.Install);
 
-            // ★【顺序要求】本项必须排在【75】之前。
-            //   `LongEventHandler.ExecuteWhenFinished` 是 `List<Action>.Add` + 顺序遍历，
-            //   所以 TryInstall 的先后 = 执行先后。
-            //   若【75】先跑，它清缓存重试时 TextureExtensions 还是 7 项（没有 ".split"），
-            //   三个光效覆盖层重载后仍然拿不到贴图 → 那次修复白费。
-            // 【76】Waylith 的 TextureExtensions 不含 ".split"，而 1.7 的 Assets.zip 里
-            // 贴图名是 xxx.dds.split —— 于是 Resources.LoadAll 跳过所有多帧贴图，
-            // 污渍/雕塑/废墟/光效全变洋红。本项在资源就绪后追加一项扩展名。
-            TryInstall("waylithTextureSplit", "WaylithTextureSplitExtensionFix",
-                WaylithTextureSplitExtensionFix.Install);
 
             // 【75】原版三个光效覆盖层（暗光 / 火焰 / 血族集会红焰）的贴图
             // 在 StaticConstructorOnStartup 期间被读，那时资源系统还没就绪 →
