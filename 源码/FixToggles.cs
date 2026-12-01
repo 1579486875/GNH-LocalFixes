@@ -121,7 +121,10 @@ namespace GNH.LocalFixes
             return string.Equals(id, "ew2TranspilerProbe", StringComparison.Ordinal)
                 || string.Equals(id, "pawnGenDeathProbe", StringComparison.Ordinal)
                 || string.Equals(id, "parsedIntLocator", StringComparison.Ordinal)
-                || string.Equals(id, "rjwOrgasmProbe", StringComparison.Ordinal);
+                || string.Equals(id, "rjwOrgasmProbe", StringComparison.Ordinal)
+                // 【探针-图集】同样是只读取证：只打一次日志、不改任何东西。
+                // 加进本集合是为了让「全部诊断一起开」这个总控也能覆盖到它。
+                || string.Equals(id, "texAtlasProbe", StringComparison.Ordinal);
             // 【2026-11-13 订正】这里**绝不能**把 `allDiagnostics` 算进来。
             // 上一版写了 `|| string.Equals(id, "allDiagnostics", …)`，与上面那段
             // 「allDiagnostics 自己不在这个集合里」的注释直接矛盾。
@@ -162,6 +165,10 @@ namespace GNH.LocalFixes
                 //   【自查口径】`GroupDiagnostics` 里的**每一项**都必须出现在这个函数里 ——
                 //   界面与 About 都把整组宣传成「默认关闭」，漏一个就是文档骗人。
                 || string.Equals(id, "rjwOrgasmProbe", StringComparison.Ordinal)
+                // 【探针-图集】与上面几个同属「只读取证」：界面上明写「默认关闭」，
+                // 这里必须登记，否则出厂默认就是开着的（`pawnGenDeathProbe` 与
+                // `rjwOrgasmProbe` 都各漏登记过一次，症状是"文档写着默认关、实际开着"）。
+                || string.Equals(id, "texAtlasProbe", StringComparison.Ordinal)
                 // 【2026-11-13 订正】总控自己也要默认关。
                 // 少了这一条，当时那条「总控开 → 三个诊断视为开」的抬升
                 // 会在**出厂默认**下全部命中 —— 三个诊断全开，而界面写着「默认关闭」。
@@ -284,6 +291,28 @@ new Entry("allDiagnostics", GroupDiagnostics,
                 + "★ 每个进程最多输出 24 条，不会把日志刷爆；"
                 + "★ 没有排查需求时建议一直关着。"
                 + "用法：开本项 → 重启游戏 → 开一局新档 → 日志里搜「【53】pawn-gen death probe」。"),
+
+            // 它与上面几项的分工：那几项查「某个具体症状为什么出现」，
+            // 这一项查「1.7 的资源系统在什么时候才真正可用」—— 是所有洋红贴图问题的公共前提。
+            new Entry("texAtlasProbe", GroupDiagnostics,
+                "贴图图集断点探针（默认关闭）",
+                "查「多图集贴图取不到」的断点究竟在哪一环。"
+                + "1.7 上凡是走 `ContentFinder<Texture2D>.GetAllInFolder` 的内容都会报"
+                + "「Collection cannot init: No textures found」—— 污渍（Filth 的基类写死 Graphic_Cluster）、"
+                + "墙壁遗迹、雕塑、植物枯萎变体、火焰/暗光特效帧，全在这一类里；"
+                + "而按单张路径取的贴图完全正常。"
+                + "目前有两套互相矛盾的解释：① 只是 StaticConstructorOnStartup 阶段「太早」，"
+                + "资源系统还没就绪（那么延迟重试有效）；② 枚举链本身在 1.7 上断了，与时机无关。"
+                + "本项在 ExecuteWhenFinished（资源已全部就绪）之后跑一次，把下面这些一次性打进日志："
+                + "DataPath 的真实值、ResourceFiles 虚拟层里那些目录/文件「存不存在」、"
+                + "Resources.LoadAll 与 GetAllInFolder 各自返回几张、"
+                + "以及各个 ModContentHolder<Texture2D> 索引里到底登记了多少个贴图 key。"
+                + "最后会自动给一句判读结论（断点在虚拟层 / 在枚举 / 在索引 / 只是太早）。"
+                + "★ **纯只读**：不写字段、不清缓存、不重载，一个东西都不改；"
+                + "★ **只在 ExecuteWhenFinished 跑一次**，不挂任何 per-tick / per-pawn 钩子，"
+                + "不会有 2026-12-01 那种把 TPS 拖到 0 的风险；"
+                + "★ **默认关闭**，排查洋红贴图时再打开。"
+                + "用法：开本项 → 重启游戏（进到主菜单即可）→ 日志里搜「【探针-图集】」。"),
 
             // ---------------- 性能剖析（默认关闭；关掉的是游戏自带功能，故自成一段） ----------------
             //

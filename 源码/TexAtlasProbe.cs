@@ -1,0 +1,603 @@
+// ---------------------------------------------------------------------------
+// 本文件由 AI 助手「DeepSeek娘·汐蓝」辅助编写。
+// 设计、需求、审阅与实机验证由人类作者（大赢经直插白皮赢道）完成。
+// AI-assisted: written with DeepSeek Niang · Xi Lan (AI);
+// designed, reviewed and validated by the human author.
+// ---------------------------------------------------------------------------
+
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Text;
+using HarmonyLib;
+using UnityEngine;
+using Verse;
+
+namespace GNH.LocalFixes
+{
+    // ==========================================================================
+    // 探针：查清「多图集（Graphic_Collection 家族）为什么拿不到贴图」
+    // ==========================================================================
+    //
+    // 【要回答的问题】
+    //
+    //   1.7 上，凡是走 `ContentFinder<Texture2D>.GetAllInFolder(path)` 的内容
+    //   （污渍 Filth 的基类写死 Graphic_Cluster、以及墙壁遗迹/雕塑/植物变体/火焰帧）
+    //   在**不装任何模组**的情况下报：
+    //
+    //       Collection cannot init: No textures found at path Things/Filth/Ash
+    //
+    //   而同样的贴图，按**单张路径**取却正常（Things/Item 下 0 失败）。
+    //   要判定的是：**到 ExecuteWhenFinished 这个时机，GetAllInFolder 到底能不能工作。**
+    //
+    //   · 能 → 说明只是「太早」（延迟重试类修法有效）
+    //   · 不能 → 说明是持续性问题（虚拟文件系统/枚举链断了，延迟重试无效）
+    //
+    // 【为什么这项必须极轻】
+    //
+    //   2026-12-01 有过一次事故：6 个诊断探针被全开，其中 orgasm 探针挂在「需求衰减」
+    //   钩子上逐生物打日志，把 TPS 从 60 拖到 0（115 ms/tick）。
+    //   所以本探针的硬约束：
+    //     · **只在 ExecuteWhenFinished 里跑一次**，跑完立即置位不再进入；
+    //     · **不挂任何 per-tick / per-pawn / XML 解析钩子**，一个字都不挂；
+    //     · 每段输出有行数上限，不刷屏；
+    //     · 全程 try/catch，任何异常只影响本段。
+    //
+    // 【为什么全部用反射】
+    //
+    //   本工程引用里**没有 Waylith.dll**（它只引了 Assembly-CSharp / UnityStubs 等）。
+    //   直接 `typeof(Waylith.Utils.ResourceFiles)` 会编译失败。
+    //   反射还有个好处：将来引擎内部改名，本项只是打一行「找不到」，不会编译不过、
+    //   也不会影响其它 80 多项修复。
+    //
+    // 【它不改任何东西】
+    //
+    //   纯只读：不写字段、不清缓存、不调 Clear、不重载。**默认关闭。**
+    // ==========================================================================
+
+    /// <summary>
+    /// 探针：把「多图集取不到贴图」的断点定位到具体环节。**默认关闭、只跑一次、纯只读。**
+    /// </summary>
+    internal static class TexAtlasProbe
+    {
+        private const string LogTag = "[GNH LocalFixes] 【探针-图集】";
+
+        /// <summary>已运行过就不再进（哪怕 ExecuteWhenFinished 被重复触发）。</summary>
+        private static bool ran;
+
+        /// <summary>每段最多打几行。</summary>
+        private const int MaxLinesPerSection = 12;
+
+        /// <summary>要探查的目录（都是实测会失败的典型）。</summary>
+        private static readonly string[] ProbeDirs =
+        {
+            "Things/Filth/Ash",                 // Graphic_Cluster，最常见
+            "Things/Filth/Grainy",              // 只有 1 张，仍失败
+            "Things/Building/Ruins/AncientLamppost",
+            "Things/Special/Fire",
+            "Things/Item/Resource/Gold",        // 单图对照组：这个应该是好的
+        };
+
+        internal static void Install()
+        {
+            // 与【75】同一时机：所有 Def 与资源都已就绪。
+            // 注意执行顺序：本项注册在【75】之后（见 LocalFixesMod 里的调用顺序），
+            // 所以能观察到【75】修完之后的状态。
+            LongEventHandler.ExecuteWhenFinished(Run);
+        }
+
+        private static void Run()
+        {
+            if (ran)
+            {
+                return;
+            }
+            ran = true;
+
+            try
+            {
+                var sb = new StringBuilder();
+                sb.AppendLine(LogTag + "===== 开始（只跑这一次，纯只读） =====");
+
+                SectionA_Runtime(sb);
+                SectionB_VirtualFs(sb);
+                SectionC_Enumeration(sb);
+                SectionD_ContentHolder(sb);
+                SectionE_SingleTexture(sb);
+                SectionF_Verdict(sb);
+
+                sb.AppendLine(LogTag + "===== 结束 =====");
+
+                // 一次性整块打出来（逐行 Log 会让日志碎片化，不利于整段拷贝）
+                Log.Warning(sb.ToString());
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    Log.Error(LogTag + "探针自身抛异常（不影响游戏）：" + ex);
+                }
+                catch (Exception)
+                {
+                }
+            }
+        }
+
+        // ======================================================================
+        // A. 运行时与路径
+        // ======================================================================
+        private static void SectionA_Runtime(StringBuilder sb)
+        {
+            sb.AppendLine(LogTag + "-- A. 运行时 --");
+            try
+            {
+                sb.AppendLine(LogTag + "  BaseDirectory = " + AppContext.BaseDirectory);
+                sb.AppendLine(LogTag + "  Runtime       = " + Environment.Version);
+
+                string dataPath = GetDataPath();
+                if (dataPath == null)
+                {
+                    sb.AppendLine(LogTag + "  DataPath      = (取不到：WaylithRuntime.Current.App.DataPath 反射失败)");
+                }
+                else
+                {
+                    sb.AppendLine(LogTag + "  DataPath      = " + dataPath);
+                    sb.AppendLine(LogTag + "  DataPath 是否存在于磁盘 = "
+                        + System.IO.Directory.Exists(dataPath));
+                }
+            }
+            catch (Exception ex)
+            {
+                sb.AppendLine(LogTag + "  [A 段异常] " + ex.GetType().Name);
+            }
+        }
+
+        // ======================================================================
+        // B. 虚拟文件系统：目录/文件在虚拟层里到底"存不存在"
+        // ======================================================================
+        private static void SectionB_VirtualFs(StringBuilder sb)
+        {
+            sb.AppendLine(LogTag + "-- B. 虚拟文件系统（ResourceFiles） --");
+            try
+            {
+                string dataPath = GetDataPath();
+                if (dataPath == null)
+                {
+                    sb.AppendLine(LogTag + "  跳过：拿不到 DataPath");
+                    return;
+                }
+
+                string root = System.IO.Path.Combine(dataPath, "Resources");
+                sb.AppendLine(LogTag + "  检查根       = " + root);
+                sb.AppendLine(LogTag + "  DirectoryExists(root)              = " + DirExists(root));
+                sb.AppendLine(LogTag + "  DirectoryExists(root\\Textures)     = "
+                    + DirExists(System.IO.Path.Combine(root, "Textures")));
+
+                for (int i = 0; i < ProbeDirs.Length; i++)
+                {
+                    string rel = ProbeDirs[i].Replace('/', '\\');
+                    string full = System.IO.Path.Combine(root, "Textures", rel);
+                    bool dirOk = DirExists(full);
+                    int cnt = CountFiles(full);
+                    sb.AppendLine(LogTag + "  [" + ProbeDirs[i] + "] DirExists=" + dirOk
+                        + "  EnumerateFiles=" + cnt);
+                }
+
+                // 具体文件：两种形态都试（虚拟层里应当是剥掉 .dds.split 后的 .psd/.png）
+                string ashDir = System.IO.Path.Combine(root, "Textures", "Things\\Filth\\Ash");
+                sb.AppendLine(LogTag + "  FileExists(Ash\\AshA.psd) = " + FileExists(System.IO.Path.Combine(ashDir, "AshA.psd")));
+                sb.AppendLine(LogTag + "  FileExists(Ash\\AshA.png) = " + FileExists(System.IO.Path.Combine(ashDir, "AshA.png")));
+                sb.AppendLine(LogTag + "  FileExists(Ash\\AshA)     = " + FileExists(System.IO.Path.Combine(ashDir, "AshA")));
+            }
+            catch (Exception ex)
+            {
+                sb.AppendLine(LogTag + "  [B 段异常] " + ex.GetType().Name + ": " + ex.Message);
+            }
+        }
+
+        // ======================================================================
+        // C. 两条枚举 API：GetAllInFolder 走的正是这里
+        // ======================================================================
+        private static void SectionC_Enumeration(StringBuilder sb)
+        {
+            sb.AppendLine(LogTag + "-- C. 枚举 API --");
+            try
+            {
+                // C-1: UnityEngine.Resources.LoadAll<Texture2D>（GetAllInFolder 的第三条来源）
+                for (int i = 0; i < ProbeDirs.Length; i++)
+                {
+                    string p = "Textures/" + ProbeDirs[i];
+                    int n = -1;
+                    try
+                    {
+                        Texture2D[] arr = Resources.LoadAll<Texture2D>(p);
+                        n = (arr == null) ? -1 : arr.Length;
+                    }
+                    catch (Exception ex)
+                    {
+                        sb.AppendLine(LogTag + "  LoadAll(" + ProbeDirs[i] + ") 抛 "
+                            + ex.GetType().Name);
+                        continue;
+                    }
+                    sb.AppendLine(LogTag + "  Resources.LoadAll<Texture2D>(\"" + p + "\") = " + n);
+                }
+
+                // C-2: ContentFinder.GetAllInFolder（GetAllInFolder 的完整实现，含 contentList 那条）
+                for (int i = 0; i < ProbeDirs.Length; i++)
+                {
+                    int n = -1;
+                    try
+                    {
+                        int c = 0;
+                        foreach (Texture2D t in ContentFinder<Texture2D>.GetAllInFolder(ProbeDirs[i]))
+                        {
+                            c++;
+                            if (c > 9999)
+                            {
+                                break;
+                            }
+                        }
+                        n = c;
+                    }
+                    catch (Exception ex)
+                    {
+                        sb.AppendLine(LogTag + "  GetAllInFolder(" + ProbeDirs[i] + ") 抛 "
+                            + ex.GetType().Name);
+                        continue;
+                    }
+                    sb.AppendLine(LogTag + "  ContentFinder.GetAllInFolder(\"" + ProbeDirs[i] + "\") = " + n);
+                }
+            }
+            catch (Exception ex)
+            {
+                sb.AppendLine(LogTag + "  [C 段异常] " + ex.GetType().Name + ": " + ex.Message);
+            }
+        }
+
+        // ======================================================================
+        // D. ModContentHolder 索引：贴图到底有没有被登记
+        // ======================================================================
+        private static void SectionD_ContentHolder(StringBuilder sb)
+        {
+            sb.AppendLine(LogTag + "-- D. ModContentHolder<Texture2D> 索引 --");
+            try
+            {
+                List<ModContentPack> mods = LoadedModManager.RunningModsListForReading;
+                if (mods == null)
+                {
+                    sb.AppendLine(LogTag + "  RunningModsListForReading 为 null");
+                    return;
+                }
+
+                int totalKeys = 0;
+                int filthKeys = 0;
+                int thingsKeys = 0;
+                var samples = new List<string>();
+                int modsWithIndex = 0;
+
+                for (int i = 0; i < mods.Count; i++)
+                {
+                    ModContentPack mod = mods[i];
+                    if (mod == null)
+                    {
+                        continue;
+                    }
+                    ModContentHolder<Texture2D> holder = null;
+                    try
+                    {
+                        holder = mod.GetContentHolder<Texture2D>();
+                    }
+                    catch (Exception)
+                    {
+                        continue;
+                    }
+                    if (holder == null || holder.contentList == null)
+                    {
+                        continue;
+                    }
+
+                    int cnt = holder.contentList.Count;
+                    if (cnt > 0)
+                    {
+                        modsWithIndex++;
+                    }
+                    totalKeys += cnt;
+
+                    foreach (KeyValuePair<string, Texture2D> kv in holder.contentList)
+                    {
+                        string k = kv.Key;
+                        if (k == null)
+                        {
+                            continue;
+                        }
+                        if (k.IndexOf("Filth", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            filthKeys++;
+                            if (samples.Count < MaxLinesPerSection)
+                            {
+                                samples.Add(mod.Name + " :: " + k);
+                            }
+                        }
+                        if (k.StartsWith("Things/", StringComparison.OrdinalIgnoreCase))
+                        {
+                            thingsKeys++;
+                        }
+                    }
+                }
+
+                sb.AppendLine(LogTag + "  模组数         = " + mods.Count);
+                sb.AppendLine(LogTag + "  索引非空的模组 = " + modsWithIndex);
+                sb.AppendLine(LogTag + "  贴图 key 总数  = " + totalKeys);
+                sb.AppendLine(LogTag + "  其中 Things/ 开头 = " + thingsKeys);
+                sb.AppendLine(LogTag + "  其中含 Filth      = " + filthKeys);
+                for (int i = 0; i < samples.Count; i++)
+                {
+                    sb.AppendLine(LogTag + "    sample: " + samples[i]);
+                }
+            }
+            catch (Exception ex)
+            {
+                sb.AppendLine(LogTag + "  [D 段异常] " + ex.GetType().Name + ": " + ex.Message);
+            }
+        }
+
+        // ======================================================================
+        // E. 单图直取（对照组：这条路按预期应该是通的）
+        // ======================================================================
+        private static void SectionE_SingleTexture(StringBuilder sb)
+        {
+            sb.AppendLine(LogTag + "-- E. 单图直取（对照组） --");
+            try
+            {
+                string[] singles =
+                {
+                    "Things/Filth/Ash/AshA",
+                    "Things/Filth/Grainy/GrainyA",
+                    "Things/Item/Resource/Gold/Gold_a",
+                    "Things/Special/Fire/FireA",
+                };
+                for (int i = 0; i < singles.Length; i++)
+                {
+                    Texture2D tex = null;
+                    try
+                    {
+                        tex = ContentFinder<Texture2D>.Get(singles[i], false);
+                    }
+                    catch (Exception ex)
+                    {
+                        sb.AppendLine(LogTag + "  Get(" + singles[i] + ") 抛 " + ex.GetType().Name);
+                        continue;
+                    }
+                    sb.AppendLine(LogTag + "  Get(\"" + singles[i] + "\") = "
+                        + ((tex == null) ? "null" : (tex.width + "x" + tex.height + " name=" + tex.name)));
+                }
+            }
+            catch (Exception ex)
+            {
+                sb.AppendLine(LogTag + "  [E 段异常] " + ex.GetType().Name + ": " + ex.Message);
+            }
+        }
+
+        // ======================================================================
+        // F. 自动判读：把上面几段拼成一句结论，省得人工再对
+        // ======================================================================
+        private static void SectionF_Verdict(StringBuilder sb)
+        {
+            sb.AppendLine(LogTag + "-- F. 自动判读 --");
+            try
+            {
+                int loadAllAsh = SafeLoadAllCount("Textures/Things/Filth/Ash");
+                int folderAsh = SafeGetAllInFolderCount("Things/Filth/Ash");
+                bool rootOk = false;
+                string dataPath = GetDataPath();
+                if (dataPath != null)
+                {
+                    rootOk = DirExists(System.IO.Path.Combine(dataPath, "Resources", "Textures"));
+                }
+
+                sb.AppendLine(LogTag + "  虚拟层 Textures 目录可见 = " + rootOk);
+                sb.AppendLine(LogTag + "  LoadAll(Ash)             = " + loadAllAsh);
+                sb.AppendLine(LogTag + "  GetAllInFolder(Ash)      = " + folderAsh);
+
+                if (!rootOk)
+                {
+                    sb.AppendLine(LogTag + "  ⇒ 虚拟层根本没暴露 Textures 目录：断点在 ResourceFiles/挂载，"
+                        + "延迟重试无效。");
+                }
+                else if (folderAsh > 0)
+                {
+                    sb.AppendLine(LogTag + "  ⇒ 此时 GetAllInFolder 已能取到贴图：说明启动早期只是「太早」，"
+                        + "延迟重试类修法有效。");
+                }
+                else if (loadAllAsh > 0)
+                {
+                    sb.AppendLine(LogTag + "  ⇒ LoadAll 能取到、GetAllInFolder 取不到：断点在 contentList 汇总那一段。");
+                }
+                else
+                {
+                    sb.AppendLine(LogTag + "  ⇒ 两者都取不到：断点在枚举/解码链本身，与时机无关，"
+                        + "延迟重试无效。");
+                }
+            }
+            catch (Exception ex)
+            {
+                sb.AppendLine(LogTag + "  [F 段异常] " + ex.GetType().Name);
+            }
+        }
+
+        // ======================================================================
+        // 反射工具
+        // ======================================================================
+
+        /// <summary>取 WaylithRuntime.Current.App.DataPath；任何一步拿不到就返回 null。</summary>
+        private static string GetDataPath()
+        {
+            try
+            {
+                Type tRuntime = AccessTools.TypeByName("Waylith.Runtime.WaylithRuntime");
+                if (tRuntime == null)
+                {
+                    return null;
+                }
+                PropertyInfo pCur = tRuntime.GetProperty("Current",
+                    BindingFlags.Public | BindingFlags.Static);
+                if (pCur == null)
+                {
+                    return null;
+                }
+                object cur = pCur.GetValue(null, null);
+                if (cur == null)
+                {
+                    return null;
+                }
+                PropertyInfo pApp = cur.GetType().GetProperty("App",
+                    BindingFlags.Public | BindingFlags.Instance);
+                if (pApp == null)
+                {
+                    return null;
+                }
+                object app = pApp.GetValue(cur, null);
+                if (app == null)
+                {
+                    return null;
+                }
+                PropertyInfo pData = app.GetType().GetProperty("DataPath",
+                    BindingFlags.Public | BindingFlags.Instance);
+                if (pData == null)
+                {
+                    return null;
+                }
+                return pData.GetValue(app, null) as string;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        private static Type ResourceFilesType()
+        {
+            return AccessTools.TypeByName("Waylith.Utils.ResourceFiles");
+        }
+
+        private static bool DirExists(string fullPath)
+        {
+            try
+            {
+                Type t = ResourceFilesType();
+                if (t == null)
+                {
+                    return false;
+                }
+                MethodInfo m = AccessTools.Method(t, "DirectoryExists", new[] { typeof(string) }, null);
+                if (m == null)
+                {
+                    return false;
+                }
+                object r = m.Invoke(null, new object[] { fullPath });
+                return r is bool && (bool)r;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private static bool FileExists(string fullPath)
+        {
+            try
+            {
+                Type t = ResourceFilesType();
+                if (t == null)
+                {
+                    return false;
+                }
+                MethodInfo m = AccessTools.Method(t, "FileExists", new[] { typeof(string) }, null);
+                if (m == null)
+                {
+                    return false;
+                }
+                object r = m.Invoke(null, new object[] { fullPath });
+                return r is bool && (bool)r;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>数一个目录下递归有多少个文件；拿不到就返回 -1。</summary>
+        private static int CountFiles(string fullPath)
+        {
+            try
+            {
+                Type t = ResourceFilesType();
+                if (t == null)
+                {
+                    return -1;
+                }
+                MethodInfo m = AccessTools.Method(t, "EnumerateFiles",
+                    new[] { typeof(string), typeof(bool) }, null);
+                if (m == null)
+                {
+                    return -1;
+                }
+                object r = m.Invoke(null, new object[] { fullPath, true });
+                IEnumerable seq = r as IEnumerable;
+                if (seq == null)
+                {
+                    return -1;
+                }
+                int c = 0;
+                foreach (object _ in seq)
+                {
+                    c++;
+                    if (c > 9999)
+                    {
+                        break;
+                    }
+                }
+                return c;
+            }
+            catch (Exception)
+            {
+                return -1;
+            }
+        }
+
+        private static int SafeLoadAllCount(string path)
+        {
+            try
+            {
+                Texture2D[] arr = Resources.LoadAll<Texture2D>(path);
+                return (arr == null) ? -1 : arr.Length;
+            }
+            catch (Exception)
+            {
+                return -1;
+            }
+        }
+
+        private static int SafeGetAllInFolderCount(string path)
+        {
+            try
+            {
+                int c = 0;
+                foreach (Texture2D _ in ContentFinder<Texture2D>.GetAllInFolder(path))
+                {
+                    c++;
+                    if (c > 9999)
+                    {
+                        break;
+                    }
+                }
+                return c;
+            }
+            catch (Exception)
+            {
+                return -1;
+            }
+        }
+    }
+}

@@ -312,6 +312,22 @@ namespace GNH.LocalFixes
             TryInstall("vanillaOverlayGraphicRetry", "VanillaOverlayGraphicRetryFix",
                 VanillaOverlayGraphicRetryFix.Install);
 
+            // 【探针-图集】查「多图集取不到贴图」的断点到底在哪一环。**默认关闭、只跑一次、纯只读**。
+            //
+            // 为什么需要它：1.7 上所有走 ContentFinder.GetAllInFolder 的内容
+            // （污渍 Filth 的基类写死 Graphic_Cluster；墙壁遗迹/雕塑/植物变体/火焰帧）
+            // 都会报 No textures found，而按单张路径取的贴图正常。
+            // 现有两套解释互相矛盾，必须用实机数据判定：
+            //   ① 只是「太早」→ 延迟重试有效（【75】的路子）；
+            //   ② 枚举链本身就是断的 → 延迟重试无效。
+            //
+            // 注册在【75】**之后**：LongEventHandler.ExecuteWhenFinished 按注册顺序执行，
+            // 所以本探针看到的是【75】修完之后的状态，顺便能验证【75】有没有生效。
+            //
+            // ⚠ 它挂在 ExecuteWhenFinished 上只跑一次，不挂任何 per-tick / per-pawn 钩子 ——
+            //    2026-12-01 那次 TPS 归零就是诊断探针挂在高频钩子上造成的，本项不重蹈覆辙。
+            TryInstall("texAtlasProbe", "TexAtlasProbe", TexAtlasProbe.Install);
+
 
             // 【2026-12-01 修 —— 真缺陷】
             //
