@@ -119,9 +119,30 @@ namespace GNH.LocalFixes
         /// <summary>把所有已知项一次设成同一个值（界面上的「全部开启 / 全部关闭」）。</summary>
         public void SetAll(bool value)
         {
+            // 【2026-12-01 修 —— 实战事故】
+            //
+            // 症状：玩家点了「全部开启」，进游戏后 TPS 直接掉到 0.0（115 ms/tick）。
+            //
+            // 根因：这个方法原来无条件遍历全部 81 个开关。而其中 6 个是**诊断探针**
+            //       （allDiagnostics / rjwOrgasmProbe / pawnGenDeathProbe /
+            //        parsedIntLocator / ew2TranspilerProbe / deepProfilerQuiet）。
+            //       它们是只读取证工具，开销极大 —— 尤其 rjwOrgasmProbe 会在
+            //       「需求衰减」钩子上**逐个生物**打一行日志，一局几百只动物
+            //       就是每 tick 几百行 I/O，TPS 必然归零。
+            //
+            // 所以语义改成：
+            //   · value == true  → **跳过诊断类**（修复全开，取证工具保持出厂关闭）
+            //   · value == false → **全部关闭**（包括诊断；玩家想全关就该全关）
+            //
+            // 与界面文案一致：「全部开启」= 把修复都打开，不是「连取证工具也打开」。
             for (int i = 0; i < FixToggles.All.Length; i++)
             {
-                SetOn(FixToggles.All[i].Id, value);
+                string id = FixToggles.All[i].Id;
+                if (value && FixToggles.IsDiagnostic(id))
+                {
+                    continue;
+                }
+                SetOn(id, value);
             }
         }
 
