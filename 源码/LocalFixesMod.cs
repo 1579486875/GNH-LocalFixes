@@ -303,6 +303,14 @@ namespace GNH.LocalFixes
             // 放在 Crash 组：它兜的是「每帧抛异常」这种会把帧数拖死的情况。
             TryInstall("graphicAppearancesNre", "GraphicAppearancesNreFix", GraphicAppearancesNreFix.Install);
 
+            // 【75】原版三个光效覆盖层（暗光 / 火焰 / 血族集会红焰）的贴图
+            // 在 StaticConstructorOnStartup 期间被读，那时资源系统还没就绪 →
+            // Graphic_Collection.Init 报 No textures found 但**不抛异常** →
+            // 半残对象被 GraphicDatabase 缓存 → 永久洋红。
+            // 本项在 LongEventHandler.ExecuteWhenFinished 里清掉缓存重取。
+            TryInstall("vanillaOverlayGraphicRetry", "VanillaOverlayGraphicRetryFix",
+                VanillaOverlayGraphicRetryFix.Install);
+
             // ⚠ RimUnityPostFxUnpatch 曾经也在这里装（2026-10-16 加，2026-10-17 由用户指示移除）。
             //
             // 移除原因：那场崩溃（crash-20261016-132826.txt，开在主菜单约 21 分钟后被渲染线程

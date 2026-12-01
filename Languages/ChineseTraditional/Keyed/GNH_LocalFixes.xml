@@ -298,4 +298,7 @@
   <GNH_LocalFixes_Toggle_optionsIconCacheWarm>【74】設定介面圖示刷紅字（清 Waylith 失敗快取並預熱）</GNH_LocalFixes_Toggle_optionsIconCacheWarm>
   <GNH_LocalFixes_Toggle_optionsIconCacheWarm_Desc>問題：Waylith 把首次載入失敗的圖示永久快取為 null，設定介面每幀刷「Could not load Texture2D」。
 本項：清快取並預熱 9 個圖示。</GNH_LocalFixes_Toggle_optionsIconCacheWarm_Desc>
+  <GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry>【75】原版光效覆蓋層貼圖變洋紅</GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry>
+  <GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry_Desc>問題：Waylith 把原版「暗光/火焰/血族集會紅焰」三種覆蓋層的貼圖在資源就緒前就去讀，讀不到又照樣快取，於是永久顯示成洋紅方塊。
+本項：等資源就緒後重新載入這三張。</GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry_Desc>
 </LanguageData>

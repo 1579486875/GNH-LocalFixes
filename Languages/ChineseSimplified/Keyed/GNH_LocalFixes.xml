@@ -297,4 +297,7 @@
   <GNH_LocalFixes_Toggle_optionsIconCacheWarm>【74】设置界面图标刷红字（清 Waylith 失败缓存并预热）</GNH_LocalFixes_Toggle_optionsIconCacheWarm>
   <GNH_LocalFixes_Toggle_optionsIconCacheWarm_Desc>问题：Waylith 把首次加载失败的图标永久缓存为 null，设置界面每帧刷「Could not load Texture2D」。
 本项：清缓存并预热 9 个图标。</GNH_LocalFixes_Toggle_optionsIconCacheWarm_Desc>
+  <GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry>【75】原版光效覆盖层贴图变洋红</GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry>
+  <GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry_Desc>问题：Waylith 把原版「暗光/火焰/血族集会红焰」三种覆盖层的贴图在资源就绪前就去读，读不到又照样缓存，于是永久显示成洋红方块。
+本项：等资源就绪后重新加载这三张。</GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry_Desc>
 </LanguageData>

@@ -551,6 +551,14 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "★ 只吞 NullReferenceException，其余异常原样往上抛；"
                 + "官方修好引擎后本项自动不再触发（它只在真抛 NRE 时才动作）。"),
 
+            new Entry("vanillaOverlayGraphicRetry", GroupCrash,
+                "【75】原版光效覆盖层贴图变洋红",
+                "问题：Waylith 把原版「暗光/火焰/血族集会红焰」三种覆盖层的贴图在资源就绪前就去读，"
+                + "读不到又照样缓存，于是永久显示成洋红方块。"
+                + "\n"
+                + "本项：等资源就绪后重新加载这三张。",
+                "GNH.LocalFixes.VanillaOverlayGraphicRetryFix"),
+
             new Entry("baseGenMimicSpawnerQuiet", GroupSpam,
                 "【17】古代神殿生成时警告刷屏",
                 "生成古代神殿时，每个小格子都会刷一条「找不到 mimicSpawner 规则」的警告（实测一次开局 34 条）。"

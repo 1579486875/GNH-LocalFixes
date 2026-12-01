@@ -298,4 +298,7 @@ This fix: silences those broken sounds.</GNH_LocalFixes_Toggle_subSoundGrainsQui
   <GNH_LocalFixes_Toggle_optionsIconCacheWarm>【74】Options icon spam (clears Waylith's failed cache and warms icons)</GNH_LocalFixes_Toggle_optionsIconCacheWarm>
   <GNH_LocalFixes_Toggle_optionsIconCacheWarm_Desc>Problem: Waylith permanently caches failed icon loads as null, spamming 'Could not load Texture2D' every frame.
 This fix: clears the cache and pre-warms 9 icons.</GNH_LocalFixes_Toggle_optionsIconCacheWarm_Desc>
+  <GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry>【75】Vanilla overlay textures turn magenta</GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry>
+  <GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry_Desc>Problem: Waylith reads the three vanilla overlay textures (darklight / fire / sanguophage meeting fire) before resources are ready, caches the failure, and they stay magenta forever.
+This fix: reloads those three after resources are ready.</GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry_Desc>
 </LanguageData>
