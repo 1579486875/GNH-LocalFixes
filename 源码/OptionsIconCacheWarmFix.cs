@@ -198,12 +198,60 @@ namespace GNH.LocalFixes
                     return 0;
                 }
 
-                // 它是 Dictionary<string, Lazy<object>> 之类；用 IDictionary 清最稳。
+                // 【2026-12-01 修 —— 严重副作用】
+                //
+                // 原来这里是 `dict.Clear()`，**清空整个 FileBackedResourceCache**。
+                // 后果（实机实测，08:19:35 那次启动）：
+                //   09:18:38.511  【74】「清掉 404 条失败缓存」
+                //   09:18:38.959  ← 485 毫秒后，第一条 `No textures found` 出现
+                //   09:18:38 → 09:20:59  **177 条 No textures 集中爆发**
+                //
+                // 根因：FileBackedResourceCache 是**整个游戏的文件后备资源缓存**
+                //（`ConcurrentDictionary<string, Lazy<object?>>`），清空它等于让所有贴图
+                // 重新走一遍 loadFileBackedResource；而 1.7 的打包资源是 `xxx.png.dds.split`，
+                // 不在 TextureExtensions（.png/.jpg/.jpeg/.tga/.bmp/.dds/.psd）里 ——
+                // **重新加载必然失败**，于是全地图变洋红。
+                //
+                // 修法：key 的格式是
+                //   `requestedType.FullName + ":" + ResourceFiles.NormalizePath(path)`
+                //（1.7 的 Waylith.Resources.TryLoadFileBackedResource 反编译原文），
+                // 所以按**路径子串**精确删掉本项关心的那 9 个图标条目即可，
+                // 不动其它任何缓存。
                 if (cache is IDictionary dict)
                 {
-                    int n = dict.Count;
-                    dict.Clear();
-                    return n;
+                    int before = dict.Count;
+                    var toRemove = new List<object>();
+                    foreach (object k in dict.Keys)
+                    {
+                        string ks = k as string;
+                        if (ks == null)
+                        {
+                            continue;
+                        }
+                        for (int i = 0; i < Paths.Length; i++)
+                        {
+                            if (ks.IndexOf(Paths[i], StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                toRemove.Add(k);
+                                break;
+                            }
+                        }
+                    }
+                    for (int i = 0; i < toRemove.Count; i++)
+                    {
+                        dict.Remove(toRemove[i]);
+                    }
+                    if (toRemove.Count == 0 && before > 0)
+                    {
+                        // 一条都没匹配到 → 说明 key 里没有我们那 9 个路径（可能 NormalizePath
+                        // 改动很大，或者这些图标压根没进过这个缓存）。
+                        // **绝不能退回 Clear()** —— 那正是造成 177 条洋红的元凶。
+                        Log.Warning("[GNH LocalFixes] 【74】没在 FileBackedResourceCache 里" 
+                            + "匹配到那 9 个图标的 key（共 " + before + " 条缓存）。" 
+                            + "本项**故意不清空全表**：清空会让所有 .dds.split 贴图重新加载失败、" 
+                            + "全地图变洋红。预热仍会照常尝试。");
+                    }
+                    return toRemove.Count;
                 }
 
                 // 兜底：找 Clear() 方法
