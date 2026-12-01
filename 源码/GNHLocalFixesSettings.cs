@@ -138,9 +138,27 @@ namespace GNH.LocalFixes
             for (int i = 0; i < FixToggles.All.Length; i++)
             {
                 string id = FixToggles.All[i].Id;
-                if (value && FixToggles.IsDiagnostic(id))
+                if (value)
                 {
-                    continue;
+                    // 【2026-12-01 第二次修 —— 潜伏隐患】
+                    //
+                    // ① 诊断类（IsDiagnostic 的 4 个探针）：开启时跳过，
+                    //    它们是只读取证工具，不该被「全部开启」顺带打开。
+                    //
+                    // ② **总控 `allDiagnostics` 也要跳过** —— 它不在 IsDiagnostic 里
+                    //    （避免自引用），所以第一版修复漏了它。
+                    //    把它设成 true 本身不激活任何探针（它只是打一行日志），
+                    //    但会留下一个**潜伏地雷**：
+                    //    `MigrateAllDiagnosticsOnce` 的触发条件是
+                    //    「总控为 true 且四个子项键一个都不存在」——
+                    //    一旦玩家清掉/丢失那四个子项，下次读盘就会补写四条 true，
+                    //    **四个探针全部打开**，回到 2026-12-01 那次事故的状态。
+                    //    所以这里显式把它排除，从源头断掉这条路。
+                    if (FixToggles.IsDiagnostic(id)
+                        || string.Equals(id, "allDiagnostics", System.StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
                 }
                 SetOn(id, value);
             }
@@ -181,10 +199,24 @@ namespace GNH.LocalFixes
             {
                 return;
             }
-            toggles["ew2TranspilerProbe"] = true;
-            toggles["pawnGenDeathProbe"] = true;
-            toggles["parsedIntLocator"] = true;
-            toggles["rjwOrgasmProbe"] = true;
+            // 【2026-12-01 修 —— 潜伏隐患】
+            //
+            // 这里原先把四个子项补成 **true**。补 true 的依据是 2026-11-13 那版
+            // 「总控开就抬升子项」的语义，而那条抬升在 2026-11-16 已经删掉了 ——
+            // 于是这段迁移变成了「主动把四个只读取证探针打开」。
+            //
+            // 后果：任何「设置文件里只存过 allDiagnostics=true、子项键一个都没有」的玩家，
+            // 下次读盘就会被补成四个 true —— 那正是 2026-12-01 事故里贴图错误从 3 条
+            // 涨到 182 条的配置状态。
+            //
+            // 现在改成补 **false**：键存在（界面/迁移不再反复触发）、值与「默认关闭」一致。
+            // 玩家真想排查时，在界面里逐条勾上或点总控即可。
+            toggles["ew2TranspilerProbe"] = false;
+            toggles["pawnGenDeathProbe"] = false;
+            toggles["parsedIntLocator"] = false;
+            toggles["rjwOrgasmProbe"] = false;
+            // 总控自己也跟着落成 false，与四个子项保持一致（避免下次再走这条迁移）。
+            toggles["allDiagnostics"] = false;
         }
 
         /// <summary>
