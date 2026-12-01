@@ -102,6 +102,9 @@
     },
     "vanillaOverlayGraphicRetry": {
       "reason": "【75】修原版缺陷：CompDarklightOverlay / CompFireOverlay / CompSanguophageMeetingFire 三个原版类的静态 Graphic 字段，在 ..cctor（CallAll 阶段、资源未就绪）时被 Graphic_Collection.Init 初始化失败并缓存了半残对象；本项在 ExecuteWhenFinished 后清那一条缓存重取。不依赖任何第三方模组，所以没有单一目标模组可登记。"
+    },
+    "texAtlasProbe": {
+      "reason": "诊断探针（默认关闭、纯只读）：查「多图集贴图取不到」的断点在哪一环——1.7 上走 ContentFinder<Texture2D>.GetAllInFolder 的内容都会报 No textures found（污渍/遗迹/雕塑/植物变体/火焰帧），而单张路径取正常。它不改任何东西，也不针对某一个模组，所以没有单一目标模组可登记。"
     }
   }
 }

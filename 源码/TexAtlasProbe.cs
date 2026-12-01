@@ -20,6 +20,11 @@ namespace GNH.LocalFixes
     // 探针：查清「多图集（Graphic_Collection 家族）为什么拿不到贴图」
     // ==========================================================================
     //
+    // 【症状 / 问题出在哪】
+    //
+    //   不装任何模组也会报：`Collection cannot init: No textures found at path Things/Filth/Ash`，
+    //   而同一批贴图按单张路径取却正常。**表现**是地图上污渍/遗迹/雕塑/植物变体/火焰帧全变洋红方块。
+    //
     // 【要回答的问题】
     //
     //   1.7 上，凡是走 `ContentFinder<Texture2D>.GetAllInFolder(path)` 的内容
@@ -54,6 +59,13 @@ namespace GNH.LocalFixes
     // 【它不改任何东西】
     //
     //   纯只读：不写字段、不清缓存、不调 Clear、不重载。**默认关闭。**
+    //
+    // 【自动让路】
+    //
+    //   · 反射找不到 `Waylith.Utils.ResourceFiles`（引擎改名）→ 整段跳过，只打一行「找不到」，不影响其它项；
+    //   · 开关关着（默认）→ `Install` 里直接 return，一个反射都不做；
+    //   · 已经跑过一次（`ran` 置位）→ 不再进入，绝不重复刷日志；
+    //   · 任意一段抛异常 → 只影响本段，其余段照跑。
     // ==========================================================================
 
     /// <summary>
@@ -79,6 +91,10 @@ namespace GNH.LocalFixes
             "Things/Item/Resource/Gold",        // 单图对照组：这个应该是好的
         };
 
+        /// <summary>
+        /// 开关打开时，把 <see cref="Run"/> 挂到 <c>ExecuteWhenFinished</c> 上（资源全部就绪后跑一次）。
+        /// 开关关着就直接返回 —— 默认关闭，装上也等于不存在。
+        /// </summary>
         internal static void Install()
         {
             // 与【75】同一时机：所有 Def 与资源都已就绪。
@@ -87,6 +103,16 @@ namespace GNH.LocalFixes
             LongEventHandler.ExecuteWhenFinished(Run);
         }
 
+        /// <summary>
+        /// 探针主体：只在 <c>ExecuteWhenFinished</c> 之后跑一次，把下面几项一次性打进日志 ——
+        /// <c>DataPath</c> 的真实值、<c>ResourceFiles</c> 虚拟层里目标目录/文件存不存在、
+        /// <c>Resources.LoadAll</c> 与 <c>GetAllInFolder</c> 各返回几张、各 <c>ModContentHolder&lt;Texture2D&gt;</c> 索引里登记了多少 key。
+        /// 最后给一句判读结论（断点在虚拟层 / 在枚举 / 在索引 / 只是太早）。
+        /// </summary>
+        /// <remarks>
+        /// 硬约束：只在 <c>ExecuteWhenFinished</c> 跑一次（<c>ran</c> 置位），
+        /// 不挂任何 per-tick / per-pawn / XML 解析钩子；每段输出有行数上限，不刷屏；全程 try/catch。
+        /// </remarks>
         private static void Run()
         {
             if (ran)
@@ -476,11 +502,20 @@ namespace GNH.LocalFixes
             }
         }
 
+        /// <summary>
+        /// 反射取 <c>Waylith.Utils.ResourceFiles</c> 的类型，取到后缓存。
+        /// 本工程引用里没有 <c>Waylith.dll</c>，所以只能走反射。
+        /// </summary>
+        /// <returns>类型；找不到（引擎改名）返回 <c>null</c>，调用方必须判空并整段跳过。</returns>
         private static Type ResourceFilesType()
         {
             return AccessTools.TypeByName("Waylith.Utils.ResourceFiles");
         }
 
+        /// <summary>
+        /// 问 <c>ResourceFiles</c> 的虚拟层「这个目录存不存在」—— 不碰真实磁盘。
+        /// </summary>
+        /// <returns>虚拟层认为存在返回 true；反射失败或异常返回 false。</returns>
         private static bool DirExists(string fullPath)
         {
             try
@@ -504,6 +539,10 @@ namespace GNH.LocalFixes
             }
         }
 
+        /// <summary>
+        /// 问 <c>ResourceFiles</c> 的虚拟层「这个文件存不存在」—— 不碰真实磁盘。
+        /// </summary>
+        /// <returns>虚拟层认为存在返回 true；反射失败或异常返回 false。</returns>
         private static bool FileExists(string fullPath)
         {
             try
@@ -566,6 +605,10 @@ namespace GNH.LocalFixes
             }
         }
 
+        /// <summary>
+        /// 数 <c>Resources.LoadAll&lt;Texture2D&gt;(path)</c> 返回几张 —— 这是「批量加载」那条链的实测值。
+        /// </summary>
+        /// <returns>张数；异常时返回 -1（-1 与 0 要分开看：-1 是「抛了」，0 是「真的没有」）。</returns>
         private static int SafeLoadAllCount(string path)
         {
             try
@@ -579,6 +622,11 @@ namespace GNH.LocalFixes
             }
         }
 
+        /// <summary>
+        /// 数 <c>ContentFinder&lt;Texture2D&gt;.GetAllInFolder(path)</c> 返回几张 —— 这是「多图集枚举」那条链的实测值，
+        /// 也就是 <c>Graphic_Collection.Init</c> 走的那条路。
+        /// </summary>
+        /// <returns>张数；异常时返回 -1（-1 是「抛了」，0 是「枚举成功但真的没有」）。</returns>
         private static int SafeGetAllInFolderCount(string path)
         {
             try

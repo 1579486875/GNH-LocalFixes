@@ -301,4 +301,7 @@
   <GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry>【75】原版光效覆蓋層貼圖變洋紅</GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry>
   <GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry_Desc>問題：Waylith 把原版「暗光/火焰/血族集會紅焰」三種覆蓋層的貼圖在資源就緒前就去讀，讀不到又照樣快取，於是永久顯示成洋紅方塊。
 本項：等資源就緒後重新載入這三張。</GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry_Desc>
+  <GNH_LocalFixes_Toggle_texAtlasProbe>【診斷】貼圖圖集斷點探針（預設關閉）</GNH_LocalFixes_Toggle_texAtlasProbe>
+  <GNH_LocalFixes_Toggle_texAtlasProbe_Desc>問題：1.7 上凡是走 ContentFinder&lt;Texture2D&gt;.GetAllInFolder 的內容都會報「Collection cannot init: No textures found」—— 污漬（Filth 基底類寫死 Graphic_Cluster）、牆壁遺跡、雕塑、植物枯萎變體、火焰/暗光特效幀，全在這一類裡；而按單張路徑取的貼圖完全正常。目前有兩套互相矛盾的解釋：① StaticConstructorOnStartup 階段「太早」；② 列舉鏈本身斷了。
+本項：在 ExecuteWhenFinished（資源已全部就緒）之後跑一次，把 DataPath 真實值、ResourceFiles 虛擬層裡那些目錄/檔案存不存在、Resources.LoadAll 與 GetAllInFolder 各回傳幾張、各 ModContentHolder&lt;Texture2D&gt; 索引裡登錄了幾個 key 一次性打進日誌，最後給一句判讀結論（斷點在虛擬層 / 在列舉 / 在索引 / 只是太早）。★ 純唯讀：不寫欄位、不清快取、不重載，一個欄位都不改；只在 ExecuteWhenFinished 跑一次，不掛任何 per-tick / per-pawn 鉤子；全反射實作，引擎改名只會讓它打一行「找不到」。</GNH_LocalFixes_Toggle_texAtlasProbe_Desc>
 </LanguageData>
