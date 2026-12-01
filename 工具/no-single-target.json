@@ -99,6 +99,9 @@
     },
     "optionsIconCacheWarm": {
       "reason": "【74】修的是 Waylith 引擎自己的资源缓存行为（Waylith.Resources.TryLoadFileBackedResource 用 FileBackedResourceCache.GetOrAdd 把首次加载失败的 null 也永久缓存），目标不是任何模组提供的类型/Def，没有单一目标模组。实测：设置界面 OptionsVideo 每帧报 Could not load，资源本身完好（Assets.zip 里有、bake.manifest 登记且哈希匹配），全库 0 个模组提供该路径"
+    },
+    "vanillaOverlayGraphicRetry": {
+      "reason": "【75】修原版缺陷：CompDarklightOverlay / CompFireOverlay / CompSanguophageMeetingFire 三个原版类的静态 Graphic 字段，在 ..cctor（CallAll 阶段、资源未就绪）时被 Graphic_Collection.Init 初始化失败并缓存了半残对象；本项在 ExecuteWhenFinished 后清那一条缓存重取。不依赖任何第三方模组，所以没有单一目标模组可登记。"
     }
   }
 }

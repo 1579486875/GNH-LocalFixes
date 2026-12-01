@@ -17,7 +17,7 @@ namespace GNH.LocalFixes
     // 【75】原版三个「光效覆盖层」的贴图在 1.7 上永久变洋红
     // ==========================================================================
     //
-    // 【现场】
+    // 【症状 / 现象】——（也记作「现场」：实机日志长什么样）
     //
     //   2026-12-01 实机日志（每次启动都有，固定 3 条）：
     //
@@ -64,7 +64,7 @@ namespace GNH.LocalFixes
     //   **注意 `Init` 失败只是打 Error、不抛异常**，所以那个 `subGraphics` 为空的
     //   `Graphic_Collection` 被当成正常结果缓存下来了。之后每次渲染都拿它 → 永久洋红。
     //
-    // 【本项做什么】
+    // 【修法 / 怎么修 —— 也就是「本项做什么」】
     //
     //   `LongEventHandler.ExecuteWhenFinished`（所有 Def 与资源都已就绪）里：
     //     1. 读那三个静态字段；
@@ -110,6 +110,18 @@ namespace GNH.LocalFixes
             LongEventHandler.ExecuteWhenFinished(Retry);
         }
 
+        /// <summary>
+        /// 在 <c>ExecuteWhenFinished</c>（所有资源就绪）之后跑一遍：
+        /// 逐个检查三个光效覆盖层的静态字段 <c>Graphic</c>，
+        /// 若它的 <c>subGraphics</c> 是空（<c>..cctor</c> 阶段资源没好时 <c>Init</c> 只报错不抛，
+        /// 半残对象被 <c>GraphicDatabase</c> 缓存下来了），就清掉那一条缓存再重取、
+        /// 拿到好的就写回静态字段。
+        /// </summary>
+        /// <remarks>
+        /// 只清**这一条**缓存（按 <c>GraphicRequest.path</c> 匹配删），不调 <c>GraphicDatabase.Clear()</c> ——
+        /// 全清会逼所有贴图重走一遍加载，代价太大且会连带影响别的模组。
+        /// 单个目标失败不影响另外两个；三个都找不到（1.6 侧属正常）也会留一行日志。
+        /// </remarks>
         private static void Retry()
         {
             LocalFixesMod.SafeLogMessage(LogTag + "开始检查 " + Targets.Length
