@@ -112,6 +112,8 @@ namespace GNH.LocalFixes
 
         private static void Retry()
         {
+            LocalFixesMod.SafeLogMessage(LogTag + "开始检查 " + Targets.Length
+                + " 个原版光效覆盖层的静态字段（这一步在 ExecuteWhenFinished 里跑）。");
             int found = 0;
             int broken = 0;
             int fixedCount = 0;
@@ -188,14 +190,20 @@ namespace GNH.LocalFixes
 
             if (found == 0)
             {
-                // 1.6 侧正常情况下走这条：那三个组件在 1.6 里没有同名静态字段，
-                // 或者贴图不需要这条路径。安静即可，不打日志。
+                // 【2026-12-01 修 —— 诊断可见性】
+                // 原来这里是静默 return，后果是「本项到底跑没跑」完全无法从日志判断 ——
+                // 2026-12-01 那次排查里【75】就是零痕迹，白白多花了好几轮。
+                // 现在无论成功失败都打一行，哪怕只是「我跑了，但一个目标都没找到」。
+                LocalFixesMod.SafeLogMessage(LogTag + "已执行，但三个目标组件一个都没找到" 
+                    + "（1.6 侧属正常；1.7 侧若出现这行，说明 AccessTools.TypeByName 失效）。");
                 return;
             }
 
             if (broken == 0)
             {
-                // 贴图本来就正常（例如将来官方修好了引擎）→ 什么都不做。
+                // 贴图本来就正常（例如将来官方修好了引擎）→ 什么都不做，但要留一行痕迹。
+                LocalFixesMod.SafeLogMessage(LogTag + "检查了 " + found
+                    + " 项，subGraphics 都正常，不需要处理。");
                 return;
             }
 
