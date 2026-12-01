@@ -311,6 +311,12 @@ namespace GNH.LocalFixes
             TryInstall("vanillaOverlayGraphicRetry", "VanillaOverlayGraphicRetryFix",
                 VanillaOverlayGraphicRetryFix.Install);
 
+            // 【76】Waylith 的 TextureExtensions 不含 ".split"，而 1.7 的 Assets.zip 里
+            // 贴图名是 xxx.dds.split —— 于是 Resources.LoadAll 跳过所有多帧贴图，
+            // 污渍/雕塑/废墟/光效全变洋红。本项在资源就绪后追加一项扩展名。
+            TryInstall("waylithTextureSplit", "WaylithTextureSplitExtensionFix",
+                WaylithTextureSplitExtensionFix.Install);
+
             // 【2026-12-01 修 —— 真缺陷】
             //
             // 实测（13:54:36 那次启动）：本补丁里 5 个标了 [StaticConstructorOnStartup]

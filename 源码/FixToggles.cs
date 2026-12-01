@@ -559,6 +559,15 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "本项：等资源就绪后重新加载这三张。",
                 "GNH.LocalFixes.VanillaOverlayGraphicRetryFix"),
 
+            new Entry("waylithTextureSplit", GroupCrash,
+                "【76】多帧贴图（污渍/雕塑/废墟/光效）全变洋红",
+                "问题：Waylith 的纹理扩展名列表里没有「.split」，而 1.7 的 Assets.zip 里贴图叫" 
+                + " xxx.dds.split —— 于是 Resources.LoadAll 把多帧贴图全部跳过，"
+                + "它们就显示成洋红方块。"
+                + "\n"
+                + "本项：给那个列表追加一项「.split」，原 7 项不动。",
+                "GNH.LocalFixes.WaylithTextureSplitExtensionFix"),
+
             new Entry("baseGenMimicSpawnerQuiet", GroupSpam,
                 "【17】古代神殿生成时警告刷屏",
                 "生成古代神殿时，每个小格子都会刷一条「找不到 mimicSpawner 规则」的警告（实测一次开局 34 条）。"

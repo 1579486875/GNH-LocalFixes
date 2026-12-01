@@ -301,4 +301,7 @@
   <GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry>【75】原版光效覆蓋層貼圖變洋紅</GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry>
   <GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry_Desc>問題：Waylith 把原版「暗光/火焰/血族集會紅焰」三種覆蓋層的貼圖在資源就緒前就去讀，讀不到又照樣快取，於是永久顯示成洋紅方塊。
 本項：等資源就緒後重新載入這三張。</GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry_Desc>
+  <GNH_LocalFixes_Toggle_waylithTextureSplit>【76】多幀貼圖（污漬/雕塑/廢墟/光效）全變洋紅</GNH_LocalFixes_Toggle_waylithTextureSplit>
+  <GNH_LocalFixes_Toggle_waylithTextureSplit_Desc>問題：Waylith 的紋理副檔名清單裡沒有「.split」，而 1.7 的 Assets.zip 裡貼圖叫 xxx.dds.split —— 於是 Resources.LoadAll 把多幀貼圖全部跳過，它們就顯示成洋紅方塊。
+本項：給那個清單追加一項「.split」，原 7 項不動。</GNH_LocalFixes_Toggle_waylithTextureSplit_Desc>
 </LanguageData>
