@@ -327,7 +327,7 @@ new Entry("allDiagnostics", GroupDiagnostics,
             // 不要在各处各写一份，否则「界面上显示关、实际却装了」这类错会很难查。
 new Entry("graphicCollectionFallback", GroupCrash,
                 "【图集兜底】多图集贴图取不到（洋红方块）",
-                "问题：1.7 上凡走 ContentFinder&lt;Texture2D&gt;.GetAllInFolder 的内容都会报"
+                "问题：1.7 上凡走 ContentFinder<Texture2D>.GetAllInFolder 的内容都会报"
                 + "「Collection cannot init: No textures found」—— 污渍（Filth 基类写死 Graphic_Cluster）、"
                 + "墙壁遗迹、雕塑、植物枯萎变体、火焰/暗光特效帧，全在这一类里。"
                 + "探针实测（2026-12-02）确认：虚拟层正常、单张直取正常，"
