@@ -12,7 +12,7 @@ using Verse;
 namespace GNH.LocalFixes
 {
     // ==========================================================================
-    // 【38】实时绘制阶段每帧抛空引用，日志被刷到几个 GB。
+    // 【症状】【38】实时绘制阶段每帧抛空引用，日志被刷到几个 GB。
     // ==========================================================================
     //
     // 【① 真实存在，有日志为证】
@@ -26,7 +26,7 @@ namespace GNH.LocalFixes
     // 原版的 DynamicDrawManager 只把「需要实时绘制」的 Thing 放进这个循环。
     // 所以不是 Rimatomics 有毛病，而是地图上**只有它们走这条路** —— 换别的实时绘制建筑一样会炸。
     //
-    // 【根因在哪一层】（DecompilerServer 逐层反编译核对）
+    // 【根因】在哪一层（DecompilerServer 逐层反编译核对）
     //
     //   Verse.Thing.DynamicDrawPhase      ← 两个模组各挂了一对 Prefix/Finalizer
     //     ├─ ZuoYao.RavenRace：Patch_SlimeOverlayThingDynamicDraw
@@ -37,7 +37,7 @@ namespace GNH.LocalFixes
     //          Prefix → new ClSceneThingDrawing.Scope(thing)
     //                   └ Supported / TryGet / Matrix / Dispose  ← 逐项核对都判了
     //
-    // 【② 为什么现在仍然只能「吞」—— 诚实交代】
+    // 【修法】为什么现在仍然只能「吞」—— 诚实交代
     //
     // ⚠ 2026-11-01 复查发现：这条链上**每一环我都核过判空，找不到确切的空值点**：
     //     · `TryGetThingOverlay`  → 完整判空（`target/ Spawned / Map / CanReceiveOverlay` 全查）
@@ -91,6 +91,13 @@ namespace GNH.LocalFixes
         // 完整堆栈只打一次 —— 它可能很长，每次抛都打等于换个方式刷屏。
         private static bool stackDumped;
 
+        // 【自动让路】
+        //   · RavenRace 的 `SlimeThingOverlayCapture` 类型解析不到（模组没装 / 改名 / 换版本）
+        //     → `Prepare()` 返回 false → Harmony 不给 `Thing.DynamicDrawPhase` 挂 Finalizer，
+        //       本项**完全不介入**，原版行为一字不改。
+        //   · 开关 `realtimeDrawNreSwallow` 关掉 → `TryInstall` 直接跳过（日志里一条 `Skipped, turned off`）。
+        //   · 作者自己修好了那个未判空的静态属性 → 本项照旧挂着但**一次都不会触发**
+        //     （Finalizer 只在原方法抛异常时才跑），所以「零开销」。
         /// <summary>
         /// 安装前的让路判断。返回 false 时 Harmony 不会给方法挂 Finalizer。
         /// </summary>
