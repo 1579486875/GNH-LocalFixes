@@ -100,7 +100,7 @@
     无。只是把作者本意的值补回去，不改任何数值、不改层与其他装备的搭配关系。
   -->
 
-  <Operation Class="PatchOperationReplace" success="Always">
+  <Operation Class="PatchOperationReplace">
     <success>Always</success>
     <xpath>Defs/ThingDef[defName="Milira_NavigatorUniform"]/apparel/layers[not(li)]</xpath>
     <value>
@@ -110,7 +110,7 @@
     </value>
   </Operation>
 
-  <Operation Class="PatchOperationRemove" success="Always">
+  <Operation Class="PatchOperationRemove">
     <success>Always</success>
     <xpath>Defs/ThingDef[defName="Milira_NavigatorUniform"]/comps[not(li)]</xpath>
   </Operation>

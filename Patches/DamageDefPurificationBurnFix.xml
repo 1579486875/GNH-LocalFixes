@@ -64,12 +64,12 @@
     无。删的是一条指向不存在 def 的死条目。
   -->
 
-  <Operation Class="PatchOperationRemove" success="Always">
+  <Operation Class="PatchOperationRemove">
     <success>Always</success>
     <xpath>Defs/ThingDef[@Name="FTC_BasePermanentStructure"]/damageMultipliers/li[damageDef="PurificationBurn"]</xpath>
   </Operation>
 
-  <Operation Class="PatchOperationRemove" success="Always">
+  <Operation Class="PatchOperationRemove">
     <success>Always</success>
     <xpath>Defs/ThingDef[@Name="FTC_BasePermanentTurret_Mannable"]/damageMultipliers/li[damageDef="PurificationBurn"]</xpath>
   </Operation>
@@ -88,7 +88,7 @@
        这条改成按 damageDef 全局删：PurificationBurn 在 Monolyn Race 里是 HediffDef，
        任何地方把它当 DamageDef 写都必然解析失败，删掉不改变任何行为。
        上面两条具体的留着当兜底（先跑，删掉后本条的 xpath 自然匹配 0 个节点）。 -->
-  <Operation Class="PatchOperationRemove" success="Always">
+  <Operation Class="PatchOperationRemove">
     <success>Always</success>
     <xpath>Defs/ThingDef/damageMultipliers/li[damageDef="PurificationBurn"]</xpath>
   </Operation>

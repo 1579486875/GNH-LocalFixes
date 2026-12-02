@@ -25,7 +25,7 @@
 	     而这恰恰是「目标消失时该安静跳过」的典型场景（模板 §1.2 / 附录 A 第 26 条）。
 	     加上之后：命中就删、不命中就什么都不做，两种情况下日志都干净。
 	-->
-	<Operation Class="PatchOperationRemove" success="Always">
+	<Operation Class="PatchOperationRemove">
 		<success>Always</success>
 		<xpath>//HediffDef/stages/li/visible</xpath>
 	</Operation>

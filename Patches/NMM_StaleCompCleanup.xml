@@ -104,7 +104,7 @@
       · 装了新版 → 删掉那 10 个死引用（这正是本补丁的目的）；
       · 装了旧版 → 也删掉（类型存在，删掉不崩，只是功能失效 —— 见上面「已知取舍」）。
   -->
-  <Operation Class="PatchOperationRemove" success="Always">
+  <Operation Class="PatchOperationRemove">
     <success>Always</success>
     <xpath>Defs/ThingDef[@Name="BasePawn"]/comps/li[starts-with(@Class, "NudityMattersMore.CompProperties_") and not(@Class="NudityMattersMore.CompProperties_NMM")]</xpath>
   </Operation>
@@ -130,7 +130,7 @@
     否则那 17 条 `Exception loading def from file`（Milira / Kiiro / Miho / Axolotl /
     Wolfein / Rakin / DriveS / Nivarian / Paniel …）会回来。
   -->
-  <Operation Class="PatchOperationRemove" success="Always">
+  <Operation Class="PatchOperationRemove">
     <success>Always</success>
     <xpath>Defs/AlienRace.ThingDef_AlienRace/comps/li[starts-with(@Class, "NudityMattersMore.CompProperties_") and not(@Class="NudityMattersMore.CompProperties_NMM")]</xpath>
   </Operation>

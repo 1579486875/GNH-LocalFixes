@@ -93,7 +93,7 @@
 <Patch>
 
   <!-- size：0.1 → 1（默认值，也是 Int32 的最小有效值） -->
-  <Operation Class="PatchOperationReplace" success="Always">
+  <Operation Class="PatchOperationReplace">
     <xpath>/Defs/ThingDef/modExtensions/li[@Class="IRBM.SiloExtension"]/silos/li/size[text()="0.1"]</xpath>
     <value>
       <size>1</size>
@@ -111,7 +111,7 @@
   </Operation>
 
   <!-- size：0.2 → 1 -->
-  <Operation Class="PatchOperationReplace" success="Always">
+  <Operation Class="PatchOperationReplace">
     <xpath>/Defs/ThingDef/modExtensions/li[@Class="IRBM.SiloExtension"]/silos/li/size[text()="0.2"]</xpath>
     <value>
       <size>1</size>
@@ -129,7 +129,7 @@
   </Operation>
 
   <!-- size：0.3 → 1 -->
-  <Operation Class="PatchOperationReplace" success="Always">
+  <Operation Class="PatchOperationReplace">
     <xpath>/Defs/ThingDef/modExtensions/li[@Class="IRBM.SiloExtension"]/silos/li/size[text()="0.3"]</xpath>
     <value>
       <size>1</size>
@@ -147,7 +147,7 @@
   </Operation>
 
   <!-- coverMovementTicks：0.5 秒 → 30 tick -->
-  <Operation Class="PatchOperationReplace" success="Always">
+  <Operation Class="PatchOperationReplace">
     <xpath>/Defs/ThingDef/modExtensions/li[@Class="IRBM.SiloExtension"]/silos/li/coverMovementTicks[text()="0.5"]</xpath>
     <value>
       <coverMovementTicks>30</coverMovementTicks>
@@ -165,7 +165,7 @@
   </Operation>
 
   <!-- coverMovementTicks：0.1 秒 → 6 tick -->
-  <Operation Class="PatchOperationReplace" success="Always">
+  <Operation Class="PatchOperationReplace">
     <xpath>/Defs/ThingDef/modExtensions/li[@Class="IRBM.SiloExtension"]/silos/li/coverMovementTicks[text()="0.1"]</xpath>
     <value>
       <coverMovementTicks>6</coverMovementTicks>
