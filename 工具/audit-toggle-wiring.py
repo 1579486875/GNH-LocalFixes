@@ -210,6 +210,18 @@ def main():
             hp_classes.add(mm.group(1))
     print("带 [HarmonyPatch] 的类：%d 个" % len(hp_classes))
 
+    # 2026-12-02 加：每个 HarmonyPatch 类的源码片段（用于判断它有没有自己的 Install()）
+    cls_src = {}
+    for name in hp_classes:
+        m = re.search(r'(public|internal|private)?\s*(static\s+)?(sealed\s+)?class\s+%s\b'
+                      % re.escape(name), all_text)
+        if m:
+            # 粗略取「从这个 class 声明到文件末或下一个 class 声明」
+            nxt = re.search(r'\n\s*(public|internal|private)?\s*(static\s+)?(sealed\s+)?class\s+',
+                            all_text[m.end():])
+            end = m.end() + (nxt.start() if nxt else 4000)
+            cls_src[name] = all_text[m.start():end]
+
     mod_text = srcs.get("LocalFixesMod.cs", "")
     tryinstall_ids = set(re.findall(r'TryInstall\(\s*"([^"]+)"', mod_text))
 
@@ -223,6 +235,20 @@ def main():
             short = patch_cls.rsplit(".", 1)[-1]
             if short in hp_classes:
                 kind.append("PatchClass")
+                # ⚠ 2026-12-02 加：带 [HarmonyPatch] 的类**如果自己还有 Install()**，
+                #    那个 Install() 必须由本文件的 TryInstall 显式调用一次 ——
+                #    它是初始化静态字段 / 挂 ExecuteWhenFinished 的唯一入口。
+                #    漏掉的表现：Harmony 照样把 patch 挂上去（特性自动扫描），
+                #    但 Install() 从没跑过 → 静态字段全是 null → 每次触发都 NRE。
+                #    2026-12-02 13:18 实测：graphicCollectionFallback 就是这样刷了 2264 条 NRE，
+                #    而 NoTexturesFound 仍然 180，一张都没修回来。
+                if re.search(r'static\s+void\s+Install\s*\(', cls_src.get(short, "")):
+                    called = re.search(r'TryInstall\(\s*"[^"]+"\s*,[^;]*?\b%s\b' % re.escape(short),
+                                       mod_text, re.S)
+                    if not called:
+                        problem = ("%s 有 [HarmonyPatch] **且自带 Install()**，但 LocalFixesMod 里"
+                                   "没有 TryInstall 调用它 → Install() 永不执行，静态字段为 null，"
+                                   "patch 每次触发都会 NRE" % short)
             elif eid in tryinstall_ids:
                 # 这一类靠自己的 Install() 手工 Patch（没有 [HarmonyPatch]），
                 # 开关由 LocalFixesMod 里的 TryInstall 检查。

@@ -329,6 +329,24 @@ namespace GNH.LocalFixes
             TryInstall("texAtlasProbe", "TexAtlasProbe", TexAtlasProbe.Install);
 
 
+            // 【2026-12-02 修 —— 真缺陷】
+            //
+            // 【图集兜底】：patch Graphic_Collection.Init 的 Postfix，只在原版已经失败时
+            // 用「反射枚举虚拟层文件名 + ContentFinder.Get 单张直取」重建 subGraphics。
+            //
+            // ⚠⚠ 2026-12-02 13:18 实机暴露的问题：**忘了在这里加 TryInstall**。
+            //    结果 Install() 从没跑过 → 静态字段 subGraphicsField 永远是 null →
+            //    Harmony 照样把 Postfix 挂上去了（因为 [HarmonyPatch] 特性是自动扫描的），
+            //    于是每次触发都在 IL_001a 的 `ldsfld subGraphicsField` 上抛
+            //    NullReferenceException —— 实测刷了 2264 条，
+            //    而 NoTexturesFound 仍然是 180，一张都没修回来。
+            //
+            // 判据：**带 [HarmonyPatch] 的类要装上去不难（特性自动扫描），
+            //    但它的 Install() 必须在这里显式调用一次** —— 那是初始化静态字段的唯一入口。
+            TryInstall("graphicCollectionFallback", "GraphicCollectionEmptyFolderFallback",
+                Patch_GraphicCollection_EmptyFolderFallback.Install);
+
+
             // 【2026-12-01 修 —— 真缺陷】
             //
             // 实测（13:54:36 那次启动）：本补丁里 5 个标了 [StaticConstructorOnStartup]
