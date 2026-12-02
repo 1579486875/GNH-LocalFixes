@@ -112,6 +112,15 @@ namespace GNH.LocalFixes
         private static int attempted;
         private static int fixedCount;
 
+        // 2026-12-02 加：四个「静默 return」各自的计数器。
+        // 为什么需要：第二轮验证只兜回了 3 个（NoTx 180→178），
+        // 但**看不出原因** —— 因为四个提前返回分支全都没有日志。
+        // 这四条日志只打前 3 次（与 MaxSamplesLogged 同一个阀），不会刷屏。
+        private static int skippedNoData;
+        private static int skippedNotFailed;
+        private static int skippedEmptyEnum;
+        private static int skippedNoTex;
+
         internal static void Install()
         {
             if (installed)
@@ -149,6 +158,13 @@ namespace GNH.LocalFixes
             //  没判 —— 我们不赌这一点，因为本项是多加的一层）。
             if (__instance == null || req.path.NullOrEmpty() || req.graphicData == null)
             {
+                // 诊断（限前 3 次）：到底哪一个是空
+                if (skippedNoData++ < MaxSamplesLogged)
+                {
+                    Log.Message(LogTag + "跳过：" + (__instance == null ? "instance 为空 " : "")
+                        + (req.path.NullOrEmpty() ? "path 为空 " : "")
+                        + (req.graphicData == null ? "graphicData 为空 " : ""));
+                }
                 return;
             }
 
@@ -158,15 +174,32 @@ namespace GNH.LocalFixes
                 Graphic[] current = subGraphicsField.GetValue(__instance) as Graphic[];
                 if (current == null || current.Length != 1 || current[0] != BaseContent.BadGraphic)
                 {
+                    // 诊断（限前 3 次）：原版其实成功了，或者形态不是 [BadGraphic]
+                    if (skippedNotFailed++ < MaxSamplesLogged)
+                    {
+                        Log.Message(LogTag + "跳过（原版未失败）：" + req.path
+                            + "  subGraphics=" + (current == null ? "null"
+                                : ("len=" + current.Length
+                                   + (current.Length > 0 ? " first=" + (current[0] == null ? "null" :
+                                       (current[0] == BaseContent.BadGraphic ? "BadGraphic" : current[0].GetType().Name)) : ""))));
+                    }
                     return;
                 }
 
                 attempted++;
 
                 // ② 拿虚拟层里的真实文件名
-                List<string> names = EnumerateVirtualFiles(req.path);
+                string usedDir = null;
+                List<string> names = EnumerateVirtualFiles(req.path, out usedDir);
                 if (names == null || names.Count == 0)
                 {
+                    // 诊断（限前 3 次）：打出实际拼出的绝对路径 —— 这是本轮最需要的一条
+                    if (skippedEmptyEnum++ < MaxSamplesLogged)
+                    {
+                        Log.Message(LogTag + "跳过（枚举为空）：" + req.path
+                            + "\n    实际查找目录 = " + (usedDir ?? "（ResolveDataPath 返回 null）")
+                            + "\n    DataPath 是否为空 = " + (ResolveDataPath().NullOrEmpty() ? "是" : "否"));
+                    }
                     return;
                 }
 
@@ -215,6 +248,14 @@ namespace GNH.LocalFixes
 
                 if (rebuilt.Count == 0)
                 {
+                    // 诊断（限前 3 次）：枚举到了名字，但一张都取不到
+                    if (skippedNoTex++ < MaxSamplesLogged)
+                    {
+                        Log.Message(LogTag + "跳过（枚举到 " + names.Count + " 个文件名，但单张全取不到）："
+                            + req.path + "\n    头 3 个名字 = "
+                            + string.Join(", ", names.GetRange(0, Mathf.Min(3, names.Count)).ToArray())
+                            + "\n    目录 = " + (usedDir ?? "?"));
+                    }
                     return;
                 }
 
@@ -243,9 +284,16 @@ namespace GNH.LocalFixes
         /// 用反射调用 <c>Waylith.Utils.ResourceFiles.EnumerateFiles(dir, recursive)</c>，
         /// 枚举 `<DataPath>/Resources/Textures/<path>` 下的真实文件。
         /// </summary>
+        /// <param name="relativePath">相对路径（如 <c>Things/Filth/Spatter</c>）。</param>
+        /// <param name="usedDir">
+        /// **诊断用**：实际拼出的那个绝对目录。拿不到 <c>DataPath</c> 时返回 <c>null</c>。
+        /// 2026-12-02 加：第二轮验证只兜回 3 个、178 个仍失败，而「枚举为空」是静默的，
+        /// 看不出是「DataPath 读不到」还是「路径拼错」。这一条把两者分开。
+        /// </param>
         /// <returns>文件名列表（如 <c>AshA.psd</c>）；拿不到返回 <c>null</c>。</returns>
-        private static List<string> EnumerateVirtualFiles(string relativePath)
+        private static List<string> EnumerateVirtualFiles(string relativePath, out string usedDir)
         {
+            usedDir = null;
             if (!EnsureTypeResolved())
             {
                 return null;
@@ -262,6 +310,7 @@ namespace GNH.LocalFixes
 
                 string dir = Path.Combine(Path.Combine(dataPath, "Resources"), "Textures");
                 dir = Path.Combine(dir, relativePath.Replace('/', Path.DirectorySeparatorChar));
+                usedDir = dir;      // 诊断用：即使后面为空，也能看出「查的是哪个目录」
 
                 object result = enumerateFilesMethod.Invoke(null, new object[] { dir, true });
                 IEnumerable seq = result as IEnumerable;
