@@ -112,11 +112,13 @@ namespace GNH.LocalFixes
         private static int attempted;
         private static int fixedCount;
 
-        // 2026-12-02 加：四个「静默 return」各自的计数器。
+        // 2026-12-02 加：三个「静默 return」各自的计数器。
         // 为什么需要：第二轮验证只兜回了 3 个（NoTx 180→178），
-        // 但**看不出原因** —— 因为四个提前返回分支全都没有日志。
-        // 这四条日志只打前 3 次（与 MaxSamplesLogged 同一个阀），不会刷屏。
-        private static int skippedNoData;
+        // 但**看不出原因** —— 因为提前返回分支全都没有日志。
+        //
+        // ⚠ 注意这些计数器是**全量**的（每次进来都会 ++），
+        // 但 `Log.Message` 只打前 3 次（`MaxSamplesLogged`）。
+        // **所以日志条数 ≠ 发生次数** —— 真正的次数靠 `Summarize()` 在 ExecuteWhenFinished 之后打的那一条汇总。
         private static int skippedNotFailed;
         private static int skippedEmptyEnum;
         private static int skippedNoTex;
@@ -139,11 +141,39 @@ namespace GNH.LocalFixes
                 }
 
                 installed = true;
+                // 2026-12-02 加：进地图后打一条**全量汇总**。
+                // 为什么必须单独打：日志里的四条诊断都只打前 3 次（MaxSamplesLogged），
+                // 看到「3」时分不清「只发生 3 次」还是「发生 300 次但只打了 3 条」。
+                // 这一条把真实次数一次说清。
+                LongEventHandler.ExecuteWhenFinished(Summarize);
             }
             catch (Exception ex)
             {
                 Log.Warning(LogTag + "安装失败（本项不生效，其它项不受影响）：" + ex);
                 installed = true;
+            }
+        }
+
+        /// <summary>
+        /// 进地图后打一条**全量汇总**（真实次数，不是日志条数）。
+        /// <para>
+        /// 2026-12-02 加：第三轮诊断时我看到「跳过 3 次」就以为只发生了 3 次，
+        /// 实际上那只是 <c>MaxSamplesLogged</c> 的截断 —— 这条汇总才是真数。
+        /// </para>
+        /// </summary>
+        private static void Summarize()
+        {
+            try
+            {
+                Log.Message(LogTag + "累计汇总：尝试 " + attempted
+                    + " / 成功 " + fixedCount
+                    + " / 跳过（原版未失败）" + skippedNotFailed
+                    + " / 跳过（枚举为空）" + skippedEmptyEnum
+                    + " / 跳过（枚举到但单张取不到）" + skippedNoTex);
+            }
+            catch
+            {
+                // 汇总失败绝不影响游戏
             }
         }
 
@@ -156,15 +186,25 @@ namespace GNH.LocalFixes
             // req 是 struct（GraphicRequest），不会 null；但 graphicData 可能为 null
             //（原版 Graphic_Collection.Init 里 `data = req.graphicData` 之后直接往后用了，
             //  没判 —— 我们不赌这一点，因为本项是多加的一层）。
-            if (__instance == null || req.path.NullOrEmpty() || req.graphicData == null)
+            // ⚠⚠ 2026-12-02 15:16 订正：**这里原来还有 `|| req.graphicData == null` 的判空，已删掉**。
+            //
+            // 为什么删：第三轮诊断实测，「跳过（graphicData 为空）」分支真的被走到了，
+            // 而那一批 graphic 正是「需要被兜底」的 —— 因为原版在 graphicData 为 null 时
+            // **照样会走到失败分支**：
+            //
+            //   data = req.graphicData;              // ← null 也不阻止它继续
+            //   ...
+            //   if (list.NullOrEmpty()) {
+            //       Log.Error("Collection cannot init: No textures found at path " + req.path);
+            //       subGraphics = new Graphic[1] { BaseContent.BadGraphic };   // ← 照样失败
+            //       return;
+            //   }
+            //
+            // 所以我那个「保险」实际效果是「把要修的东西挡在门外」。
+            // 现在的做法：graphicData 为 null 时改用 5 参数 `Get<T>(path, shader, drawSize, color, colorTwo)`
+            // —— 那个 overload 本来就不需要 data（`GraphicDatabase` 一共有 12 个 overload，见源码注释）。
+            if (__instance == null || req.path.NullOrEmpty())
             {
-                // 诊断（限前 3 次）：到底哪一个是空
-                if (skippedNoData++ < MaxSamplesLogged)
-                {
-                    Log.Message(LogTag + "跳过：" + (__instance == null ? "instance 为空 " : "")
-                        + (req.path.NullOrEmpty() ? "path 为空 " : "")
-                        + (req.graphicData == null ? "graphicData 为空 " : ""));
-                }
                 return;
             }
 
@@ -235,10 +275,19 @@ namespace GNH.LocalFixes
                     // 传的是 9 参数的 Get(Type, path, shader, drawSize, color, colorTwo, data,
                     // shaderParameters, maskPath)。其中 data（GraphicData）会决定 shadowData /
                     // flipUv 等，缺了会出现「没阴影 / 翻转丢失」这类功能缺失。
-                    // 这里给 data；maskPath 传 null（原版也是「有才传」）。
-                    Graphic g = GraphicDatabase.Get<Graphic_Single>(
-                        key, req.shader, req.drawSize, req.color, req.colorTwo,
-                        req.graphicData, null);
+                    //
+                    // ⚠ 2026-12-02 15:20 加：**graphicData 为 null 时改走 5 参数 overload**。
+                    // 原来我在这里也依赖 req.graphicData 非空（外层判空拦着），
+                    // 第三轮诊断证明那批 graphic 正是要被兜底的 —— 所以外层判空删了，
+                    // 这里就必须能处理 data 为 null：
+                    //   · data 非空 → 7 参数版（保留 shadowData / flipUv）
+                    //   · data 为空 → 5 参数版 Get<T>(path, shader, drawSize, color, colorTwo)
+                    Graphic g = req.graphicData != null
+                        ? GraphicDatabase.Get<Graphic_Single>(
+                            key, req.shader, req.drawSize, req.color, req.colorTwo,
+                            req.graphicData, null)
+                        : GraphicDatabase.Get<Graphic_Single>(
+                            key, req.shader, req.drawSize, req.color, req.colorTwo);
                     if (g == null)
                     {
                         continue;
