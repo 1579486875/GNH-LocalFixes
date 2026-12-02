@@ -218,19 +218,29 @@ namespace GNH.LocalFixes
                     return;
                 }
 
-                bool allNull = true;
+                // ① 判据：**只要有一个槽位是 null** 就补
+                //
+                // ⚠ 2026-12-03 修正：原来写的是「全 null 才介入」，**太严了**。
+                //   实测（1.4.83 首次运行）墙根本没被兜底 —— 说明它不是全 null，
+                //   而是「Smooth 有值、Planks/Bricks 是 null」这种**部分失败**。
+                //
+                //   为什么部分失败也必须补：`SubGraphicFor(thing)` 是按
+                //   `thing.Stuff.stuffProps.appearance.index` 取槽位的 ——
+                //   木板墙取 Planks、砖墙取 Bricks。那些槽位是 null 时直接 NRE
+                //   （【72】拦的就是这个），于是玩家看到的是兜底材质（红紫斜条纹）。
+                //   所以「Smooth 有值」不代表「墙能正常显示」。
+                int nullCount = 0;
                 for (int i = 0; i < current.Length; i++)
                 {
-                    if (current[i] != null)
+                    if (current[i] == null)
                     {
-                        allNull = false;
-                        break;
+                        nullCount++;
                     }
                 }
 
-                if (!allNull)
+                if (nullCount == 0)
                 {
-                    return; // 原版至少成功了一部分，不介入
+                    return; // 原版全成功了，不介入
                 }
 
                 attempted++;
@@ -242,7 +252,7 @@ namespace GNH.LocalFixes
                     return;
                 }
 
-                // ③ 逐个 appearance 重建
+                // ③ 逐个 appearance 重建（**只补 null 的槽位，已有的原样保留**）
                 Graphic[] rebuilt = new Graphic[apps.Count];
                 int matched = 0;
 
@@ -251,6 +261,13 @@ namespace GNH.LocalFixes
                     StuffAppearanceDef app = apps[i];
                     if (app == null)
                     {
+                        continue;
+                    }
+
+                    // 已经有值（原版成功取到了）→ 原样保留，不覆盖
+                    if (i < current.Length && current[i] != null)
+                    {
+                        rebuilt[i] = current[i];
                         continue;
                     }
 
