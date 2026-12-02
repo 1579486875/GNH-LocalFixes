@@ -51,3 +51,4 @@ _scratch/
 发布/
 _rewrite_batch*.json
 _l10n_dump.json
+临时-翻译索引.json
