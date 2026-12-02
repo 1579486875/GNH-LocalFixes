@@ -68,7 +68,7 @@
           但那是你在改玩法，不是修 bug。
        ================================================================ -->
 
-  <Operation Class="PatchOperationAdd">
+  <Operation Class="PatchOperationAdd" success="Always">
     <success>Always</success>
     <xpath>Defs/ThingDef[defName="QC_QuantumCooler_Large" and not(disableImpassableShotOverConfigError)]</xpath>
     <value>
@@ -76,7 +76,7 @@
     </value>
   </Operation>
 
-  <Operation Class="PatchOperationAdd">
+  <Operation Class="PatchOperationAdd" success="Always">
     <success>Always</success>
     <xpath>Defs/ThingDef[defName="QC_QuantumHeater_Large" and not(disableImpassableShotOverConfigError)]</xpath>
     <value>
@@ -111,7 +111,7 @@
           的 XML 继承语义。
        ================================================================ -->
 
-  <Operation Class="PatchOperationAdd">
+  <Operation Class="PatchOperationAdd" success="Always">
     <success>Always</success>
     <xpath>Defs/ThingDef[defName="softresin" and not(equipmentType)]</xpath>
     <value>
@@ -145,7 +145,7 @@
           同一条即可命中两份定义，无需区分来源。
        ================================================================ -->
 
-  <Operation Class="PatchOperationAdd">
+  <Operation Class="PatchOperationAdd" success="Always">
     <success>Always</success>
     <xpath>Defs/InteractionDef[defName="Sex_MC_UAP" and not(ignoreIllegalLabelCharacterConfigError)]</xpath>
     <value>
@@ -193,7 +193,7 @@
             作者把 Flammability 改成别的值后第 2 条的 [text()="1.0"] 不再命中。
        ================================================================ -->
 
-  <Operation Class="PatchOperationAdd">
+  <Operation Class="PatchOperationAdd" success="Always">
     <success>Always</success>
     <xpath>Defs/rjw.bondage_gear_def[defName="TwilightChastityTechnology_TTChastityBelt"]/statBases[not(DeteriorationRate)]</xpath>
     <value>
@@ -202,7 +202,7 @@
     </value>
   </Operation>
 
-  <Operation Class="PatchOperationAdd">
+  <Operation Class="PatchOperationAdd" success="Always">
     <success>Always</success>
     <xpath>Defs/rjw.bondage_gear_def[defName="TwilightChastityTechnology_TTChastityBelt"]/statBases[not(Flammability)]</xpath>
     <value>
@@ -211,7 +211,7 @@
     </value>
   </Operation>
 
-  <Operation Class="PatchOperationAdd">
+  <Operation Class="PatchOperationAdd" success="Always">
     <success>Always</success>
     <xpath>Defs/rjw.bondage_gear_def[defName="TwilightChastityTechnology_TTChastityBra"]/statBases[not(DeteriorationRate)]</xpath>
     <value>
@@ -220,7 +220,7 @@
     </value>
   </Operation>
 
-  <Operation Class="PatchOperationAdd">
+  <Operation Class="PatchOperationAdd" success="Always">
     <success>Always</success>
     <xpath>Defs/rjw.bondage_gear_def[defName="TwilightChastityTechnology_TTChastityBra"]/statBases[not(Flammability)]</xpath>
     <value>
@@ -247,7 +247,7 @@
           自动失效：作者自己改掉 999 之后，[text()="999"] 守卫匹配 0 个节点。
        ================================================================ -->
 
-  <Operation Class="PatchOperationReplace">
+  <Operation Class="PatchOperationReplace" success="Always">
     <success>Always</success>
     <xpath>Defs/GeneCategoryDef[defName="RS_DarkArchite"]/displayPriorityInXenotype[text()="999"]</xpath>
     <value>
@@ -332,17 +332,17 @@
           只是不再刷红字。
        ================================================================ -->
 
-  <Operation Class="PatchOperationRemove">
+  <Operation Class="PatchOperationRemove" success="Always">
     <success>Always</success>
     <xpath>Defs/KeyBindingDef[defName="RI_ToggleProducerLoading"]/ignoreConflictsWith/li[text()="RI_ToggleProducerLoading_Living"]</xpath>
   </Operation>
 
-  <Operation Class="PatchOperationRemove">
+  <Operation Class="PatchOperationRemove" success="Always">
     <success>Always</success>
     <xpath>Defs/SimManagementLib.SimDef.GoodsDef[defName="Goods_SR_Apparel"]/GoodsList/li[text()="SR_CarrotArmorH"]</xpath>
   </Operation>
 
-  <Operation Class="PatchOperationRemove">
+  <Operation Class="PatchOperationRemove" success="Always">
     <success>Always</success>
     <xpath>Defs/SimManagementLib.SimDef.CollectibleExchangeListDef[defName="RSMF_food_WFC"]/items/li[thingDef="WolfeinExecutiveSteakLunch"]</xpath>
   </Operation>
