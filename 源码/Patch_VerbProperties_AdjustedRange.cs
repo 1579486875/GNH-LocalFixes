@@ -11,10 +11,10 @@ using Verse;
 namespace GNH.LocalFixes
 {
     // ==========================================================================
-    // 这个补丁解决的是：某个小人每隔一小会儿就报一次空引用错误。
+    // 【症状】某个小人每隔一小会儿就报一次空引用错误。
     // ==========================================================================
     //
-    // 【问题出在哪】
+    // 【根因 / 问题出在哪】
     //
     // 游戏原本的射程计算方法里，有两处直接使用「攻击者」这个对象，
     // 却没有先检查它是不是空的：
@@ -45,7 +45,7 @@ namespace GNH.LocalFixes
     // 里 smartSwapCheckCounter 递减到 0 才做检查，随后把它重设为 15），
     // 所以大约每 0.25 秒就会抛一次；异常会中断该小人当 tick 的剩余更新。
     //
-    // 【我们怎么修】
+    // 【修法】我们怎么修
     //
     // 在方法最前面加一段判断：
     //
@@ -56,6 +56,21 @@ namespace GNH.LocalFixes
     //   照常执行，我们的代码等于不存在。
     //
     // 只加了这一道空值检查，正常情况下的行为一点都没变。
+    //
+    // 【自动让路】
+    //
+    //   · **作者（CeleTech）自己修好了** —— 只要传入的 `attacker` 不再是 null，
+    //     `Prefix` 第一行就 `return true`，**原方法一字不改地跑**，本项等于不存在。
+    //     这就是模板 §3.1 说的「目标修好后自动什么都不做」。
+    //   · **目标模组没装** —— `VerbProperties.AdjustedRange` 是**原版方法**（永远存在），
+    //     所以本项照样装上；但没有 CeleTech 就不会有「无主武器被问射程」这条路径，
+    //     `attacker` 永远是正常的 → 本项**一次都不会介入**。
+    //   · **开关 `patchVerbPropertiesAdjustedRange` 关掉** —— `TryInstall` 直接跳过
+    //     （日志里一条 `Skipped, turned off in mod settings: ...`）。
+    //
+    //   ⚠ 本项**没有** `[HarmonyPrepare]` —— 因为目标方法在原版里一定存在，
+    //     不存在「目标消失」的可能。**它靠「attacker 是否为 null」在运行时让路**，
+    //     而不是靠「目标是否存在」在安装时让路。这是模板 §3.1 三种形态里的第三种变体。
     [HarmonyPatch(typeof(VerbProperties), "AdjustedRange")]
     public static class Patch_VerbProperties_AdjustedRange
     {
