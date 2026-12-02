@@ -55,12 +55,19 @@ MOD_ROOTS = [
 ]
 
 # 我们自己维护的汉化包
+#
+# ⚠ 不要在这里写死绝对路径 —— tool-health.py 会判「硬编码路径」。
+#    从本脚本位置反推工作区根：REPO = <工作区>\modfix\GNH-LocalFixes
+#      dirname(REPO)           = <工作区>\modfix
+#      dirname(dirname(REPO))  = <工作区>
+WORKSPACE = os.path.dirname(os.path.dirname(REPO))
+
 PACKS = [
-    ("RimWorld-CoreZh-GNH", r"E:\TAML\RimWorld-CoreZh-GNH"),
-    ("NudityMattersMoreOpinions-CN", r"E:\TAML\NudityMattersMoreOpinions-CN"),
-    ("RJW寄生虫-中文补全", r"E:\TAML\RJW寄生虫-中文补全"),
-    ("RimTalk-ET-Prompt-CN", r"E:\TAML\RimTalk-ET-Prompt-CN"),
-    ("GNH-LocalFixes", r"E:\TAML\modfix\GNH-LocalFixes"),
+    ("RimWorld-CoreZh-GNH", os.path.join(WORKSPACE, "RimWorld-CoreZh-GNH")),
+    ("NudityMattersMoreOpinions-CN", os.path.join(WORKSPACE, "NudityMattersMoreOpinions-CN")),
+    ("RJW寄生虫-中文补全", os.path.join(WORKSPACE, "RJW寄生虫-中文补全")),
+    ("RimTalk-ET-Prompt-CN", os.path.join(WORKSPACE, "RimTalk-ET-Prompt-CN")),
+    ("GNH-LocalFixes", REPO),
 ]
 
 SKIP_PATH = re.compile(r'/1\.[3-5]/|/obj/|/bin/|/\.git/|/备份/')
