@@ -25,7 +25,7 @@ DESTS = [
 ]
 LOG = os.path.join(ROOT, "_deploy_watch.log")
 
-MAX_WAIT = 30 * 60      # 最多等 30 分钟
+MAX_WAIT = 6 * 60 * 60  # 最多等 6 小时（2026-12-02 从 30 分钟放宽：用户可能长时间不退出）
 POLL = 0.4              # 轮询间隔（秒）
 
 
@@ -87,6 +87,27 @@ def deploy():
         except Exception as e:                  # noqa: BLE001
             log("部署失败 %s：%r" % (dst, e))
             ok = False
+    # 2026-12-02 加：dll 之外还有 About / README / 技术说明 / Languages / Patches
+    # —— 那些由 deploy-dll.py 统一管（它一次管 1.7 与 1.6 两个目标、60 个文件）。
+    # dll 上面已经部署过，这里再跑一次是幂等的，不会重复劳动。
+    full = os.path.join(HERE, "deploy-dll.py")
+    if os.path.isfile(full):
+        log("再跑 deploy-dll.py --write（About / README / Languages / Patches）")
+        try:
+            r = subprocess.run([sys.executable, full, "--write"],
+                               capture_output=True, text=True, timeout=600,
+                               encoding="utf-8", errors="replace")
+            for line in (r.stdout or "").rstrip().split("\n")[-12:]:
+                log("  " + line)
+            if r.returncode != 0:
+                log("  ⚠ deploy-dll.py 退出码 %d" % r.returncode)
+                ok = False
+        except Exception as e:                  # noqa: BLE001
+            log("  ⚠ deploy-dll.py 调用失败：%r" % (e,))
+            ok = False
+    else:
+        log("  ⚠ 找不到 deploy-dll.py，只部署了 DLL")
+
     return ok
 
 
