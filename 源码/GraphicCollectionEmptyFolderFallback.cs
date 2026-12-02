@@ -118,7 +118,7 @@ namespace GNH.LocalFixes
         //
         // ⚠ 注意这些计数器是**全量**的（每次进来都会 ++），
         // 但 `Log.Message` 只打前 3 次（`MaxSamplesLogged`）。
-        // **所以日志条数 ≠ 发生次数** —— 真正的次数靠 `Summarize()` 在 ExecuteWhenFinished 之后打的那一条汇总。
+        // **所以日志条数 ≠ 发生次数** —— 真正的次数靠 `RollUpIfNeeded()` 按 50 次节流打的那几条汇总。
         private static int skippedNotFailed;
         private static int skippedEmptyEnum;
         private static int skippedNoTex;
@@ -141,11 +141,21 @@ namespace GNH.LocalFixes
                 }
 
                 installed = true;
-                // 2026-12-02 加：进地图后打一条**全量汇总**。
-                // 为什么必须单独打：日志里的四条诊断都只打前 3 次（MaxSamplesLogged），
-                // 看到「3」时分不清「只发生 3 次」还是「发生 300 次但只打了 3 条」。
-                // 这一条把真实次数一次说清。
-                LongEventHandler.ExecuteWhenFinished(Summarize);
+                // ⚠ 2026-12-02 16:11 订正：**这里原先把 Summarize 注册在 ExecuteWhenFinished，是错的**。
+                //
+                // 第四轮验证证伪了它：日志里「已用」有 3 条，但汇总打的是
+                //   「累计汇总：尝试 0 / 成功 0 / 跳过（…）0 / …」
+                // —— 全是 0。
+                //
+                // 原因是时序：`Install()` 在 `Mod` 构造函数里跑（很早），
+                // 所以 `Summarize` 注册得早；而 `Graphic_Collection.Init` 在
+                // `ThingDef.PostLoad` 里跑（堆栈实测：`Verse.ThingDef.<PostLoad>b__398_0`
+                // → `LongEventHandler.ExecuteToExecuteWhenFinished`），
+                // **同一批 ExecuteWhenFinished 里，Summarize 排在前面** ——
+                // 它跑的时候一次兜底都还没发生。
+                //
+                // 改成**滚动汇总**：在 `Postfix` 里按次数节流打印（见 RollUpIfNeeded）。
+                // 这样不管兜底发生在什么时候，都能看到真数。
             }
             catch (Exception ex)
             {
@@ -155,18 +165,23 @@ namespace GNH.LocalFixes
         }
 
         /// <summary>
-        /// 进地图后打一条**全量汇总**（真实次数，不是日志条数）。
+        /// **滚动汇总**：每累计 50 次「进入 Postfix 并判定为原版失败」就打一条。
         /// <para>
-        /// 2026-12-02 加：第三轮诊断时我看到「跳过 3 次」就以为只发生了 3 次，
-        /// 实际上那只是 <c>MaxSamplesLogged</c> 的截断 —— 这条汇总才是真数。
+        /// 2026-12-02 加。为什么不用 `ExecuteWhenFinished`：
+        /// `Install()` 在 `Mod` 构造函数里跑，注册得比 `Graphic_Collection.Init` 早，
+        /// 所以那条汇总永远打在全零的时刻（第四轮实测：日志 3 条「已用」，汇总却是「尝试 0」）。
         /// </para>
+        /// <para>节流到每 50 次，最多 4 条（178 / 50 ≈ 3.5），不会刷屏。</para>
         /// </summary>
-        private static void Summarize()
+        private static void RollUpIfNeeded()
         {
+            if (attempted == 0 || attempted % 50 != 0)
+            {
+                return;
+            }
             try
             {
-                Log.Message(LogTag + "累计汇总：尝试 " + attempted
-                    + " / 成功 " + fixedCount
+                Log.Message(LogTag + "滚动汇总（第 " + attempted + " 次）：成功 " + fixedCount
                     + " / 跳过（原版未失败）" + skippedNotFailed
                     + " / 跳过（枚举为空）" + skippedEmptyEnum
                     + " / 跳过（枚举到但单张取不到）" + skippedNoTex);
@@ -227,6 +242,9 @@ namespace GNH.LocalFixes
                 }
 
                 attempted++;
+
+                // 滚动汇总：每累计 50 次尝试打一条真数（日志条数 ≠ 发生次数，见 RollUpIfNeeded 的说明）
+                RollUpIfNeeded();
 
                 // ② 拿虚拟层里的真实文件名
                 string usedDir = null;
