@@ -906,6 +906,11 @@ namespace GNH.LocalFixes
             // 只会让「XML 补丁也能单独关」这个功能静默消失 —— 所以必须登记。
             "GNH.LocalFixes.Patch_PatchOperation_Apply",
             "GNH.LocalFixes.Patch_PatchOperation_Complete",
+            // 【图集兜底】Graphic_Collection.Init 因 GetAllInFolder 返回空而失败时，
+            // 改用「反射枚举虚拟层文件名 + ContentFinder.Get 单张直取」重建 subGraphics。
+            // 漏登记它在正常路径上不受影响（按特性扫得到），但退化路径上会漏装，
+            // 而那条路径恰恰最需要它。
+            "GNH.LocalFixes.Patch_GraphicCollection_EmptyFolderFallback",
         };
 
         // 按 `KnownPatchClassNames` 白名单逐个 `GetType`；**单个类取不到就跳过，不连累整批**。

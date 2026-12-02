@@ -303,4 +303,7 @@
   <GNH_LocalFixes_Toggle_texAtlasProbe>【诊断】贴图图集断点探针（默认关闭）</GNH_LocalFixes_Toggle_texAtlasProbe>
   <GNH_LocalFixes_Toggle_texAtlasProbe_Desc>问题：1.7 上凡是走 ContentFinder&lt;Texture2D&gt;.GetAllInFolder 的内容都会报「Collection cannot init: No textures found」—— 污渍（Filth 基类写死 Graphic_Cluster）、墙壁遗迹、雕塑、植物枯萎变体、火焰/暗光特效帧，全在这一类里；而按单张路径取的贴图完全正常。目前有两套互相矛盾的解释：① StaticConstructorOnStartup 阶段「太早」；② 枚举链本身断了。
 本项：在 ExecuteWhenFinished（资源已全部就绪）之后跑一次，把 DataPath 真实值、ResourceFiles 虚拟层里那些目录/文件存不存在、Resources.LoadAll 与 GetAllInFolder 各返回几张、各 ModContentHolder&lt;Texture2D&gt; 索引里登记了多少个 key 一次性打进日志，最后给一句判读结论（断点在虚拟层 / 在枚举 / 在索引 / 只是太早）。★ 纯只读：不写字段、不清缓存、不重载，一个字段都不改；只在 ExecuteWhenFinished 跑一次，不挂任何 per-tick / per-pawn 钩子；全反射实现，引擎改名只会让它打一行「找不到」。</GNH_LocalFixes_Toggle_texAtlasProbe_Desc>
+  <GNH_LocalFixes_Toggle_graphicCollectionFallback>【图集兜底】多图集贴图取不到（洋红方块）</GNH_LocalFixes_Toggle_graphicCollectionFallback>
+  <GNH_LocalFixes_Toggle_graphicCollectionFallback_Desc>问题：1.7 上凡走 ContentFinder&lt;Texture2D&gt;.GetAllInFolder 的内容都会报「Collection cannot init: No textures found」—— 污渍（Filth 基类写死 Graphic_Cluster）、墙壁遗迹、雕塑、植物枯萎变体、火焰/暗光特效帧，全在这一类里。探针实测（2026-12-02）确认：虚拟层正常、单张直取正常，断在 GetAllInFolder 的第②条路 Resources.LoadAll —— 它对原版资源全线失效；而第①条路（各模组 ModContentHolder 索引）只对「有人登记过的目录」有效。
+本项：Patch Graphic_Collection.Init 的 Postfix，只在原版已经失败时才介入 —— 反射枚举虚拟层里的真实文件名，逐个用 ContentFinder.Get 单张直取，再组装成 Graphic_Single[] 写回 subGraphics。原版逻辑一行不改，它成功时本项零开销。★ 只补「批量枚举」这条链（单图本来就没问题）；★ 反射找不到引擎类型就跳过；枚举为空或单张也取不到就不覆盖原版结果；★ 全程 try/catch，任何异常只让本项失效。</GNH_LocalFixes_Toggle_graphicCollectionFallback_Desc>
 </LanguageData>

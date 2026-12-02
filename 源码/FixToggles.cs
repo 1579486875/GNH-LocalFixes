@@ -325,7 +325,23 @@ new Entry("allDiagnostics", GroupDiagnostics,
             //
             // 默认值由 FixToggles.IsDefaultOff() 统一给出（设置类与 IsFixEnabled 都读它），
             // 不要在各处各写一份，否则「界面上显示关、实际却装了」这类错会很难查。
-new Entry("deepProfilerQuiet", GroupAdvanced,
+new Entry("graphicCollectionFallback", GroupCrash,
+                "【图集兜底】多图集贴图取不到（洋红方块）",
+                "问题：1.7 上凡走 ContentFinder&lt;Texture2D&gt;.GetAllInFolder 的内容都会报"
+                + "「Collection cannot init: No textures found」—— 污渍（Filth 基类写死 Graphic_Cluster）、"
+                + "墙壁遗迹、雕塑、植物枯萎变体、火焰/暗光特效帧，全在这一类里。"
+                + "探针实测（2026-12-02）确认：虚拟层正常、单张直取正常，"
+                + "**断在 GetAllInFolder 的第②条路 Resources.LoadAll —— 它对原版资源全线失效**，"
+                + "而第①条路（各模组 ModContentHolder 索引）只对「有人登记过的目录」有效。\n"
+                + "本项：Patch Graphic_Collection.Init 的 Postfix，**只在原版已经失败时才介入** ——"
+                + "反射枚举虚拟层里的真实文件名，逐个用 ContentFinder.Get 单张直取，"
+                + "再组装成 Graphic_Single[] 写回 subGraphics。原版逻辑一行不改，它成功时本项零开销。"
+                + "★ 只补「批量枚举」这条链（单图本来就没问题）；"
+                + "★ 反射找不到引擎类型就跳过；枚举为空或单张也取不到就不覆盖原版结果；"
+                + "★ 全程 try/catch，任何异常只让本项失效。",
+                "GNH.LocalFixes.Patch_GraphicCollection_EmptyFolderFallback"),
+
+            new Entry("deepProfilerQuiet", GroupAdvanced,
                 "DeepProfiler 拖日志与内存（默认关闭）",
                 "Verse.DeepProfiler 的开关条件是两个：`enabled && Prefs.LogVerbose`。"
                 + "enabled 默认就是 true，所以真正决定它跑不跑的是玩家自己的「详细日志」——"
