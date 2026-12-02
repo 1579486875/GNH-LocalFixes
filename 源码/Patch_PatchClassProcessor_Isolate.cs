@@ -14,10 +14,10 @@ using Verse;
 namespace GNH.LocalFixes
 {
     // ==========================================================================
-    // 【44】单个 HarmonyPatch 类解析失败时，不再连累同一批的其它补丁。
+    // 【症状】【44】单个 HarmonyPatch 类解析失败时，不再连累同一批的其它补丁。
     // ==========================================================================
     //
-    // 【问题出在哪】
+    // 【根因】问题出在哪
     //
     // Harmony 的 Harmony.PatchAll(Assembly) 长这样（2.3 / 2.4 都一样，已反编译核对）：
     //
@@ -78,7 +78,7 @@ namespace GNH.LocalFixes
     // 两个模组、两种完全不同的原因，倒在同一个地方 —— 这说明它不是「某个作者的偶发失误」，
     // 而是 Harmony 使用方式上的**结构性缺陷**。
     //
-    // 【我们怎么修】
+    // 【修法】我们怎么修
     //
     // 给 PatchClassProcessor.Patch() 挂一个 Finalizer：
     //
@@ -89,6 +89,23 @@ namespace GNH.LocalFixes
     //
     // 这样坏掉的那一个仍然不生效（它本来就不可能生效），
     // 但同一模组里其余几十个补丁能正常装上，模组功能从「全废」回到「少一个」。
+    //
+    // 【自动让路】
+    //
+    //   · **Harmony 自己修好了**（`PatchClassProcessor.Patch` 不再让单个类的异常
+    //     掀翻整批）—— 本项的 Finalizer 只在「原方法抛异常」时才跑；
+    //     一切正常时它**一次都不执行**，等于没装。
+    //   · **所有补丁类都正常** —— 同上，零影响。
+    //   · **开关 `patchClassProcessorIsolate` 关掉** → `TryInstall` 直接跳过
+    //     （日志一条 `Skipped, turned off in mod settings: ...`）。
+    //   · **`AccessTools.Method(typeof(PatchClassProcessor), "Patch", ...)` 返回 null**
+    //     （Harmony 改了方法签名）—— `[HarmonyPrepare]` 的 `Prepare()` 返回 false
+    //     → **Harmony 根本不给它挂 Finalizer**，本项完全不介入。
+    //
+    //   ⚠ 本项是**「兜住别人的失败」型补丁**：它不修任何人的代码，
+    //     只在「某个 HarmonyPatch 类解析失败」时阻止异常扩散到整批。
+    //     所以它的「让路」是**双重**的 —— 安装时靠 `[HarmonyPrepare]`，
+    //     运行时靠「原方法不抛异常就不跑」。
     //
     // 【为什么不干脆让它静默】
     //

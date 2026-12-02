@@ -13,10 +13,10 @@ using Verse;
 namespace GNH.LocalFixes
 {
     // ==========================================================================
-    // 保证「RJW_BGS.RaceGeneDef」这个类型名解析到 telanda 的那一份。
+    // 【症状】telanda 的基因继承会**静默失效**（不报错、不刷红字，功能就是不生效）
     // ==========================================================================
     //
-    // 【问题】
+    // 【根因 / 问题】
     //
     // 本补丁包为了在 telanda 缺席时不刷红字，也定义了一份
     // RJW_BGS.RaceGeneDef / BestialityGeneInheritanceDef（见 RaceGeneDefCompat.cs）。
@@ -66,6 +66,19 @@ namespace GNH.LocalFixes
     // RJW_BGS：类型名出现 0 次），加载成功不会带来任何功能，只会带来解析开销与
     // 这次卡死。真正该做的是让它们安静地不加载 —— 由
     // Patch_LoadModXML_FilterTelandaGenes 在 XML 阶段整批摘除。
+    //
+    // 【自动让路】
+    //
+    //   · **telanda 自己修好了**（把类型名改掉、或提供官方迁移）——
+    //     本项只认 `RJW_BGS.RaceGeneDef` / `RJW_BGS.BestialityGeneInheritanceDef` 两个字符串，
+    //     上游一改名字，这两个 `if` 就永远不命中 → `return true` 放行 → **等于没装**。
+    //   · **telanda 没装** —— `RunningMods` 里查不到 `telanda.rjw.animalgeneinheritance`
+    //     → 本项**不兜底**（v1.3.29 撤除了兜底定义，见下节），交还原版逻辑，
+    //     该节点被安全跳过 → **本项一次都不介入**。
+    //   · **开关 `patchGenTypesPreferTelanda` 关掉** → `TryInstall` 直接跳过
+    //     （日志一条 `Skipped, turned off in mod settings: ...`）。
+    //   · **`RunningMods` 还没就绪**（极早期）→ 全程 `try/catch`，异常时退回原逻辑
+    //     （Harmony 原方法照跑）。
     //
     // 【为什么安全】
     //

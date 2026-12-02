@@ -14,7 +14,7 @@ using Verse;
 namespace GNH.LocalFixes
 {
     // ==========================================================================
-    // 这个补丁解决的是：每次启动都刷一条红字 ——
+    // 【症状】每次启动都刷一条红字 ——
     //
     //     Type rjwpe.SoundReplacementDef is not a Def type or could not be found,
     //     in file SoundDef_Replacement.xml.
@@ -23,7 +23,7 @@ namespace GNH.LocalFixes
     // （packageId = rim.job.world.pe，本机路径 Mods\RJW_功能_重金属冶炼核心，v 按 About 为准）。
     // ==========================================================================
     //
-    // 【第一件事：到底是谁的错 —— 是「作者改名后忘了删旧文件」】
+    // 【根因】到底是谁的错 —— 是「作者改名后忘了删旧文件」
     //
     // 该模组的 Voice Patch 目录下有两个 XML，它们的**结构几乎一样**，但用的类型名不同：
     //
@@ -48,7 +48,7 @@ namespace GNH.LocalFixes
     // 从加入那天起就没进过 Def 数据库。摘掉它们等于把游戏一直在做的事
     // （跳过 + 报错）改成「跳过 + 不报错」——**行为完全等价，只是不再刷红字**。
     //
-    // 【第三件事：为什么在 XML 阶段摘，而不是在补丁阶段摘】
+    // 【修法】为什么在 XML 阶段摘，而不是在补丁阶段摘
     //
     // 这条红字是 `DirectXmlLoader` **解析阶段**抛的，发生在「所有 def 合并」之前 ——
     // 那时候 XML PatchOperation 还没轮到执行。所以拿 `.xml` 补丁去改它是够不着的，
@@ -56,7 +56,7 @@ namespace GNH.LocalFixes
     // 本补丁挂在 `LoadedModManager.LoadModXML` 的收尾处，正是那个时机
     // （与 Patch_LoadModXML_FilterTelandaGenes 同一手法）。
     //
-    // 【第四件事：什么情况下它会自动失效（不用手动关）】
+    // 【自动让路】什么情况下它会自动失效（不用手动关）
     //
     // 判据是「**这个类型现在到底存不存在**」，不是「某个模组开没开」：
     //
