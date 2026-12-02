@@ -118,7 +118,7 @@ namespace GNH.LocalFixes
         //
         // ⚠ 注意这些计数器是**全量**的（每次进来都会 ++），
         // 但 `Log.Message` 只打前 3 次（`MaxSamplesLogged`）。
-        // **所以日志条数 ≠ 发生次数** —— 真正的次数靠 `RollUpIfNeeded()` 按 50 次节流打的那几条汇总。
+        // **所以日志条数 ≠ 发生次数** —— 真正的次数靠 `RollUpIfNeeded()` 按 10 次节流打的那几条汇总。
         private static int skippedNotFailed;
         private static int skippedEmptyEnum;
         private static int skippedNoTex;
@@ -165,17 +165,17 @@ namespace GNH.LocalFixes
         }
 
         /// <summary>
-        /// **滚动汇总**：每累计 50 次「进入 Postfix 并判定为原版失败」就打一条。
+        /// **滚动汇总**：每累计 10 次「进入 Postfix 并判定为原版失败」就打一条。
         /// <para>
         /// 2026-12-02 加。为什么不用 `ExecuteWhenFinished`：
         /// `Install()` 在 `Mod` 构造函数里跑，注册得比 `Graphic_Collection.Init` 早，
         /// 所以那条汇总永远打在全零的时刻（第四轮实测：日志 3 条「已用」，汇总却是「尝试 0」）。
         /// </para>
-        /// <para>节流到每 50 次，最多 4 条（178 / 50 ≈ 3.5），不会刷屏。</para>
+        /// <para>节流到每 10 次，最多约 18 条（180 / 10），够看清全过程，仍不会刷屏。</para>
         /// </summary>
         private static void RollUpIfNeeded()
         {
-            if (attempted == 0 || attempted % 50 != 0)
+            if (attempted == 0 || attempted % 10 != 0)
             {
                 return;
             }
@@ -243,7 +243,7 @@ namespace GNH.LocalFixes
 
                 attempted++;
 
-                // 滚动汇总：每累计 50 次尝试打一条真数（日志条数 ≠ 发生次数，见 RollUpIfNeeded 的说明）
+                // 滚动汇总：每累计 10 次尝试打一条真数（日志条数 ≠ 发生次数，见 RollUpIfNeeded 的说明）
                 RollUpIfNeeded();
 
                 // ② 拿虚拟层里的真实文件名
