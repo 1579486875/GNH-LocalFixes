@@ -91,13 +91,29 @@ LOG = r"C:\Users\asus\AppData\LocalLow\Ludeon Studios\RimWorld by Ludeon Studios
 
 # 永不参与二分的（官方 DLC + 前置 + 本补丁自己）
 ALWAYS_ON = {
+    # 官方 DLC
     "ludeon.rimworld",
     "ludeon.rimworld.royalty",
     "ludeon.rimworld.ideology",
     "ludeon.rimworld.biotech",
     "ludeon.rimworld.anomaly",
     "ludeon.rimworld.odyssey",
+    # Harmony 与运行时补丁器
     "brrainz.harmony",
+    "vortex.purepatcher",
+    # 通用框架（关掉它们会让依赖者整体报错，二分结果失真）
+    "unlimitedhugs.hugslib",
+    "imranfish.xmlextensions",
+    "meandssh.rs.bscfrwk",
+    "meandssh.rs.corecpnt",
+    "humblecoder.prerequisite",
+    "latta.fsharp.core",
+    # 引擎桥 / 调试与工具类
+    "chezhou.rimunity",
+    "brrainz.rimbridgeserver",
+    "brrainz.visualexceptions",
+    "rimcrow.companion",
+    # 本补丁
     "gnh.cn.cys.localfixes",
 }
 
