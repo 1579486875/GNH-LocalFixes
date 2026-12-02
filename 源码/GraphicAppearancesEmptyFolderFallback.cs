@@ -1,0 +1,568 @@
+// ---------------------------------------------------------------------------
+// 本文件由 AI 助手「DeepSeek娘·汐蓝」辅助编写。
+// 设计、需求、审阅与实机验证由人类作者（大赢经直插白皮赢道）完成。
+// AI-assisted: written with DeepSeek Niang · Xi Lan (AI);
+// designed, reviewed and validated by the human author.
+// ---------------------------------------------------------------------------
+
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using HarmonyLib;
+using RimWorld;
+using UnityEngine;
+using Verse;
+
+namespace GNH.LocalFixes
+{
+    // ==========================================================================
+    // 【症状】所有墙（木墙 / 竹墙 / 石墙 / 任何模组材料做的墙）都显示成
+    //        「红紫斜条纹」的方块，换什么材料都一样。
+    // ==========================================================================
+    //
+    // 【根因】墙用的是 `Graphic_Appearances`，不是 `Graphic_Collection`
+    //
+    //   原版 `Wall` 的定义（`Data/Core/Defs/ThingDefs_Buildings/Buildings_Structure.xml`）：
+    //
+    //       <graphicData>
+    //         <texPath>Things/Building/Linked/Wall</texPath>
+    //         <graphicClass>Graphic_Appearances</graphicClass>
+    //         <linkType>CornerFiller</linkType>
+    //       </graphicData>
+    //
+    //   而 `Things/Building/Linked/Wall` 目录里放的是**图集**（Atlas）：
+    //
+    //       Wall_Atlas_Bricks / Wall_Atlas_Planks / Wall_Atlas_Smooth / Wall_Blueprint_Atlas
+    //       WallBricks_MenuIcon / WallPlanks_MenuIcon / WallSmooth_MenuIcon / RockSmooth_MenuIcon
+    //
+    //   `Graphic_Appearances` 直接继承 `Verse.Graphic`（**不是 `Graphic_Collection`** ——
+    //   已用 `find_derived_types` 核过，14 个 `Graphic_Collection` 子类里没有它）。
+    //
+    //   `Init` 的实现（反编译原文）：
+    //
+    //       List<StuffAppearanceDef> all = DefDatabase<StuffAppearanceDef>.AllDefsListForReading;
+    //       subGraphics = new Graphic[all.Count];               // ← 长度 = appearance 数量
+    //       for (int i = 0; i < subGraphics.Length; i++)
+    //       {
+    //           StuffAppearanceDef app = all[i];
+    //           string text = req.path;
+    //           if (!app.pathPrefix.NullOrEmpty())
+    //               text = app.pathPrefix + "/" + text.Split('/').Last();
+    //           Texture2D tex = (from x in ContentFinder<Texture2D>.GetAllInFolder(text)
+    //                            where x.name.EndsWith(app.defName)      // ← 按 appearance 名匹配
+    //                            select x).FirstOrDefault();
+    //           if (tex != null)
+    //               subGraphics[i] = GraphicDatabase.Get<Graphic_Single>(text + "/" + tex.name, ...);
+    //       }
+    //       for (int i = 0; i < subGraphics.Length; i++)
+    //           if (subGraphics[i] == null)
+    //               subGraphics[i] = subGraphics[StuffAppearanceDefOf.Smooth.index];
+    //               //              ↑ Smooth 自己也是 null 时 → 兜底成 null → 全 null
+    //
+    //       public override Material MatSingle => subGraphics[StuffAppearanceDefOf.Smooth.index].MatSingle;
+    //       //                                  ↑ 全 null 时这里 NRE
+    //
+    //   **四个环节**：
+    //     ① `GetAllInFolder("Things/Building/Linked/Wall")` 返回空
+    //        —— 与 `Graphic_Collection` 遇到的是同一个底层问题
+    //        （`Resources.LoadAll` 对原版资源全线失效，第十轮探针 C 段实测）
+    //     ② `tex == null` → `subGraphics[i]` 全为 null
+    //     ③ 兜底循环把 null 填成 `subGraphics[Smooth.index]`，**而它自己也是 null** → 全 null
+    //     ④ `MatSingle` NRE → 被【72】拦下 → 返回一个兜底材质（就是那「红紫斜条纹」）
+    //
+    //   **日志印证**（`Player.log` 2026-12-03 00:57:29）：
+    //
+    //       [GNH LocalFixes] 【72】拦下一次 Graphic_Appearances 空引用。
+    //           根因：Graphic_Appearances 的 subGraphics 为 null
+    //           at Verse.Graphic_Appearances.get_MatSingle()
+    //
+    //   为什么「换别的材质也一样」：`Init` 只跑一次，`subGraphics` 是「按
+    //   `StuffAppearanceDef.index` 索引的数组」，所有材质共用同一个实例、只按下标选图。
+    //   全 null 时不管什么材质都返回 null。
+    //
+    // 【修法】给 `Graphic_Appearances.Init` 加 Postfix，用「单张直取」重建
+    //
+    //   与 `GraphicCollectionEmptyFolderFallback` 同一套手法，但**三处必须不同**：
+    //
+    //     | 项 | `Graphic_Collection` 版 | 本项（`Graphic_Appearances` 版） |
+    //     |---|---|---|
+    //     | 失败判据 | `Length == 1 && [0] == BadGraphic` | **所有元素都是 null** |
+    //     | 数组长度 | 重建几张就是几张 | **必须 = `StuffAppearanceDef` 数量**（索引不能错） |
+    //     | 选图方式 | 目录里每张图一个 Graphic | **每个 appearance 按 `defName` 匹配一张** |
+    //
+    //   第 2 条是硬约束：`SubGraphicFor(app)` 直接用 `app.index` 索引，长度短了就会越界。
+    //   所以重建后**长度保持不变**，没匹配到的位置填 `Smooth`（照原版行为），
+    //   连 `Smooth` 也没有时**留 null** —— 让【72】继续拦，总比数组越界崩游戏好。
+    //
+    // ⚠ 为什么不用「直接给 `subGraphics` 全填 `BaseContent.BadGraphic`」
+    //   —— 那等于把「红紫斜条纹」换成「洋红 X」，问题没解决，只是换了个难看法。
+    //
+    // 【自动让路】
+    //
+    //   · **作者（Ludeon）修好了 `GetAllInFolder`** —— `Init` 能正常取到图 →
+    //     `subGraphics` 里至少有一个非 null → 本项**直接跳过**（`allNull == false`），
+    //     一个字节都不改。
+    //   · **模组自带 `Wall_Atlas_*` 并正确配置** —— 同上，原版成功就不介入。
+    //   · **开关 `graphicAppearancesFallback` 关掉** → `TryInstall` 跳过
+    //     （日志一条 `Skipped, turned off in mod settings: ...`）。
+    //   · **`Graphic_Appearances` 类型或 `Init` 方法不存在**（上游改名）→
+    //     `[HarmonyPrepare]` 的 `Prepare()` 返回 false → **Harmony 根本不挂 Postfix**。
+    //   · **`Waylith.Utils.ResourceFiles.EnumerateFiles` 找不到**（引擎换实现）→
+    //     反射解析失败 → 本项**静默让路**（日志一条 `找不到 ResourceFiles.EnumerateFiles`）。
+    //
+    //   ⚠ 本项**只动「全 null」这一种失败形态** —— 原版部分成功（比如只有 Bricks 缺图）
+    //     时我们**不介入**，因为那属于「上游数据问题」，不属于「引擎取图失效」。
+    //
+    // 【性能】
+    //
+    //   · **只在 `Init` 里跑一次**（`Graphic_Appearances` 的实例数量极少 ——
+    //     墙 / 门 / 一些用 appearance 的建筑，全库通常个位数）。
+    //   · 正常情况（`subGraphics` 有非 null）**只做一次 for 循环判空就返回**，
+    //     没有反射调用、没有字符串拼接、没有分配。
+    //   · 只有真正失败时才走「枚举 + 逐个 Get」，那时一次性开销可以接受。
+    // ==========================================================================
+    [HarmonyPatch(typeof(Graphic_Appearances), nameof(Graphic_Appearances.Init))]
+    public static class Patch_GraphicAppearances_EmptyFolderFallback
+    {
+        private const string LogTag = "[GNH LocalFixes] 【77】";
+        private const int MaxSamplesLogged = 5;
+
+        private static bool installed;
+        private static bool typeResolved;
+        private static Type resourceFilesType;
+        private static MethodInfo enumerateFilesMethod;
+        private static FieldInfo subGraphicsField;
+
+        private static int attempted;
+        private static int fixedCount;
+
+        /// <summary>
+        /// 显式安装入口 —— 由 <c>LocalFixesMod.TryInstall</c> 调用一次，
+        /// 用来初始化静态字段（反射拿到的 `subGraphics` FieldInfo 与 `ResourceFiles` MethodInfo）。
+        ///
+        /// ⚠ 这一步绝对不能漏 —— 1.4.78 那次（2,927 条 NullReferenceException）就是漏了它：
+        ///    带 `[HarmonyPatch]` 的类会被 Harmony 自动扫描装上，但**静态字段没有任何人初始化**，
+        ///    于是每次触发都在 `ldsfld` 上抛空引用。
+        /// </summary>
+        public static void Install()
+        {
+            Prepare();
+        }
+
+        /// <summary>Harmony 准备阶段：解析必需的类型/字段/方法，任何一个拿不到就整体让路。</summary>
+        [HarmonyPrepare]
+        public static bool Prepare()
+        {
+            if (installed)
+            {
+                return true;
+            }
+
+            try
+            {
+                subGraphicsField = typeof(Graphic_Appearances).GetField(
+                    "subGraphics", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (subGraphicsField == null)
+                {
+                    Log.Warning(LogTag + "找不到 Graphic_Appearances.subGraphics 字段 —— 本项让路。");
+                    return false;
+                }
+
+                ResolveResourceFiles();
+
+                installed = true;
+                Log.Message(LogTag + "已安装「Graphic_Appearances 空图集兜底」"
+                    + "（墙 / 门 / appearance 类建筑的贴图）。它拦的是「所有材质都变成条纹」这种情形；"
+                    + "原版成功时它什么也不做。");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(LogTag + "安装时抛异常，本项让路：" + ex.GetType().Name + ": " + ex.Message);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// 兜底主体：原版 `Init` 跑完之后，如果 `subGraphics` **全是 null**，
+        /// 就按每个 `StuffAppearanceDef.defName` 用「单张直取」重建一遍。
+        ///
+        /// <para>
+        /// ⚠ 判据与【76】不同：`Graphic_Collection` 失败时 `subGraphics` 是 `[BadGraphic]`（长度 1），
+        /// 而 `Graphic_Appearances` 失败时是**全 null**（长度 = `StuffAppearanceDef` 数量）。
+        /// 所以这里不能用「长度 != 1」判，必须逐个看是不是 null。
+        /// </para>
+        ///
+        /// <para>
+        /// ⚠ 重建后的长度**必须与 `DefDatabase&lt;StuffAppearanceDef&gt;.AllDefsListForReading.Count` 一致** ——
+        /// `SubGraphicFor(app)` 直接用 `app.index` 索引，长度短了会数组越界。
+        /// </para>
+        /// </summary>
+        private static void Postfix(Graphic_Appearances __instance, GraphicRequest req)
+        {
+            if (__instance == null || req.path.NullOrEmpty())
+            {
+                return;
+            }
+
+            try
+            {
+                // ① 判据：**所有元素都是 null** 才介入
+                //    （Graphic_Collection 失败时是 [BadGraphic]，这里不一样）
+                Graphic[] current = subGraphicsField.GetValue(__instance) as Graphic[];
+                if (current == null || current.Length == 0)
+                {
+                    return;
+                }
+
+                bool allNull = true;
+                for (int i = 0; i < current.Length; i++)
+                {
+                    if (current[i] != null)
+                    {
+                        allNull = false;
+                        break;
+                    }
+                }
+
+                if (!allNull)
+                {
+                    return; // 原版至少成功了一部分，不介入
+                }
+
+                attempted++;
+
+                // ② 拿 StuffAppearanceDef 列表（长度必须与它一致）
+                List<StuffAppearanceDef> apps = DefDatabase<StuffAppearanceDef>.AllDefsListForReading;
+                if (apps == null || apps.Count == 0)
+                {
+                    return;
+                }
+
+                // ③ 逐个 appearance 重建
+                Graphic[] rebuilt = new Graphic[apps.Count];
+                int matched = 0;
+
+                for (int i = 0; i < apps.Count; i++)
+                {
+                    StuffAppearanceDef app = apps[i];
+                    if (app == null)
+                    {
+                        continue;
+                    }
+
+                    // 原版：pathPrefix 非空时，目录改成 <prefix>/<原 path 的最后一段>
+                    string dir = req.path;
+                    if (!app.pathPrefix.NullOrEmpty())
+                    {
+                        string lastName = req.path.Split('/').Last();
+                        dir = app.pathPrefix + "/" + lastName;
+                    }
+
+                    Graphic g = TryBuildOne(dir, app, req);
+                    if (g != null)
+                    {
+                        rebuilt[i] = g;
+                        matched++;
+                    }
+                }
+
+                if (matched == 0)
+                {
+                    if (fixedCount == 0 && attempted <= MaxSamplesLogged)
+                    {
+                        Log.Message(LogTag + "尝试兜底但一张都没取到：" + req.path
+                            + "（appearance 数 " + apps.Count + "）");
+                    }
+                    return;
+                }
+
+                // ④ 兜底：没匹配到的位置填 Smooth（照原版行为）；Smooth 也没有就留 null
+                int smoothIndex = StuffAppearanceDefOf.Smooth.index;
+                bool smoothValid = smoothIndex >= 0 && smoothIndex < rebuilt.Length;
+                Graphic smooth = smoothValid ? rebuilt[smoothIndex] : null;
+                if (smooth != null)
+                {
+                    for (int i = 0; i < rebuilt.Length; i++)
+                    {
+                        if (rebuilt[i] == null)
+                        {
+                            rebuilt[i] = smooth;
+                        }
+                    }
+                }
+
+                // ⑤ 写回（长度与 apps.Count 一致，索引不受影响）
+                subGraphicsField.SetValue(__instance, rebuilt);
+                fixedCount++;
+
+                if (fixedCount <= MaxSamplesLogged)
+                {
+                    Log.Message(LogTag + "已用「单张直取」兜回 " + req.path
+                        + "（appearance " + apps.Count + " 个，匹配到 " + matched + " 个）。"
+                        + "原版 GetAllInFolder 返回空 → subGraphics 全 null → MatSingle 空引用；"
+                        + "本项按 appearance 的 defName 逐张取名重建。");
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(LogTag + "兜底时抛异常（已忽略）：" + req.path
+                    + " → " + ex.GetType().Name + ": " + ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// 为单个 `StuffAppearanceDef` 取一张图。
+        /// 匹配规则照原版：文件名（不含扩展名）**以 `app.defName` 结尾**。
+        /// </summary>
+        private static Graphic TryBuildOne(string dir, StuffAppearanceDef app, GraphicRequest req)
+        {
+            try
+            {
+                List<string> names = EnumerateVirtualFiles(dir);
+                if (names == null || names.Count == 0)
+                {
+                    return null;
+                }
+
+                for (int i = 0; i < names.Count; i++)
+                {
+                    string fileName = Path.GetFileName(names[i]);
+                    if (fileName.NullOrEmpty())
+                    {
+                        continue;
+                    }
+
+                    string stem = Path.GetFileNameWithoutExtension(fileName);
+                    if (stem.NullOrEmpty())
+                    {
+                        continue;
+                    }
+
+                    // mask 后缀不参与（原版也排除了）
+                    if (stem.EndsWith(Graphic_Single.MaskSuffix, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    // ⚠ 原版判据就是 EndsWith(app.defName)
+                    //   （`Wall_Atlas_Planks`.EndsWith("Planks") == true）
+                    if (!stem.EndsWith(app.defName, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    string key = dir + "/" + stem;
+                    Texture2D tex = ContentFinder<Texture2D>.Get(key, reportFailure: false);
+                    if (tex == null)
+                    {
+                        continue;
+                    }
+
+                    // 与 GraphicCollectionEmptyFolderFallback 一致：
+                    //   data 非空 → 7 参数（保留 shadowData / flipUv）
+                    //   data 为空 → 5 参数
+                    Graphic g = req.graphicData != null
+                        ? GraphicDatabase.Get<Graphic_Single>(
+                            key, req.shader, req.drawSize, req.color, req.colorTwo,
+                            req.graphicData, null)
+                        : GraphicDatabase.Get<Graphic_Single>(
+                            key, req.shader, req.drawSize, req.color, req.colorTwo);
+                    if (g != null)
+                    {
+                        return g;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                if (attempted <= MaxSamplesLogged)
+                {
+                    Log.Warning(LogTag + "取单张失败（appearance=" + app.defName + "）："
+                        + ex.GetType().Name + ": " + ex.Message);
+                }
+            }
+
+            return null;
+        }
+
+        // ----------------------------------------------------------------------
+        // 虚拟层文件枚举（与 GraphicCollectionEmptyFolderFallback 同一套反射）
+        // ----------------------------------------------------------------------
+
+        /// <summary>
+        /// 反射解析 <c>Waylith.Utils.ResourceFiles</c> 与它的 <c>EnumerateFiles</c>，只做一次。
+        ///
+        /// 之所以要反射：这是 Waylith 引擎（1.7 的 CoreCLR 分支）自己的类型，
+        /// 编译期引用不到 —— 与 <c>GraphicCollectionEmptyFolderFallback</c> 同一套做法。
+        /// 解析不到时本项**静默让路**（不抛异常、不打红字），只是兜底不再生效。
+        /// </summary>
+        private static void ResolveResourceFiles()
+        {
+            if (typeResolved)
+            {
+                return;
+            }
+            typeResolved = true;
+
+            try
+            {
+                resourceFilesType = AppDomain.CurrentDomain.GetAssemblies()
+                    .SelectMany(a =>
+                    {
+                        try { return a.GetTypes(); }
+                        catch { return Array.Empty<Type>(); }
+                    })
+                    .FirstOrDefault(t => t != null && t.FullName == "Waylith.Utils.ResourceFiles");
+
+                if (resourceFilesType == null)
+                {
+                    return;
+                }
+
+                enumerateFilesMethod = resourceFilesType
+                    .GetMethods(BindingFlags.Public | BindingFlags.Static)
+                    .FirstOrDefault(m =>
+                    {
+                        if (m.Name != "EnumerateFiles")
+                        {
+                            return false;
+                        }
+                        ParameterInfo[] ps = m.GetParameters();
+                        return ps.Length >= 1 && ps[0].ParameterType == typeof(string);
+                    });
+            }
+            catch
+            {
+                resourceFilesType = null;
+                enumerateFilesMethod = null;
+            }
+        }
+
+        /// <summary>
+        /// 用反射调 `Waylith.Utils.ResourceFiles.EnumerateFiles(dir, recursive)`，
+        /// 返回「虚拟层里真实存在的文件名」。
+        /// </summary>
+        private static List<string> EnumerateVirtualFiles(string texPath)
+        {
+            if (texPath.NullOrEmpty())
+            {
+                return null;
+            }
+
+            ResolveResourceFiles();
+            if (enumerateFilesMethod == null)
+            {
+                return null;
+            }
+
+            try
+            {
+                string root = FindDataRoot(texPath);
+                if (root.NullOrEmpty())
+                {
+                    return null;
+                }
+
+                string fullDir = Path.Combine(root, "Textures", texPath.Replace('/', Path.DirectorySeparatorChar));
+                ParameterInfo[] ps = enumerateFilesMethod.GetParameters();
+                object[] args = ps.Length >= 2
+                    ? new object[] { fullDir, true }
+                    : new object[] { fullDir };
+
+                object result = enumerateFilesMethod.Invoke(null, args);
+                if (result == null)
+                {
+                    return null;
+                }
+
+                IEnumerable enumerable = result as IEnumerable;
+                if (enumerable == null)
+                {
+                    return null;
+                }
+
+                List<string> names = new List<string>();
+                foreach (object o in enumerable)
+                {
+                    string s = o as string;
+                    if (!s.NullOrEmpty())
+                    {
+                        names.Add(s);
+                    }
+                }
+                return names;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// 返回「虚拟层的 Resources 目录」——`EnumerateVirtualFiles` 会再拼 `Textures/&lt;path&gt;`。
+        ///
+        /// 路径与 <c>GraphicCollectionEmptyFolderFallback</c> 完全一致（第十轮探针实测的唯一可行写法）：
+        ///     WaylithRuntime.Current.App.DataPath  →  ...\RimWorld\.\RimWorld_Data
+        ///     + Resources\Textures\&lt;relativePath&gt;
+        /// 这个 `Resources` 是**虚拟层**（已合并游戏本体与所有模组的 Textures），
+        /// 所以不需要再逐个模组目录去找。
+        /// </summary>
+        private static string FindDataRoot(string texPath)
+        {
+            try
+            {
+                string dataPath = ResolveDataPath();
+                if (dataPath.NullOrEmpty())
+                {
+                    return null;
+                }
+                return Path.Combine(dataPath, "Resources");
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// `Waylith.Runtime.WaylithRuntime.Current.App.DataPath`。
+        /// 与 <c>GraphicCollectionEmptyFolderFallback.ResolveDataPath</c> 同一套反射链。
+        /// </summary>
+        private static string ResolveDataPath()
+        {
+            try
+            {
+                Type rt = AccessTools.TypeByName("Waylith.Runtime.WaylithRuntime");
+                if (rt == null)
+                {
+                    return null;
+                }
+                PropertyInfo curProp = rt.GetProperty("Current",
+                    BindingFlags.Public | BindingFlags.Static);
+                object cur = curProp?.GetValue(null, null);
+                if (cur == null)
+                {
+                    return null;
+                }
+                PropertyInfo appProp = cur.GetType().GetProperty("App",
+                    BindingFlags.Public | BindingFlags.Instance);
+                object app = appProp?.GetValue(cur, null);
+                if (app == null)
+                {
+                    return null;
+                }
+                PropertyInfo dpProp = app.GetType().GetProperty("DataPath",
+                    BindingFlags.Public | BindingFlags.Instance);
+                return dpProp?.GetValue(app, null) as string;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+    }
+}

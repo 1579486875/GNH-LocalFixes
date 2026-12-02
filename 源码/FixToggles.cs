@@ -341,6 +341,26 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "★ 全程 try/catch，任何异常只让本项失效。",
                 "GNH.LocalFixes.Patch_GraphicCollection_EmptyFolderFallback"),
 
+            // 【2026-12-03 加 —— 用户实测反馈「墙还是那样」之后查出来的】
+            //
+            // 墙用的是 Graphic_Appearances，不是 Graphic_Collection —— 所以上面那一项对它完全无效。
+            // 两者的失败形态不同：Graphic_Collection 是 [BadGraphic]（长度 1），
+            // Graphic_Appearances 是「全 null」（长度 = StuffAppearanceDef 数量）。
+            new Entry("graphicAppearancesFallback", GroupCrash,
+                "【墙与门】所有墙显示成红紫斜条纹（任何材质都一样）",
+                "问题：地图上所有墙（木墙 / 竹墙 / 石墙 / 任何模组材料做的）都显示成"
+                + "「红紫斜条纹」的方块，换什么材料都一样。"
+                + "根因（2026-12-03 反编译实证）：墙用的是 Verse.Graphic_Appearances，"
+                + "它直接继承 Graphic，**不是 Graphic_Collection** —— 所以【图集兜底】那一项对它完全无效。"
+                + "它的 Init 里 subGraphics 长度 = StuffAppearanceDef 数量，"
+                + "每个元素靠 GetAllInFolder 取图；取不到就 null，"
+                + "最后兜底填 subGraphics[Smooth.index] —— 而 Smooth 自己也是 null 时，全 null，"
+                + "MatSingle 直接空引用（【72】拦的就是这个）。"
+                + "本项按每个 appearance 的 defName 用「单张直取」逐张取名重建，"
+                + "长度保持不变（SubGraphicFor 用 app.index 索引）。"
+                + "★ 原版成功时它什么都不做；上游修好后自动让路。",
+                "GNH.LocalFixes.Patch_GraphicAppearances_EmptyFolderFallback"),
+
             new Entry("deepProfilerQuiet", GroupAdvanced,
                 "DeepProfiler 拖日志与内存（默认关闭）",
                 "Verse.DeepProfiler 的开关条件是两个：`enabled && Prefs.LogVerbose`。"

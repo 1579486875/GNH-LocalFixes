@@ -346,6 +346,16 @@ namespace GNH.LocalFixes
             TryInstall("graphicCollectionFallback", "GraphicCollectionEmptyFolderFallback",
                 Patch_GraphicCollection_EmptyFolderFallback.Install);
 
+            // 【2026-12-03 加 —— 用户实测反馈「墙还是那样」】
+            //
+            // 墙用的是 Graphic_Appearances（不是 Graphic_Collection），
+            // 所以上面那个兜底对它完全无效。两者的区别：
+            //   · Graphic_Collection 失败时 subGraphics = [BadGraphic]（长度 1）
+            //   · Graphic_Appearances 失败时 subGraphics 全为 null（长度 = StuffAppearanceDef 数量）
+            // 所以本项用「所有元素都是 null」作判据，并且重建后长度保持不变（SubGraphicFor 用 app.index 索引）。
+            TryInstall("graphicAppearancesFallback", "GraphicAppearancesEmptyFolderFallback",
+                Patch_GraphicAppearances_EmptyFolderFallback.Install);
+
 
             // 【2026-12-01 修 —— 真缺陷】
             //
@@ -929,6 +939,11 @@ namespace GNH.LocalFixes
             // 漏登记它在正常路径上不受影响（按特性扫得到），但退化路径上会漏装，
             // 而那条路径恰恰最需要它。
             "GNH.LocalFixes.Patch_GraphicCollection_EmptyFolderFallback",
+            // 【77】墙/门用的 Graphic_Appearances 是**另一个平行的类**（直接继承 Graphic，
+            // 不经 Graphic_Collection），所以【76】对它完全无效。
+            // 与【76】同理：漏登记不影响正常路径（按特性扫得到），
+            // 但 GetTypes() 整体失败时会静默漏装 —— 必须登记。
+            "GNH.LocalFixes.Patch_GraphicAppearances_EmptyFolderFallback",
         };
 
         // 按 `KnownPatchClassNames` 白名单逐个 `GetType`；**单个类取不到就跳过，不连累整批**。
