@@ -366,9 +366,57 @@ About.xml 里已经写好了 `loadAfter`，游戏的自动排序基本能处理�
 **所以现在的状态是「修好了约 94%，还剩约 11 个（其中 6 个是启动早期光效）」** ——
 **不是「已修复」，但已经是很高的覆盖率了。**
 
+#### 1.4.84 新增【76】：把那条链修好，不再只是绕过它（治本）
+
+上面那一整节讲的都是**兜底**（治标）：原版失败之后，我们绕开坏掉的那条链，用「单张直取」把图补回来。它能把 169/180 救回来，但**每建一个新图形都要再兜一次**，而且剩下的那 11 个永远兜不到。
+
+**根因（反编译 Waylith.dll 逐行走出来的，不是猜）**：
+
+```
+ContentFinder<Texture2D>.GetAllInFolder(path)
+  └─ Resources.LoadAll<Texture2D>("Textures/" + path)
+       └─ Waylith 的 EnumerateResourcePathsUnder
+            └─ ResourceFiles.TryResolveCaseInsensitive(path, expectFile: false)
+                 └─ ResolvedDirectories.GetOrAdd(path, 解析函数)   ← 会把 null 也缓存
+```
+
+清这个字典的唯一位置是 `AddVirtualFiles()`，而它**只在 ContentPack.Mount 时调用** ——加载结束后再也不清。所以只要某条路径解析失败过一次，`GetAllInFolder` 对它就**永远**返回 0。
+
+**修法**：Waylith 提供了 `ResourceFiles.ForgetListings()`（public，引擎自己零调用，是留给模组用的）。进地图时调一次，把 `ResolvedDirectories` 里的 null 全清掉，解析会重新走一遍
+（此时虚拟根已齐，会成功）。然后再清两处已经固化的坏图形：
+
+| 清哪里 | 为什么 |
+|---|---|
+| `GraphicData.cachedGraphic` | Def 上缓存的图形对象 |
+| `Thing.graphicInt` / `styleGraphicInt` | **地图上已经生成的实例**各自缓存了一份。只清 Def 的话，已经出现的污渍、雕塑、废墟**依然是洋红** |
+
+第二步用的是原版的 `Thing.Notify_ColorChanged()` —— 反编译确认它同时做三件事：清 `graphicInt`、清 `styleGraphicInt`、标记 `MapMeshDirty`（这块网格要重画）。
+
+**挂在哪一步**：`MapDrawer.RegenerateEverythingNow` 的 **Prefix**。三个理由：
+
+1. **主线程** —— `Map.FinalizeInit` 是通过 `LongEventHandler.ExecuteWhenFinished` 把重画排进队列的，队列由主线程执行；
+2. **顺序对** —— Prefix 在重画之前，所以重画用的是清理后重新解析的图；
+3. **关得掉** —— Prefix 第一行就是开关判断，关掉本项后它直接返回，什么都不做。
+
+**怎么自己验**：搜 `【断链修复】`，应该看到这样一行 ——
+
+```
+【断链修复】第 1 次清理（进地图后首次重画（MapDrawer.RegenerateEverythingNow 之前））：ForgetListings=✅ / 置空 Def 上的坏图形=3 / 置空地图实例上的坏图形=44 / GraphicDatabase.Clear=✅ ｜ 探针（清前→清后）：Things/Filth/Spatter 0→6（✅ 修好）；Things/Filth/PoolSoft 0→4（✅ 修好）
+```
+
+**探针那一段是重点**：它直接量「清之前这条路径能取到几张图、清之后能取到几张」。
+- `0→6` = 链路真的修好了；
+- `0→0` = 清理无效（说明这条路径不是缓存问题，需要另找原因）；
+- `6→6` = 这条路径本来就没坏（探针选错了）。
+
+⚠ **如果没有这行日志**，先确认开关「【76】贴图断链：清 Waylith 的目录解析缓存（治本）」是开的。
+⚠ **在 1.6 上不会有这行** —— 1.6 不是 Waylith 引擎、没有这个 API，本项会整体让路（日志里会说「跳过」）。
+
+**和两个兜底项的关系**：不冲突，是叠加。【76】修链（治本），【图集兜底】【墙与门】继续留着兜漏网的（治标）。关掉【76】就回到「只靠兜底」的旧状态。
+
 ---
 
-### 🟢 墙显示成红紫斜条纹 —— **1.4.83 新增【77】，程序层已修（观感层待目视）**
+### 🟢 墙显示成红紫斜条纹 —— **1.4.83 新增「墙与门」兜底，程序层已修（观感层待目视）**
 
 > **⚠ 这是「和洋红方块完全不同的另一个问题」**，虽然看起来都是「贴图不对」。
 > **用户实测反馈**：「墙还是那样」「不只有原版的墙贴图会这样，我拿其他模组的材料试了，还是这样」。
@@ -396,7 +444,7 @@ ThingDef.graphicData(graphicClass=Graphic_Appearances, linkType=CornerFiller)
    **木板墙取 `Planks`、砖墙取 `Bricks`**，那些槽位是 null 时直接 NRE
 4. 【72】拦下 NRE → 返回兜底材质 → **玩家看到红紫斜条纹**
 
-#### 修法：【77】两版判据的实测对比
+#### 修法：「墙与门」兜底两版判据的实测对比
 
 | 版本 | 判据 | 实测结果 |
 |---|---|---|
@@ -405,8 +453,8 @@ ThingDef.graphicData(graphicClass=Graphic_Appearances, linkType=CornerFiller)
 
 **第二版的实测日志**：
 ```
-【77】已用「单张直取」兜回 Things/Building/Linked/Wall（appearance 6 个，匹配到 3 个）  ×4
-【77】已用「单张直取」兜回 Things/Building/Linked/Fence（appearance 6 个，匹配到 2 个）  ×1
+【墙与门】已用「单张直取」兜回 Things/Building/Linked/Wall（appearance 6 个，匹配到 3 个）  ×4
+【墙与门】已用「单张直取」兜回 Things/Building/Linked/Fence（appearance 6 个，匹配到 2 个）  ×1
 ```
 
 #### 「6 个 appearance，匹配到 3 个」是什么意思
@@ -426,9 +474,10 @@ ThingDef.graphicData(graphicClass=Graphic_Appearances, linkType=CornerFiller)
 
 #### 怎么自己验
 
-1. **看日志**：搜 `【77】已用` —— 应该看到 `Things/Building/Linked/Wall（appearance 6 个，匹配到 N 个）`
+1. **看日志**：搜 `【墙与门】已用` —— 应该看到 `Things/Building/Linked/Wall（appearance 6 个，匹配到 N 个）`
 2. **看画面**：进一局有人类的图，**墙不再是红紫斜条纹**
-3. **看开关**：模组设置里「崩溃与卡死」组有【77】，默认开启
+3. **看开关**：模组设置里「崩溃与卡死」组里有一项叫「墙与门」（标签是 `【墙与门】所有墙显示成红紫斜条纹`），默认开启。
+   ⚠ 它**没有数字编号** —— 设置界面里不会显示 `【数字】` 这种字样，别去搜数字。
 
 
 

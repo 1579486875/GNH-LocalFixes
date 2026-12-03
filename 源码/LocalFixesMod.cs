@@ -945,9 +945,12 @@ namespace GNH.LocalFixes
             // 但 GetTypes() 整体失败时会静默漏装 —— 必须登记。
             "GNH.LocalFixes.Patch_GraphicAppearances_EmptyFolderFallback",
             // 【76】贴图断链的根治：清 Waylith 的 ResolvedDirectories 里的 null 缓存。
-            // 它的实际动作挂在 Map.FinalizeInit 的 Postfix 上，同时也是 [HarmonyPatch] 类；
-            // 漏登记不影响正常路径（按特性扫得到），但 GetTypes() 整体失败时会静默漏装 —— 必须登记。
+            // 2026-12-03 改成两个入口配合：Map.FinalizeInit 只标记，真正清理挂在
+            // MapDrawer.RegenerateEverythingNow 的 Prefix（主线程 + 在重画之前）。
+            // 两个都是 [HarmonyPatch] 类；漏登记不影响正常路径（按特性扫得到），
+            // 但 GetTypes() 整体失败时会静默漏装 —— 必须登记。
             "GNH.LocalFixes.Patch_Map_FinalizeInit_HealTextureChain",
+            "GNH.LocalFixes.Patch_MapDrawer_RegenerateEverythingNow_HealTextureChain",
         };
 
         // 按 `KnownPatchClassNames` 白名单逐个 `GetType`；**单个类取不到就跳过，不连累整批**。
