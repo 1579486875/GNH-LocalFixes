@@ -131,6 +131,8 @@ namespace GNH.LocalFixes
                 SectionC_Enumeration(sb);
                 SectionD_ContentHolder(sb);
                 SectionE_SingleTexture(sb);
+                SectionG_NullCache(sb);
+                SectionH_GraphicDb(sb);
                 SectionF_Verdict(sb);
 
                 sb.AppendLine(LogTag + "===== 结束 =====");
@@ -361,6 +363,36 @@ namespace GNH.LocalFixes
                 {
                     sb.AppendLine(LogTag + "    sample: " + samples[i]);
                 }
+
+                // ── 定向检查（2026-12-03 补强）────────────────────────────
+                // 只统计总量看不出「某条具体路径在不在索引里」。
+                // 这里对失败与对照两组路径做**精确成员判定** —— 这是区分
+                // 「索引里没有它」和「索引里有但它读不出」的唯一判据。
+                sb.AppendLine(LogTag + "  -- 定向成员检查（key 是否在 contentList 里）--");
+                string[] probeKeys =
+                {
+                    "Things/Filth/Ash/AshA",            // 实测失败
+                    "Things/Filth/Grainy/GrainyA",      // 实测失败
+                    "Things/Filth/Spatter/SpatterA",    // 实测失败（44 次）
+                    "Things/Special/Fire/FireA",        // 实测失败
+                    "Things/Item/Resource/Gold/Gold_a", // 对照：实测正常
+                };
+                for (int i = 0; i < probeKeys.Length; i++)
+                {
+                    string k = probeKeys[i];
+                    string owner = null;
+                    for (int j = 0; j < mods.Count && owner == null; j++)
+                    {
+                        ModContentPack m = mods[j];
+                        if (m == null) continue;
+                        ModContentHolder<Texture2D> h = null;
+                        try { h = m.GetContentHolder<Texture2D>(); } catch (Exception) { continue; }
+                        if (h == null || h.contentList == null) continue;
+                        if (h.contentList.ContainsKey(k)) owner = m.Name;
+                    }
+                    sb.AppendLine(LogTag + "    " + (owner != null ? "[有] " : "[无] ")
+                        + k + (owner != null ? "   ← " + owner : ""));
+                }
             }
             catch (Exception ex)
             {
@@ -402,6 +434,207 @@ namespace GNH.LocalFixes
             catch (Exception ex)
             {
                 sb.AppendLine(LogTag + "  [E 段异常] " + ex.GetType().Name + ": " + ex.Message);
+            }
+        }
+
+        // ======================================================================
+        // G. 解析缓存里的 null 条目 —— 这是「虚拟层能枚举、LoadAll 却返回 0」的嫌疑源
+        // ======================================================================
+        //
+        // 【为什么要查这个】
+        //
+        //   `ResourceFiles.TryResolveCaseInsensitive` 的实现是
+        //       ResolvedDirectories.GetOrAdd(fullPath, d => ResolveCaseInsensitive(d, false))
+        //   —— `ConcurrentDictionary.GetOrAdd` **会把 null 也缓存进去**。
+        //   而 `AddVirtualFiles()`（只在 Mount 时调用）才会 `ResolvedDirectories.Clear()`。
+        //
+        //   所以：只要在某个时刻（多半是加载早期、VirtualRoots 还没齐）解析失败一次，
+        //   这条路径就会**永久返回 null**，直到下次 Mount —— 而加载完就再也不会 Mount 了。
+        //
+        //   这与实测现象吻合：虚拟层 `EnumerateFiles=3` 正常，但 `Resources.LoadAll=0`。
+        //   前者直接问 `GetListing`，后者要经过 `TryResolveCaseInsensitive` 的 null 缓存。
+        //
+        // 【判读】
+        //   null 数 > 0  → 假设成立，可以针对性清缓存
+        //   null 数 = 0  → 假设不成立，断点在 `HasExtension` 或 `LoadFileBackedResource`
+        private static void SectionG_NullCache(StringBuilder sb)
+        {
+            sb.AppendLine(LogTag + "-- G. 解析缓存里的 null 条目（关键判据） --");
+            try
+            {
+                Type tRF = ResourceFilesType();
+                if (tRF == null)
+                {
+                    sb.AppendLine(LogTag + "  跳过：找不到 Waylith.Utils.ResourceFiles");
+                    return;
+                }
+
+                DumpDict(sb, tRF, "ResolvedDirectories", "目录解析缓存");
+                DumpDict(sb, tRF, "Listings", "目录列表缓存");
+
+                Type tRes = AccessTools.TypeByName("Waylith.Resources");
+                if (tRes != null)
+                {
+                    DumpDict(sb, tRes, "FileBackedResourceCache", "文件后备资源缓存");
+                }
+
+                // 定向检查：Filth/Ash 这条路径在各种缓存里是什么状态
+                string dataPath = GetDataPath();
+                if (dataPath != null)
+                {
+                    string probeDir = System.IO.Path.Combine(dataPath, "Resources", "Textures\\Things\\Filth\\Ash");
+                    sb.AppendLine(LogTag + "  定向检查: " + probeDir);
+                    sb.AppendLine(LogTag + "    DirectoryExists        = " + DirExists(probeDir));
+                    sb.AppendLine(LogTag + "    TryResolveCaseInsensitive = "
+                        + (ResolveDir(probeDir) == null ? "null ⚠" : "有值"));
+                    sb.AppendLine(LogTag + "    EnumerateFiles 计数     = " + CountFiles(probeDir));
+                }
+            }
+            catch (Exception ex)
+            {
+                sb.AppendLine(LogTag + "  [G 段异常] " + ex.GetType().Name + ": " + ex.Message);
+            }
+        }
+
+        /// <summary>统计一个私有静态字典字段的规模与 null 值比例。</summary>
+        private static void DumpDict(StringBuilder sb, Type owner, string fieldName, string label)
+        {
+            try
+            {
+                FieldInfo f = AccessTools.Field(owner, fieldName);
+                if (f == null)
+                {
+                    sb.AppendLine(LogTag + "  " + label + "(" + fieldName + ") = 字段不存在");
+                    return;
+                }
+                IDictionary dict = f.GetValue(null) as IDictionary;
+                if (dict == null)
+                {
+                    sb.AppendLine(LogTag + "  " + label + "(" + fieldName + ") = 非字典或为 null");
+                    return;
+                }
+                int total = 0, nulls = 0;
+                var nullSamples = new List<string>();
+                foreach (DictionaryEntry kv in dict)
+                {
+                    total++;
+                    if (kv.Value == null)
+                    {
+                        nulls++;
+                        if (nullSamples.Count < 8)
+                        {
+                            nullSamples.Add(kv.Key as string ?? "(非字符串键)");
+                        }
+                    }
+                    if (total > 500000)
+                    {
+                        break;   // 防御：极端情况不无限遍历
+                    }
+                }
+                sb.AppendLine(LogTag + "  " + label + "(" + fieldName + ") = " + total
+                    + " 条，其中 null = " + nulls
+                    + (nulls > 0 ? "  ⚠ 存在 null 缓存" : "  ✓ 无 null"));
+                for (int i = 0; i < nullSamples.Count; i++)
+                {
+                    sb.AppendLine(LogTag + "      null样本: " + nullSamples[i]);
+                }
+            }
+            catch (Exception ex)
+            {
+                sb.AppendLine(LogTag + "  " + label + " 读取失败: " + ex.GetType().Name);
+            }
+        }
+
+        // ======================================================================
+        // H. GraphicDatabase 里已固化的「坏 Graphic」（补强 2026-12-03）
+        // ======================================================================
+        //
+        // 【为什么必须查】
+        //
+        //   `Verse.GraphicDatabase.GetInner<T>`：
+        //       if (!allGraphics.TryGetValue(req, out var value)) {
+        //           value = new T(); value.Init(req);   // Init 失败只报错、不抛异常
+        //           allGraphics.Add(req, value);        // ← 半残对象照样进缓存
+        //       }
+        //   **所以「坏掉的 Graphic」会被永久记住**。即使事后资源恢复正常、
+        //   即使清掉了 ResourceFiles 的 null 缓存，只要这里还留着坏对象，
+        //   渲染时就直接拿它 → 永远洋红。
+        //
+        //   ⇐ 这是「为什么单纯清资源缓存可能不够」的原因，必须一起查。
+        //
+        // 【判据】
+        //   Graphic_Collection 且 subGraphics 为 null / 空 / 全 null  → 坏
+        private static void SectionH_GraphicDb(StringBuilder sb)
+        {
+            sb.AppendLine(LogTag + "-- H. GraphicDatabase 里已固化的坏 Graphic --");
+            try
+            {
+                FieldInfo cacheField = AccessTools.Field(typeof(GraphicDatabase), "allGraphics");
+                if (cacheField == null)
+                {
+                    sb.AppendLine(LogTag + "  跳过：找不到 allGraphics 字段");
+                    return;
+                }
+                IDictionary dict = cacheField.GetValue(null) as IDictionary;
+                if (dict == null)
+                {
+                    sb.AppendLine(LogTag + "  跳过：allGraphics 不是字典");
+                    return;
+                }
+
+                FieldInfo fSub = AccessTools.Field(typeof(Graphic_Collection), "subGraphics");
+                int total = 0, collCount = 0, broken = 0;
+                var brokenSamples = new List<string>();
+
+                foreach (DictionaryEntry kv in dict)
+                {
+                    total++;
+                    if (total > 400000) break;              // 防御：不无限遍历
+                    Graphic g = kv.Value as Graphic;
+                    Graphic_Collection gc = g as Graphic_Collection;
+                    if (gc == null) continue;
+                    collCount++;
+
+                    bool isBroken = false;
+                    if (fSub != null)
+                    {
+                        Array arr = fSub.GetValue(gc) as Array;
+                        if (arr == null || arr.Length == 0)
+                        {
+                            isBroken = true;
+                        }
+                        else
+                        {
+                            isBroken = true;
+                            for (int i = 0; i < arr.Length; i++)
+                            {
+                                if (arr.GetValue(i) != null) { isBroken = false; break; }
+                            }
+                        }
+                    }
+                    if (!isBroken) continue;
+                    broken++;
+                    if (brokenSamples.Count < 10)
+                    {
+                        object key = kv.Key;
+                        FieldInfo pf = key != null ? AccessTools.Field(key.GetType(), "path") : null;
+                        string p = pf != null ? (pf.GetValue(key) as string) : null;
+                        brokenSamples.Add(p ?? "(取不到 path)");
+                    }
+                }
+
+                sb.AppendLine(LogTag + "  allGraphics 总数   = " + total);
+                sb.AppendLine(LogTag + "  其中 Collection    = " + collCount);
+                sb.AppendLine(LogTag + "  **坏掉的 Collection = " + broken + "**"
+                    + (broken > 0 ? "  ⚠ 已被永久固化" : "  ✓ 无"));
+                for (int i = 0; i < brokenSamples.Count; i++)
+                {
+                    sb.AppendLine(LogTag + "      坏样本: " + brokenSamples[i]);
+                }
+            }
+            catch (Exception ex)
+            {
+                sb.AppendLine(LogTag + "  [H 段异常] " + ex.GetType().Name + ": " + ex.Message);
             }
         }
 
@@ -563,6 +796,34 @@ namespace GNH.LocalFixes
             catch (Exception)
             {
                 return false;
+            }
+        }
+
+        /// <summary>
+        /// 直接调 `ResourceFiles.TryResolveCaseInsensitive(path, false)`。
+        /// 它内部走 `ResolvedDirectories.GetOrAdd` —— **这里能看到 null 缓存是否生效**。
+        /// 返回 null 表示解析失败（或命中了缓存的 null）。
+        /// </summary>
+        private static string ResolveDir(string fullPath)
+        {
+            try
+            {
+                Type t = ResourceFilesType();
+                if (t == null)
+                {
+                    return null;
+                }
+                MethodInfo m = AccessTools.Method(t, "TryResolveCaseInsensitive",
+                    new[] { typeof(string), typeof(bool) }, null);
+                if (m == null)
+                {
+                    return null;
+                }
+                return m.Invoke(null, new object[] { fullPath, false }) as string;
+            }
+            catch (Exception)
+            {
+                return null;
             }
         }
 
