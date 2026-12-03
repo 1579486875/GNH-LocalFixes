@@ -201,18 +201,36 @@ def check():
     print()
     def cnt(p):
         return sum(1 for l in t.split("\n") if p in l)
+    # 【2026-12-03 修两处】
+    #   ① `Patch class installed` 的期望值：原来是写死的 **12**，但 1.4.83 加了【77】之后是 **13** ——
+    #      写死 12 会让这个判据永远报 ❌。
+    #      **改成「信息项」（不写期望值）** —— 因为补丁类的注册方式不止 `[HarmonyPatch]` 类
+    #      一种（还有 `AccessTools` 手动注册的），**静态数不准**，只能看运行时实际装了几个。
+    #      判据改成「≥ 12 就算过」，并把实际数字打出来。
+    #   ② `Patch operation failed` 原来用 `cnt("Patch operation") - cnt("PatchOperation")` ——
+    #      那不是「failed 的条数」，是「含 Patch operation 的行数」减去「含 PatchOperation 的行数」，
+    #      两者语义完全不对。改成「数 `Patch operation ... failed`」，并给出归属。
+    failed_lines = [l for l in t.split("\n") if "Patch operation" in l and "failed" in l]
+    failed_ours = [l for l in failed_lines if ("GNH" in l or "localfixes" in l.lower() or "模组兼容修复" in l)]
+    n_installed = cnt("Patch class installed")
     checks = [
-        ("Patch class installed", cnt("Patch class installed"), 12),
+        # 补丁类：不写死期望值（静态数不准），只报实际数；≥12 算过。
+        ("Patch class installed", n_installed, ">=12"),
         ("GNH ERROR", sum(1 for l in t.split("\n") if "ERROR" in l and "GNH LocalFixes" in l), 0),
         ("Could not recover", cnt("Could not recover from errors loading play data"), 0),
         ("Resetting", sum(1 for l in t.split("\n") if "Mods config data is from" in l and "Resetting" in l), 0),
-        ("Patch operation failed", cnt("Patch operation") - cnt("PatchOperation"), None),
+        ("Patch operation failed（总）", len(failed_lines), None),
+        ("  其中提到我们的", len(failed_ours), 0),
         ("Deactivating 条目", cnt("Deactivating not-installed mods"), 0),
     ]
     print("  判据：")
     for name, got, want in checks:
         if want is None:
             print("    %-24s = %-4s （信息项）" % (name, got))
+        elif isinstance(want, str) and want.startswith(">="):
+            lim = int(want[2:])
+            ok = "✅" if got >= lim else "❌"
+            print("    %s %-24s = %-4s （期望 %s）" % (ok, name, got, want))
         else:
             ok = "✅" if got == want else "❌"
             print("    %s %-24s = %-4s （期望 %s）" % (ok, name, got, want))
