@@ -1802,6 +1802,36 @@ API 可见性、Harmony 真装补丁并读回账本、前缀决策表（该拦 5
 4. **改完必看自检日志的时间戳。** 若自检日志出现时刻与预期加载阶段不符
    （例：游戏 18:45 启动，自检 19:06 才打印），说明该入口被推迟或重复触发，必须查清再收工。
 
+5. **扫模组目录时必须「根 `About/` 优先」—— 不要 `os.walk` 找到第一个就 `break`。**
+   RimWorld 模组目录里常同时躺着 `1.0/` `1.1/` … `1.7/` 多个版本子目录，
+   **每个都可能带一份自己的 `About/About.xml`**：
+
+   ```
+   模组名\
+       1.0\About\About.xml      ← os.walk 可能先走到这里
+       1.1\About\About.xml
+       …
+       1.7\About\About.xml
+       About\About.xml          ← 真正的（根 About，最后才走到）
+   ```
+
+   **`os.walk` 的子目录顺序按 `os.listdir`（不保证字母序）** ——
+   实测 `Fluffy.FollowMe (GNH本地分支)` 就先走进了 `1.0\About\`，
+   于是读的是 **1.0 版本**的 `About.xml`，**`packageId` 与根 `About` 的不同**
+   → 扫描结果把「明明存在的模组」判成「找不到」（2026-12-03 踩到，误报 13 个）。
+
+   **正确写法**：根 `About/` 优先，没有再按版本目录**从新到旧**：
+   ```python
+   cands = [os.path.join(mp, "About", "About.xml")]
+   for v in sorted(version_dirs, reverse=True):
+       cands.append(os.path.join(mp, v, "About", "About.xml"))
+   ```
+
+   **同一条规则适用于**：
+   - 扫 `Defs` / `Patches` / `Textures` —— **只认「当前版本目录」或「根目录」**
+   - 扫 `LoadFolders.xml` —— **它是根目录的配置，不要去版本目录里找**
+   - **判断某个 def 存不存在** —— 路径里有版本段时**只认当前版本**（旧版本的 def 游戏根本不加载）
+
 ## 事故记录
 
 - **v1.2.0（已废弃）**：把 `PatchAll` 放进 `Mod` 构造函数且无幂等守卫，并且在同一个构造函数里
