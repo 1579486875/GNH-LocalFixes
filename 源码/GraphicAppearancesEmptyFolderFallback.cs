@@ -129,6 +129,7 @@ namespace GNH.LocalFixes
     {
         private const string LogTag = "[GNH LocalFixes] 【77】";
         private const int MaxSamplesLogged = 5;
+        private const int MaxProbeLogged = 8;      // 诊断：前 N 个实例无条件记录形态
 
         private static bool installed;
         private static bool typeResolved;
@@ -137,6 +138,7 @@ namespace GNH.LocalFixes
         private static FieldInfo subGraphicsField;
 
         private static int attempted;
+        private static int probed;
         private static int fixedCount;
 
         /// <summary>
@@ -240,7 +242,24 @@ namespace GNH.LocalFixes
 
                 if (nullCount == 0)
                 {
+                    // 【诊断 2026-12-03】无条件记录前若干个「完全没失败」的实例 ——
+                    // 因为「墙」很可能就走这条路（subGraphics 全都有值，但显示仍不对）。
+                    // 只有记下「它到底有值成什么样」，才能判断问题在「取错图」还是「UV 不匹配」。
+                    if (probed++ < MaxProbeLogged)
+                    {
+                        Log.Message(LogTag + "探针（未失败）：" + req.path
+                            + "  subGraphics=" + current.Length
+                            + "  " + DescribeGraphicArray(current));
+                    }
                     return; // 原版全成功了，不介入
+                }
+
+                // 【诊断】失败时也记录一次当前形态
+                if (probed++ < MaxProbeLogged)
+                {
+                    Log.Message(LogTag + "探针（有 null）：" + req.path
+                        + "  subGraphics=" + current.Length + "  null数=" + nullCount
+                        + "  " + DescribeGraphicArray(current));
                 }
 
                 attempted++;
@@ -332,6 +351,43 @@ namespace GNH.LocalFixes
         }
 
         /// <summary>
+        /// 把 <c>Graphic[]</c> 的形态描述成一行文字（诊断用）：
+        /// 每个槽位是 null / 什么类型 / 它的 path 是什么。
+        ///
+        /// 为什么要这个：用户报「墙显示成红紫斜条纹」，
+        /// 但【77】第一版判据下墙根本没被兜底 —— 说明它「不是全 null」。
+        /// 那就必须知道「它到底有值成什么样」，才判得出问题在「取错图」还是「UV 不匹配」。
+        /// </summary>
+        private static string DescribeGraphicArray(Graphic[] arr)
+        {
+            try
+            {
+                System.Text.StringBuilder sb = new System.Text.StringBuilder();
+                List<StuffAppearanceDef> all = DefDatabase<StuffAppearanceDef>.AllDefsListForReading;
+                for (int i = 0; i < arr.Length; i++)
+                {
+                    string appName = (all != null && i < all.Count && all[i] != null)
+                        ? all[i].defName : ("#" + i);
+                    if (arr[i] == null)
+                    {
+                        sb.Append(appName).Append("=null ");
+                    }
+                    else
+                    {
+                        sb.Append(appName).Append("=")
+                          .Append(arr[i].GetType().Name).Append("(")
+                          .Append(arr[i].path ?? "?").Append(") ");
+                    }
+                }
+                return sb.ToString();
+            }
+            catch (Exception ex)
+            {
+                return "(描述失败: " + ex.GetType().Name + ")";
+            }
+        }
+
+        /// <summary>
         /// 为单个 `StuffAppearanceDef` 取一张图。
         /// 匹配规则照原版：文件名（不含扩展名）**以 `app.defName` 结尾**。
         /// </summary>
@@ -390,6 +446,10 @@ namespace GNH.LocalFixes
                             key, req.shader, req.drawSize, req.color, req.colorTwo);
                     if (g != null)
                     {
+                        if (probed <= MaxProbeLogged)
+                        {
+                            Log.Message(LogTag + "  · " + app.defName + " → " + stem + "（取自 " + dir + "）");
+                        }
                         return g;
                     }
                 }
