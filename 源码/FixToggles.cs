@@ -376,6 +376,52 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "\n\n"
                 + "★ 原版成功时它什么都不做；上游修好后自动让路。",
                 "GNH.LocalFixes.Patch_GraphicAppearances_EmptyFolderFallback"),
+            // 【76】2026-12-03：贴图断链的**根治**（治本，不是兜底）
+            //
+            // 上面两项（`graphicCollectionFallback` / `graphicAppearancesFallback`）是「治标」：
+            // 原版失败之后，用「单张直取」绕过 `GetAllInFolder` 把图补回来。
+            // 本项是「治本」：**把那条坏掉的链修好，让原版自己成功**。
+            //
+            // 根因（反编译 Waylith.dll 逐行走出来的）：
+            //   `ContentFinder.GetAllInFolder` → `Resources.LoadAll` → `EnumerateResourcePathsUnder`
+            //   → `TryResolveCaseInsensitive` → `ResolvedDirectories.GetOrAdd(...)` ——
+            //   **`ConcurrentDictionary.GetOrAdd` 会把 `null` 也缓存**，而清它的唯一位置
+            //   `AddVirtualFiles()` 只在 `ContentPack.Mount` 时调用，**加载结束后再也不清**。
+            //   所以只要某条路径在加载早期解析失败过一次，`GetAllInFolder` 就永远返回 0。
+            //
+            // 修法：Waylith 提供了 `ResourceFiles.ForgetListings()`（public，引擎自己零调用，
+            // 是留给模组用的），它同时 `Listings.Clear()` + `ResolvedDirectories.Clear()`。
+            // 进地图后调一次，解析会重新走一遍（此时 VirtualRoots 已齐，会成功）。
+            // 再把「已固化的坏图形」的 `cachedGraphic` 置 null，下次访问自动 `Init()` 重建。
+            //
+            // 为什么【76】的 169/181 兜住了却还有 12 个漏：那 12 个走的是
+            // `Graphic_Random.GetColoredVersion` → `GraphicDatabase.Get<Graphic_Random>`
+            // → 新建实例 → `Init` 又失败，**每建一个新图形都要再兜一次** —— 链条坏着就总有绕不过去的角落。
+            //
+            // 与那两个兜底项**不冲突，是叠加**：本项先把链修好，它们继续留着防漏网。
+            // 关掉本项就回到「只靠兜底」的旧状态。
+            new Entry("textureChainHeal", GroupCrash,
+                "【76】贴图断链：清 Waylith 的目录解析缓存（治本）",
+                "问题：1.7 上有一批「一目录多贴图」的图形会变成洋红方块 —— "
+                + "污渍（Spatter / PoolSoft / CrawlSmear / FireFoam / LiquidFuel / Grainy / BlastMark）、"
+                + "雕塑（Sculpture 小/大/宏伟）、废墟（AncientSpacerCrate 等）、光效（Things/Special/Fire、Darklight）。"
+                + "实测一局 181 条「Collection cannot init: No textures found at path ...」，48 个不同路径。"
+                + "\n\n根因（反编译 Waylith.dll 逐行走出来的，不是猜）："
+                + "`GetAllInFolder` → `Resources.LoadAll` → `EnumerateResourcePathsUnder` → `TryResolveCaseInsensitive` "
+                + "→ `ResolvedDirectories.GetOrAdd(...)` —— **`GetOrAdd` 会把 `null` 也缓存进字典**。"
+                + "而清它的唯一位置 `AddVirtualFiles()` 只在 `ContentPack.Mount` 时调用，**加载结束后再也不清**。"
+                + "所以只要某条路径在加载早期（VirtualRoots 还没齐时）解析失败过一次，"
+                + "`GetAllInFolder` 对它就永远返回 0 —— 这就是洋红方块的真正来源。"
+                + "\n\n★ 本项怎么修：Waylith 提供了 `ResourceFiles.ForgetListings()`（public，"
+                + "引擎自己零调用，是留给模组用的），它同时清 `Listings` 与 `ResolvedDirectories`。"
+                + "进地图后调一次（再延迟 60 tick 补一次），解析会重新走一遍 —— 此时虚拟根已齐，会成功。"
+                + "然后把「已固化的坏图形」的 `cachedGraphic` 置 null，下次访问自动重建。"
+                + "\n\n★ 与上面两个「图集兜底」项的关系：那两项是**治标**（原版失败后绕过坏链把图补回来），"
+                + "本项是**治本**（把链修好让原版自己成功）。三个可以同时开，是叠加不是冲突。"
+                + "关掉本项就回到「只靠兜底」的旧状态 —— 兜底能救回约 93%，剩下 7% 会继续是洋红。"
+                + "\n\n★ 不动 `FileBackedResourceCache` —— 那是「文件内容」缓存，与「目录解析」无关，"
+                + "而且已被反转实验证明「全表清空会导致大面积贴图回退」。本项一个字节都不碰它。",
+                "GNH.LocalFixes.Patch_Map_FinalizeInit_HealTextureChain"),
 
             new Entry("assemblyGetTypesFallback", GroupCrash,
                 "【1】坏程序集不再拖垮整批",

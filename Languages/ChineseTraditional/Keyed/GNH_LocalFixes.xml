@@ -309,4 +309,14 @@
 本項：Patch Graphic_Collection.Init 的 Postfix，只在原版已經失敗時才介入 —— 反射列舉虛擬層裡的真實檔名，逐個用 ContentFinder.Get 單張直取，再組裝成 Graphic_Single[] 寫回 subGraphics。原版邏輯一行不改，它成功時本項零開銷。★ 只補「批次列舉」這條鏈（單圖本來就沒問題）；★ 反射找不到引擎類型就跳過；列舉為空或單張也取不到就不覆蓋原版結果；★ 全程 try/catch，任何異常只讓本項失效。</GNH_LocalFixes_Toggle_graphicCollectionFallback_Desc>
   <GNH_LocalFixes_Toggle_graphicAppearancesFallback>【牆與門】所有牆顯示成紅紫斜條紋（任何材質都一樣）</GNH_LocalFixes_Toggle_graphicAppearancesFallback>
   <GNH_LocalFixes_Toggle_graphicAppearancesFallback_Desc>問題：地圖上所有牆（木牆 / 竹牆 / 石牆 / 任何模組材料做的）都顯示成「紅紫斜條紋」的方塊，換什麼材質都一樣。根因（2026-12-03 反編譯實證）：牆用的是 Verse.Graphic_Appearances，它直接繼承 Graphic，不是 Graphic_Collection —— 所以【圖集兜底】那一項對它完全無效。它的 Init 裡 subGraphics 長度 = StuffAppearanceDef 數量，每個元素靠 GetAllInFolder 取圖；取不到就 null，最後兜底填 subGraphics[Smooth.index] —— 而 Smooth 自己也是 null 時，全 null，MatSingle 直接空引用（【72】攔的就是這個）。本項按每個 appearance 的 defName 用「單張直取」逐張取名重建，長度保持不變（SubGraphicFor 用 app.index 索引）。★ 原版成功時它什麼都不做；上游修好後自動讓路。</GNH_LocalFixes_Toggle_graphicAppearancesFallback_Desc>
+  <GNH_LocalFixes_Toggle_textureChainHeal>【76】貼圖斷鏈：清 Waylith 的目錄解析緩存（治本）</GNH_LocalFixes_Toggle_textureChainHeal>
+  <GNH_LocalFixes_Toggle_textureChainHeal_Desc>問題：1.7 上有一批「一目錄多貼圖」的圖形會變成洋紅方塊 —— 污漬（Spatter / PoolSoft / CrawlSmear / FireFoam / LiquidFuel / Grainy / BlastMark）、雕塑（Sculpture 小/大/宏偉）、廢墟（AncientSpacerCrate 等）、光效（Things/Special/Fire、Darklight）。實測一局 181 條「Collection cannot init: No textures found at path ...」，48 個不同路徑。
+
+根因（反編譯 Waylith.dll 逐行走出來的，不是猜）：`GetAllInFolder` → `Resources.LoadAll` → `EnumerateResourcePathsUnder` → `TryResolveCaseInsensitive` → `ResolvedDirectories.GetOrAdd(...)` —— **`GetOrAdd` 會把 `null` 也緩存進字典**。而清它的唯一位置 `AddVirtualFiles()` 只在 `ContentPack.Mount` 時調用，**加載結束後再也不清**。所以只要某條路徑在加載早期（VirtualRoots 還沒齊時）解析失敗過一次，`GetAllInFolder` 對它就永遠返回 0 —— 這就是洋紅方塊的真正來源。
+
+★ 本項怎麼修：Waylith 提供了 `ResourceFiles.ForgetListings()`（public，引擎自己零調用，是留給模組用的），它同時清 `Listings` 與 `ResolvedDirectories`。進地圖後調一次（再延遲 60 tick 補一次），解析會重新走一遍 —— 此時虛擬根已齊，會成功。然後把「已固化的壞圖形」的 `cachedGraphic` 置 null，下次訪問自動重建。
+
+★ 與上面兩個「圖集兜底」項的關係：那兩項是**治標**（原版失敗後繞過壞鏈把圖補回來），本項是**治本**（把鏈修好讓原版自己成功）。三個可以同時開，是疊加不是衝突。關掉本項就回到「只靠兜底」的舊狀態 —— 兜底能救回約 93%，剩下 7% 會繼續是洋紅。
+
+★ 不動 `FileBackedResourceCache` —— 那是「文件內容」緩存，與「目錄解析」無關，而且已被反轉實驗證明「全表清空會導致大面積貼圖回退」。本項一個字節都不碰它。</GNH_LocalFixes_Toggle_textureChainHeal_Desc>
 </LanguageData>
