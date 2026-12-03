@@ -341,6 +341,24 @@ namespace GNH.LocalFixes
                         + "（appearance " + apps.Count + " 个，匹配到 " + matched + " 个）。"
                         + "原版 GetAllInFolder 返回空 → subGraphics 全 null → MatSingle 空引用；"
                         + "本项按 appearance 的 defName 逐张取名重建。");
+
+                    // 【诊断 2026-12-03 加】把「兜底之后」的形态也打出来。
+                    //
+                    // 为什么需要这一条：上面那条只说了「匹配到 N 个」，
+                    // 但**看不出「最终写回去的数组长什么样」** ——
+                    //   · 那 N 个槽位填的是哪些文件？
+                    //   · 剩下 6-N 个被兜底循环填成了什么？
+                    //   · 有没有「填了但填错」的情况？
+                    //
+                    // 有了这一条，就能直接看到：
+                    //   Smooth=Graphic_Single(.../Wall_Atlas_Smooth) Planks=Graphic_Single(.../Wall_Atlas_Planks)
+                    //   Bricks=Graphic_Single(.../Wall_Atlas_Bricks) Metal=Graphic_Single(.../Wall_Atlas_Smooth) ...
+                    //
+                    // 如果「兜底后仍是 null」→ 说明「matched 计数对但写回失败」；
+                    // 如果「路径不对」→ 说明「匹配到了错的图」；
+                    // 如果「全是同一个 Graph_Single」→ 说明「兜底循环把 null 全填成 Smooth 了」（那是原版行为，正常）。
+                    Graphic[] after = subGraphicsField.GetValue(__instance) as Graphic[];
+                    Log.Message(LogTag + "探针（兜底后）：" + req.path + "  " + DescribeGraphicArray(after));
                 }
             }
             catch (Exception ex)
