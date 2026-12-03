@@ -41,7 +41,8 @@ GATES = {
         # 第一版拿 id 字面量 grep，误报 30 个；正确口径见脚本头部注释。
         ('开关接线', '工具/audit-toggle-wiring.py', [], True),
         ('编号审计', '工具/audit-numbering.py', [], True),
-        ('分组排序', '工具/check-group-order.py', [], True),
+        ('分组排序（组内编号）', '工具/check-group-order.py', [], True),
+        ('分组顺序（组间）', '工具/check-group-sequence.py', [], True),
         ('默认关闭表', '工具/check-default-off.py', [], True),
         ('语言文件编号', '工具/check-lang-numbers.py', [], True),
         ('XML 分组', '工具/check-xml-group.py', [], True),

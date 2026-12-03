@@ -325,7 +325,20 @@ new Entry("allDiagnostics", GroupDiagnostics,
             //
             // 默认值由 FixToggles.IsDefaultOff() 统一给出（设置类与 IsFixEnabled 都读它），
             // 不要在各处各写一份，否则「界面上显示关、实际却装了」这类错会很难查。
-new Entry("graphicCollectionFallback", GroupCrash,
+new Entry("deepProfilerQuiet", GroupAdvanced,
+                "DeepProfiler 拖日志与内存（默认关闭）",
+                "Verse.DeepProfiler 的开关条件是两个：`enabled && Prefs.LogVerbose`。"
+                + "enabled 默认就是 true，所以真正决定它跑不跑的是玩家自己的「详细日志」——"
+                + "只要那个开着，它每次 LongEvent 都打印整棵调用树 + Hotspot analysis"
+                + "（实测一局 14.5 小时：7,105 次调用树、8,001 次 hotspot，20:56 那 8 秒写了 54,094 行），"
+                + "而它内部维护的调用列表会持续累积对象（11.5h 9.2 GB → 14.5h 15.7 GB）。"
+                + "\n\n★ 本项**默认关闭**：只把 DeepProfiler.enabled 置 false，"
+                + "logVerbose 保留、其它日志一条不少，代价是游戏内的性能剖析功能失效。"
+                + "你不看那个剖析、又嫌日志大或内存涨，再来把它打开。"),
+
+            // 本组排在最前的是【1】：它不修某一条具体症状，而是「整批补丁能不能装上」的地基 ——
+            // 一个模组的 dll 引用了不存在的程序集，游戏枚举类会整体失败，排在它后面的模组全部扫不到。
+            new Entry("graphicCollectionFallback", GroupCrash,
                 "【图集兜底】多图集贴图取不到（洋红方块）",
                 "问题：1.7 上凡走 ContentFinder<Texture2D>.GetAllInFolder 的内容都会报"
                 + "「Collection cannot init: No textures found」—— 污渍（Filth 基类写死 Graphic_Cluster）、"
@@ -364,19 +377,6 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "★ 原版成功时它什么都不做；上游修好后自动让路。",
                 "GNH.LocalFixes.Patch_GraphicAppearances_EmptyFolderFallback"),
 
-            new Entry("deepProfilerQuiet", GroupAdvanced,
-                "DeepProfiler 拖日志与内存（默认关闭）",
-                "Verse.DeepProfiler 的开关条件是两个：`enabled && Prefs.LogVerbose`。"
-                + "enabled 默认就是 true，所以真正决定它跑不跑的是玩家自己的「详细日志」——"
-                + "只要那个开着，它每次 LongEvent 都打印整棵调用树 + Hotspot analysis"
-                + "（实测一局 14.5 小时：7,105 次调用树、8,001 次 hotspot，20:56 那 8 秒写了 54,094 行），"
-                + "而它内部维护的调用列表会持续累积对象（11.5h 9.2 GB → 14.5h 15.7 GB）。"
-                + "\n\n★ 本项**默认关闭**：只把 DeepProfiler.enabled 置 false，"
-                + "logVerbose 保留、其它日志一条不少，代价是游戏内的性能剖析功能失效。"
-                + "你不看那个剖析、又嫌日志大或内存涨，再来把它打开。"),
-
-            // 本组排在最前的是【1】：它不修某一条具体症状，而是「整批补丁能不能装上」的地基 ——
-            // 一个模组的 dll 引用了不存在的程序集，游戏枚举类会整体失败，排在它后面的模组全部扫不到。
             new Entry("assemblyGetTypesFallback", GroupCrash,
                 "【1】坏程序集不再拖垮整批",
                 "某个模组的 dll 引用了根本不存在的程序集时，游戏枚举「所有类」会整体失败，"
