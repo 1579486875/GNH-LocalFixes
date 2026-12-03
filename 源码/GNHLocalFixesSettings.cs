@@ -182,41 +182,29 @@ namespace GNH.LocalFixes
         /// </summary>
         private void MigrateAllDiagnosticsOnce()
         {
-            if (toggles == null || toggles.Count == 0)
-            {
-                return;
-            }
-            // 总控本身没被写过 → IsOn 走默认值（它在 IsDefaultOff 里，默认 false），不会误触发。
-            if (!toggles.ContainsKey("allDiagnostics") || !IsOn("allDiagnostics"))
-            {
-                return;
-            }
-            // 只要任何一个子项已经有记录，说明玩家动过（或已经被本迁移补过）→ 不动。
-            if (toggles.ContainsKey("ew2TranspilerProbe")
-                || toggles.ContainsKey("pawnGenDeathProbe")
-                || toggles.ContainsKey("parsedIntLocator")
-                || toggles.ContainsKey("rjwOrgasmProbe"))
-            {
-                return;
-            }
-            // 【2026-12-01 修 —— 潜伏隐患】
+            // ==================================================================
+            // 【2026-12-03 删除实现 —— 它会把用户手动打开的探针悄悄关掉】
             //
-            // 这里原先把四个子项补成 **true**。补 true 的依据是 2026-11-13 那版
-            // 「总控开就抬升子项」的语义，而那条抬升在 2026-11-16 已经删掉了 ——
-            // 于是这段迁移变成了「主动把四个只读取证探针打开」。
+            // 这个方法原本做两件事：检测「只存过 allDiagnostics=true、四个子项键都不存在」
+            // 的旧配置，然后把四个子项补上。它改过两次值：
+            //   2026-11-13 版：补 true（配合当时「总控开就抬升子项」的语义）
+            //   2026-12-01 版：补 false（因为 11-16 删了抬升，补 true 会主动打开探针）
             //
-            // 后果：任何「设置文件里只存过 allDiagnostics=true、子项键一个都没有」的玩家，
-            // 下次读盘就会被补成四个 true —— 那正是 2026-12-01 事故里贴图错误从 3 条
-            // 涨到 182 条的配置状态。
+            // **但补 false 同样有问题** —— 玩家在设置界面里手动勾上的探针，
+            // 只要配置文件里那四个键因为任何原因不在（换机器、拷配置、上次写盘中断、
+            // 或者我们后来往诊断组加了新项比如 texAtlasProbe），
+            // 这个方法就会把「玩家要的」全部落成 false。
+            // 2026-12-03 玩家实测反馈：「我上一局明明把探针都打开了，怎么又关了」。
             //
-            // 现在改成补 **false**：键存在（界面/迁移不再反复触发）、值与「默认关闭」一致。
-            // 玩家真想排查时，在界面里逐条勾上或点总控即可。
-            toggles["ew2TranspilerProbe"] = false;
-            toggles["pawnGenDeathProbe"] = false;
-            toggles["parsedIntLocator"] = false;
-            toggles["rjwOrgasmProbe"] = false;
-            // 总控自己也跟着落成 false，与四个子项保持一致（避免下次再走这条迁移）。
-            toggles["allDiagnostics"] = false;
+            // **它要兼容的那个状态（11-13~11-16 之间写出来的配置）早已过期**，
+            // 而它的副作用是「改写用户设置」。**留着的风险远大于收益，删掉。**
+            //
+            // 删掉之后的新语义：
+            //   · 老配置里只有 allDiagnostics=true、子项没记录 → 子项走「出厂默认」（false）
+            //     → 界面显示「总控勾着、子项没勾」，玩家一看就知道要自己补勾，
+            //       但这**不会再被自动改写**；
+            //   · 玩家手动勾过的值，只要文件里有，就**原样保留**，任何代码路径都不再改它。
+            // ==================================================================
         }
 
         /// <summary>
