@@ -2,7 +2,7 @@
 
 > **多项针对性修复 —— 每一项都对应一次真实故障，每一项都独立生效。**
 
-> **当前版本：1.4.82** · 共 77 项修复，**85 个独立开关**（每一条都能在游戏设置里单独关；准确条数以设置界面顶部汇总为准）。`Patches\` 下 22 个 XML 补丁自 v1.4.10 起也各有开关。完整版本变迁见《技术说明.md》。
+> **当前版本：1.4.83** · 共 77 项修复，**85 个独立开关**（每一条都能在游戏设置里单独关；准确条数以设置界面顶部汇总为准）。`Patches\` 下 22 个 XML 补丁自 v1.4.10 起也各有开关。完整版本变迁见《技术说明.md》。
 
 | 项目 | 说明 |
 |---|---|
@@ -333,6 +333,71 @@ About.xml 里已经写好了 `loadAfter`，游戏的自动排序基本能处理�
 
 **所以现在的状态是「修好了约 94%，还剩约 11 个（其中 6 个是启动早期光效）」** ——
 **不是「已修复」，但已经是很高的覆盖率了。**
+
+---
+
+### 🟢 墙显示成红紫斜条纹 —— **1.4.83 新增【77】，程序层已修（观感层待目视）**
+
+> **⚠ 这是「和洋红方块完全不同的另一个问题」**，虽然看起来都是「贴图不对」。
+> **用户实测反馈**：「墙还是那样」「不只有原版的墙贴图会这样，我拿其他模组的材料试了，还是这样」。
+
+#### 为什么会「换什么材质都一样」
+
+**墙用的是 `Verse.Graphic_Appearances`，不是 `Graphic_Collection`** ——
+它**直接继承 `Graphic`**，与【图集兜底】处理的那个类**是两个平行的类**，
+所以**上一版的图集兜底对它完全无效**。
+
+完整绘制链（五层，全部反编译核对）：
+
+```
+ThingDef.graphicData(graphicClass=Graphic_Appearances, linkType=CornerFiller)
+  → Graphic_Appearances.Init(subGraphics 长度 = StuffAppearanceDef 数量)
+    → Graphic_LinkedCornerFiller(: Graphic_Linked)
+      → Graphic_Linked.LinkedDrawMatFrom(按四邻连接算 LinkDirections 0..15)
+        → MaterialAtlasPool.MaterialAtlas(把一张图按 4×4 切成 16 块, scale 0.1875, offset 含 1/32 padding)
+```
+
+**失败链条**：
+1. `GetAllInFolder("Things/Building/Linked/Wall")` 返回空或**部分空**
+2. **部分**槽位 `tex == null` → `subGraphics[i] == null`
+3. `SubGraphicFor(thing)` 按 `thing.Stuff.stuffProps.appearance.index` 取槽位 ——
+   **木板墙取 `Planks`、砖墙取 `Bricks`**，那些槽位是 null 时直接 NRE
+4. 【72】拦下 NRE → 返回兜底材质 → **玩家看到红紫斜条纹**
+
+#### 修法：【77】两版判据的实测对比
+
+| 版本 | 判据 | 实测结果 |
+|---|---|---|
+| **第一版** | `subGraphics` 里**所有**元素都是 null | **只兜回 4 条**（`Fence`×1 + `Fence_Blueprint`×3），**墙 0 条** ❌ |
+| **第二版**（现行） | **只要有一个槽位是 null** 就补，且**只补 null 槽位** | **兜回 5 条**：**`Wall`×4** + `Fence`×1 ✅ |
+
+**第二版的实测日志**：
+```
+【77】已用「单张直取」兜回 Things/Building/Linked/Wall（appearance 6 个，匹配到 3 个）  ×4
+【77】已用「单张直取」兜回 Things/Building/Linked/Fence（appearance 6 个，匹配到 2 个）  ×1
+```
+
+#### 「6 个 appearance，匹配到 3 个」是什么意思
+
+| appearance | 来源 | 匹配 |
+|---|---|:--:|
+| `Smooth` / `Planks` / `Bricks` | **原版** `Wall_Atlas_Smooth` / `_Planks` / `_Bricks` | **✅ 3 个** |
+| `Metal` | 原版（但**没有** `Wall_Atlas_Metal`） | ❌ |
+| `Refleum` | **模组** 2297729625 的 `Wall_Atlas_Refleum.png` | 需「两路合并」才匹配到 |
+| `Mana` | **模组** 3643594275 | 同上 |
+
+**那 3 个没匹配到的槽位，照原版行为填成 `subGraphics[Smooth.index]`** ——
+所以三个都有值，**任何材质都不会再拿到 null**。
+
+**⚠ 1.4.83 还补了一个枚举缺陷**：原来的枚举只扫「游戏本体的虚拟层」(`Resources`)，**看不到模组的贴图目录** ——
+已改成「原版 + 各启用模组 `Textures`」两路合并。
+
+#### 怎么自己验
+
+1. **看日志**：搜 `【77】已用` —— 应该看到 `Things/Building/Linked/Wall（appearance 6 个，匹配到 N 个）`
+2. **看画面**：进一局有人类的图，**墙不再是红紫斜条纹**
+3. **看开关**：模组设置里「崩溃与卡死」组有【77】，默认开启
+
 
 
 **现象**：地图上的污渍 / 雕塑 / 废墟 / 光效偶尔显示成洋红色方块，日志里每次进地图最多约 **180 条**：
