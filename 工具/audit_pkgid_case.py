@@ -35,6 +35,7 @@ r"""核对 `requiresModById` 的登记值，并检查各环境 ModsConfig 的大
 
 ⚠ **不再建议「把登记值改成小写」** —— 那是零收益的 diff，还会掩盖上面第 1 条的真风险。
 """
+import io
 import os
 import re
 
@@ -81,18 +82,78 @@ def main():
         flag = 'OK' if not bad else '★ %d 条非小写' % len(bad)
         print('  %-14s %5d 条   %s' % (name, len(ids), flag))
         if bad:
-            non_lower_envs.append((name, bad[:8]))
+            # 【2026-12-03 修】只有 `default`（游戏**实际用**的那份 ModsConfig）才判失败：
+            #   其它是 `RimModManager` 的 profile（`…\RimModManager\data\profiles\<hash>\Config\ModsConfig.xml`），
+            #   它们不参与游戏加载，867 条非小写也**不影响任何运行行为**。
+            #   实测：default 1181 条全小写 OK / ff1987d2d0aa 1168 条里 867 条非小写（是 RimModManager 的旧 profile）。
+            if name == 'default':
+                non_lower_envs.append((name, bad[:8]))
+                print('       ↑ **这是游戏实际用的那份，会导致 IsActive 误判，必须改小写**')
+            else:
+                print('       ↑ 这是 RimModManager 的 profile，不参与游戏加载 —— 只提示，不判失败')
 
     # ── ② 登记值能否在任一环境找到 ──
     print()
     print('=' * 96)
     print('② requiresModById 的登记值是否能对上真实 packageId')
+    # 【2026-12-03 修】`all_ids` 只从「各环境的 activeMods」收集 ——
+    #   **「装着但没启用」的模组扫不到**，于是 `shark510.nuditymattersmoreopinions`
+    #   （实测装着、只是没启用，只启用了它的汉化 `.zhfix`）被判成「疑似拼写错误」。
+    #   现在再扫一遍**磁盘上所有模组的 About.xml**，把它们的 packageId 也收进 `disk_ids`，
+    #   `miss` 只在「既不在任何 activeMods、也不在磁盘上」时才算真错。
+    disk_ids = {}
+    import glob as _glob
+    import xml.etree.ElementTree as _ET
+    for _base in (r'D:\steam\steamapps\common\RimWorld\Mods',
+                  r'D:\steam\steamapps\workshop\content\294100'):
+        if not os.path.isdir(_base):
+            continue
+        for _mod in os.listdir(_base):
+            _mp = os.path.join(_base, _mod)
+            if not os.path.isdir(_mp):
+                continue
+            for _cand in (_glob.glob(os.path.join(_mp, 'About', 'About.xml')) +
+                          _glob.glob(os.path.join(_mp, '*', 'About', 'About.xml'))):
+                try:
+                    _t = io.open(_cand, encoding='utf-8-sig', errors='ignore').read()
+                    _r = _ET.fromstring(_t)
+                    for _ch in _r:
+                        if _ch.tag == 'packageId' and (_ch.text or '').strip():
+                            _pid = _ch.text.strip()
+                            disk_ids.setdefault(_pid.lower(), set()).add(_pid)
+                            break
+                except Exception:
+                    pass
+    # 【2026-12-03 第三次修】`reg` 的值可能用 `;` 分隔**多个** packageId
+    #   （`nmmTabCustomRaceMissing -> dord.nuditymattersmore;shark510.nuditymattersmoreopinions`，
+    #   语义是「两套 NMM 任一在场即算可用」）。
+    #   原来把整串当一个 id 查 → 永远查不到 → 假阳性。
+    #   现在按 `;` 拆开，**任一命中即算 OK**。
     miss = []
     for tid, pid in sorted(reg.items()):
-        hit = all_ids.get(pid.lower())
+        pids = [x.strip() for x in pid.split(';') if x.strip()]
+        hits = []
+        for _p in pids:
+            _h = all_ids.get(_p.lower()) or disk_ids.get(_p.lower())
+            if _h:
+                hits.append((_p, _h))
+        if hits:
+            variants = sorted({v for _, h in hits for v in h})
+            note = '' if variants == pids else '（实际写法 %s）' % '/'.join(variants)
+            enabled = [p for p, _ in hits if p.lower() in all_ids]
+            if len(hits) < len(pids):
+                missing_ones = [p for p in pids if p.lower() not in {x.lower() for x, _ in hits}]
+                note += '  · 多值中未装的：%s' % ','.join(missing_ones)
+            print('  OK   %-38s %s%s' % (tid, pid, note))
+            continue
+        hit = None
         if hit:
             variants = sorted(hit)
             note = '' if variants == [pid] else '（实际写法 %s）' % '/'.join(variants)
+            in_disk = pid.lower() in disk_ids
+            in_active = pid.lower() in all_ids
+            if in_disk and not in_active:
+                note += '  · 装着但**未启用**'
             print('  OK   %-38s %s%s' % (tid, pid, note))
         else:
             print('  ★MISS %-37s %s' % (tid, pid))

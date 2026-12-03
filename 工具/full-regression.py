@@ -43,6 +43,10 @@ GATES = {
         ('编号审计', '工具/audit-numbering.py', [], True),
         ('分组排序（组内编号）', '工具/check-group-order.py', [], True),
         ('分组顺序（组间）', '工具/check-group-sequence.py', [], True),
+        # 【2026-12-03 新增】这三个「快 + 只读」的检查以前没接进回归（0~25 秒就跑完）。
+        ('requiresModById 大小写', '工具/audit_pkgid_case.py', [], True),
+        ('本地化八条硬规则', '工具/审本地化八条.py', [], True),
+        ('修复必要性复核', '工具/复核必要性.py', [], True),
         ('默认关闭表', '工具/check-default-off.py', [], True),
         ('语言文件编号', '工具/check-lang-numbers.py', [], True),
         ('XML 分组', '工具/check-xml-group.py', [], True),

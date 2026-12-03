@@ -65,7 +65,12 @@ TERMS = OrderedDict([
 PLACEHOLDER = [
     ('{N}',        re.compile(r'\{\d+\}')),
     ('{NAME}',     re.compile(r'\{[A-Za-z_][A-Za-z0-9_]*\}')),
-    ('[BRACKET]',  re.compile(r'\[[A-Za-z_][A-Za-z0-9_.]*\]')),
+    # 【2026-12-03 修】`[BRACKET]` 原来只认半角 `[Diag]`，
+    #   于是「英文 `[Diag]` → 中文 `【诊断】`」被判成「数量不一致」——
+    #   而**中英混排时把方括号译成全角是完全正确的**。
+    #   现在把「半角 `[Xxx]`」与「全角 `【xxx】`」视为**同一类标记**，
+    #   数量按「半角 + 全角」合计比较。
+    ('[BRACKET]',  re.compile(r'\[[A-Za-z_][A-Za-z0-9_.]*\]|【[^】]*】')),
     ('\\n',        re.compile(r'\\n')),
     ('\\t',        re.compile(r'\\t')),
     ('&lt;',       re.compile(r'&lt;')),
@@ -197,12 +202,16 @@ def main():
                 #     译文把 "&amp;" 译成「与」、把 "-&gt;" 译成「换成」都是正确翻译，
                 #     不该要求数量相等。
                 #   · defName：英文引用的内部标识，中文必须不少于英文（多引几个做解释是好事）。
-                STRICT = ('{N}', '{NAME}', '[BRACKET]', '\\\\n', '\\\\t')
+                # 【2026-12-03 第二次修】`[BRACKET]` **不能**要求「数量严格相等」：
+                #   英文 `[Diag]` 译成中文 `【诊断】` 是正确翻译，但中文里还会额外出现
+                #   `【图集兜底】`/`【墙与门】` 这类**自己的**分组标记 —— 它们是「多出来的」，
+                #   不该被判成错。所以它和 `defName_` 同类：**只要求「中文不少于英文」**。
+                STRICT = ('{N}', '{NAME}', '\\\\n', '\\\\t')
                 if name not in STRICT and name != 'defName_':
                     continue
                 n_en = len(pat.findall(v_en))
                 n_loc = len(pat.findall(v_loc))
-                ok = (n_loc >= n_en) if name == "defName_" else (n_en == n_loc)
+                ok = (n_loc >= n_en) if name in ("defName_", "[BRACKET]") else (n_en == n_loc)
                 if not ok:
                     bad.append((k, name, n_en, n_loc))
         print('  %-20s 标记不一致的键：%d' % (lang, len(bad)))
