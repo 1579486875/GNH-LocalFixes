@@ -127,7 +127,7 @@ namespace GNH.LocalFixes
     [HarmonyPatch(typeof(Graphic_Appearances), nameof(Graphic_Appearances.Init))]
     public static class Patch_GraphicAppearances_EmptyFolderFallback
     {
-        private const string LogTag = "[GNH LocalFixes] 【77】";
+        private const string LogTag = "[GNH LocalFixes] 【墙与门】";
         private const int MaxSamplesLogged = 5;
         private const int MaxProbeLogged = 8;      // 诊断：前 N 个实例无条件记录形态
 
@@ -193,7 +193,7 @@ namespace GNH.LocalFixes
         /// 就按每个 `StuffAppearanceDef.defName` 用「单张直取」重建一遍。
         ///
         /// <para>
-        /// ⚠ 判据与【76】不同：`Graphic_Collection` 失败时 `subGraphics` 是 `[BadGraphic]`（长度 1），
+        /// ⚠ 判据与【图集兜底】不同：`Graphic_Collection` 失败时 `subGraphics` 是 `[BadGraphic]`（长度 1），
         /// 而 `Graphic_Appearances` 失败时是**全 null**（长度 = `StuffAppearanceDef` 数量）。
         /// 所以这里不能用「长度 != 1」判，必须逐个看是不是 null。
         /// </para>
@@ -373,7 +373,7 @@ namespace GNH.LocalFixes
         /// 每个槽位是 null / 什么类型 / 它的 path 是什么。
         ///
         /// 为什么要这个：用户报「墙显示成红紫斜条纹」，
-        /// 但【77】第一版判据下墙根本没被兜底 —— 说明它「不是全 null」。
+        /// 但本项第一版判据下墙根本没被兜底 —— 说明它「不是全 null」。
         /// 那就必须知道「它到底有值成什么样」，才判得出问题在「取错图」还是「UV 不匹配」。
         /// </summary>
         private static string DescribeGraphicArray(Graphic[] arr)
@@ -574,7 +574,7 @@ namespace GNH.LocalFixes
 
             // ② 各启用模组自己的 Textures\<path>
             //
-            // ⚠⚠ 2026-12-03 加（这是【77】的一个真实缺陷修复）：
+            // ⚠⚠ 2026-12-03 加（这是本项的一个真实缺陷修复）：
             //   原版 `ContentFinder<T>.GetAllInFolder` 有**两条**取图路径：
             //     ① 各模组 `ModContentHolder<T>.GetAllUnderPath(folderPath)`  ← 只对登记过的模组目录有效
             //     ② `Resources.LoadAll<T>(GenFilePaths.ContentPath<T>() + folderPath)`  ← 对原版资源全线失效
@@ -731,11 +731,11 @@ namespace GNH.LocalFixes
                 // **永远返回 false** —— 一加这个检查，本项就「什么都取不到」。
                 //
                 // 实测证据（本局探针）：
-                //   【77】探针（有 null）：Things/Building/Linked/Wall  subGraphics=6  null数=5
+                //   【墙与门】探针（有 null）：Things/Building/Linked/Wall  subGraphics=6  null数=5
                 //        Smooth=null Planks=null Bricks=null Metal=null Mana=null Concrete=Graphic_Single(...)
-                //   【77】尝试兜底但一张都没取到：Things/Building/Linked/Wall（appearance 数 6）
+                //   【墙与门】尝试兜底但一张都没取到：Things/Building/Linked/Wall（appearance 数 6）
                 //
-                // 对照：【76】的 `EnumerateVirtualFiles` **没有**这个检查，所以它工作正常
+                // 对照：【图集兜底】的 `EnumerateVirtualFiles` **没有**这个检查，所以它工作正常
                 //       （本局 `【图集兜底】滚动汇总` 第 170 次：成功 169）。
                 //
                 // **`EnumerateFiles` 自己会处理「目录不存在」** —— 传进去就行，它会给空列表。

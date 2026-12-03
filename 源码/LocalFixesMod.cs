@@ -939,11 +939,15 @@ namespace GNH.LocalFixes
             // 漏登记它在正常路径上不受影响（按特性扫得到），但退化路径上会漏装，
             // 而那条路径恰恰最需要它。
             "GNH.LocalFixes.Patch_GraphicCollection_EmptyFolderFallback",
-            // 【77】墙/门用的 Graphic_Appearances 是**另一个平行的类**（直接继承 Graphic，
-            // 不经 Graphic_Collection），所以【76】对它完全无效。
-            // 与【76】同理：漏登记不影响正常路径（按特性扫得到），
+            // 【墙与门】用的 Graphic_Appearances 是**另一个平行的类**（直接继承 Graphic，
+            // 不经 Graphic_Collection），所以【图集兜底】对它完全无效。
+            // 与【图集兜底】同理：漏登记不影响正常路径（按特性扫得到），
             // 但 GetTypes() 整体失败时会静默漏装 —— 必须登记。
             "GNH.LocalFixes.Patch_GraphicAppearances_EmptyFolderFallback",
+            // 【76】贴图断链的根治：清 Waylith 的 ResolvedDirectories 里的 null 缓存。
+            // 它的实际动作挂在 Map.FinalizeInit 的 Postfix 上，同时也是 [HarmonyPatch] 类；
+            // 漏登记不影响正常路径（按特性扫得到），但 GetTypes() 整体失败时会静默漏装 —— 必须登记。
+            "GNH.LocalFixes.Patch_Map_FinalizeInit_HealTextureChain",
         };
 
         // 按 `KnownPatchClassNames` 白名单逐个 `GetType`；**单个类取不到就跳过，不连累整批**。

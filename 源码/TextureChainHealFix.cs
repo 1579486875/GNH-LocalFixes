@@ -15,7 +15,7 @@ using Verse;
 namespace GNH.LocalFixes
 {
     // ==========================================================================
-    // 【78】贴图断链的根治：清 Waylith 的目录解析缓存
+    // 【76】贴图断链的根治：清 Waylith 的目录解析缓存
     // ==========================================================================
     //
     // 【问题】
@@ -46,15 +46,15 @@ namespace GNH.LocalFixes
     //   所以：**只要在某个时刻（多半是加载早期 VirtualRoots 还没齐时）某条路径解析失败过一次，
     //   它的 `null` 就永久留在字典里**，之后 `GetAllInFolder` 对那条路径永远返回 0。
     //
-    // 【为什么【76】/【77】的兜底只救回一部分】
+    // 【为什么两个「图集兜底」项只救回一部分】
     //
-    //   【76】`GraphicCollectionEmptyFolderFallback` 的实测统计是「成功 169 / 跳过（枚举为空）0」——
+    //   【图集兜底】`GraphicCollectionEmptyFolderFallback` 的实测统计是「成功 169 / 跳过（枚举为空）0」——
     //   它的枚举从来没失败过（因为它直接喂路径给 `ResourceFiles.EnumerateFiles`，绕过了解析缓存）。
     //   但那 181 条 `Collection cannot init` 里，169 条被它兜住了，**剩 12 条没兜住**：
     //   它们走的是 `Graphic_Random.GetColoredVersion` → `GraphicDatabase.Get<Graphic_Random>`
     //   → **新建实例 → `Init` 又失败**（实测 19:22:00 那条 SteleLarge 的堆栈就是这条）。
     //
-    //   **兜底是「治标」：【77】的「单张直取」能绕过坏掉的那条链，但每一个新建立的图形都要再兜一次，
+    //   **兜底是「治标」：【墙与门】的「单张直取」能绕过坏掉的那条链，但每一个新建立的图形都要再兜一次，
     //   而且兜底代码自己要拿对路径 —— 链条本身坏着，就总有绕不过去的角落。**
     //
     // 【本项的修法：把链条修好，而不是继续绕】
@@ -91,12 +91,12 @@ namespace GNH.LocalFixes
     //
     //   **只跑一次**（`_done` 守卫）—— 每张地图都清一次没必要，而且会拖慢。
     //
-    // 【与【76】【77】的关系】
+    // 【与两个兜底项的关系】
     //
     //   **不冲突，是叠加**：
-    //     - 【78】先把链条修好（根治）
-    //     - 【76】【77】的兜底继续留着（万一还有漏网的，它们仍然能兜）
-    //   **关掉【78】就回到「只靠兜底」的旧状态。**
+    //     - 本项【76】先把链条修好（根治）
+    //     - 【图集兜底】【墙与门】继续留着（万一还有漏网的，它们仍然能兜）
+    //   **关掉本项【76】就回到「只靠兜底」的旧状态。**
     internal static class TextureChainHealFix
     {
         private const string LogTag = "[GNH LocalFixes] 【断链修复】";
@@ -112,6 +112,12 @@ namespace GNH.LocalFixes
         // 入口
         // ------------------------------------------------------------------
 
+        /// <summary>
+        /// 由开关 `textureChainHeal`（【76】）控制的安装入口，由 `LocalFixesMod` 在补丁安装阶段调用。
+        /// <para>这里故意什么都不做：真正的动作挂在 `Map.FinalizeInit` 的 Postfix 上（见本文件末尾），
+        /// 因为「清缓存」必须在资源全部就绪之后才有意义。保留这个方法是为了让开关表能按统一约定
+        /// 记录「本项已安装」，日志里也好对账。</para>
+        /// </summary>
         internal static void Install()
         {
             // 由 LocalFixesMod 在补丁安装阶段调用（见 InstallAllPatchClasses 的登记）
@@ -159,6 +165,13 @@ namespace GNH.LocalFixes
         // ① Waylith.Utils.ResourceFiles.ForgetListings()
         // ------------------------------------------------------------------
 
+        /// <summary>
+        /// 调 Waylith 的 `ResourceFiles.ForgetListings()`，清掉目录解析缓存里的 null 条目。
+        /// <para>成功返回 true；**失败返回 false 而不是抛异常** —— 调用方拿 false 只用来决定日志里
+        /// 显示 ✅ 还是 ❌，不能因为「引擎没提供这个 API」就把整项修复变成一次崩溃。
+        /// 两种失败情形：① 类型 `Waylith.Utils.ResourceFiles` 找不到（不是 Waylith 引擎，比如 1.6）；
+        /// ② 类型在但方法名变了（引擎升级改了名）。两种都属于「本项该自动让路」的范畴。</para>
+        /// </summary>
         private static bool TryForgetListings()
         {
             Type t = AccessTools.TypeByName("Waylith.Utils.ResourceFiles");
@@ -270,6 +283,12 @@ namespace GNH.LocalFixes
         // ③ GraphicDatabase.Clear()
         // ------------------------------------------------------------------
 
+        /// <summary>
+        /// 调 `GraphicDatabase.Clear()` 清掉 `allGraphics`，让后续 `Get` 重新建图形对象。
+        /// <para>成功返回 true；**失败返回 false** —— 拿不到方法或反射调用抛异常都不影响游戏，
+        /// 只是「已经固化的坏图形」要等下一次自然重建才会好转。这一步是第②步的补充：
+        /// 第②步只处理 `graphicData.cachedGraphic` 这条引用，`GraphicDatabase` 里另有一份自己的缓存。</para>
+        /// </summary>
         private static bool TryClearGraphicDatabase()
         {
             try
@@ -314,7 +333,7 @@ namespace GNH.LocalFixes
     }
 
     // ==========================================================================
-    // 【78】的 `Map.FinalizeInit` 入口
+    // 【76】的 `Map.FinalizeInit` 入口
     // ==========================================================================
 
     [HarmonyPatch(typeof(Map), nameof(Map.FinalizeInit))]
@@ -329,6 +348,13 @@ namespace GNH.LocalFixes
         /// </summary>
         private static bool _done;
 
+        /// <summary>
+        /// `Map.FinalizeInit` 之后跑：进地图那一刻清一次链，并排一次 60 tick 后的补清。
+        /// <para>它是 Postfix 且**无返回值**（void），所以不影响原方法 —— 即使这里抛异常，
+        /// 地图生成也照常完成；整段包在 try/catch 里，异常只落一条 Warning。</para>
+        /// <para>`_done` 守卫保证「一局只跑一次」：每张地图都遍历上万个 ThingDef 没有必要，
+        /// 而「缓存 null」本身是一次性的 —— 清过一次之后解析就正常了。</para>
+        /// </summary>
         private static void Postfix()
         {
             if (_done)
@@ -351,7 +377,7 @@ namespace GNH.LocalFixes
     }
 
     // ==========================================================================
-    // 【78】的第二次清理：一个极轻的 GameComponent，只做一次就自毁
+    // 【76】的第二次清理：一个极轻的 GameComponent，只做一次就自毁
     // ==========================================================================
 
     /// <summary>
@@ -369,6 +395,11 @@ namespace GNH.LocalFixes
         {
         }
 
+        /// <summary>
+        /// 把 `GameComponent_SecondHeal` 挂到 `Current.Game.components` 上，用来做 60 tick 后的第二次清理。
+        /// <para>**幂等**：先扫一遍现有组件，已经有同类型就直接返回 —— 否则每次进地图都会多挂一个，
+        /// 组件越积越多。没有游戏 / 组件表为空时安静返回（例如在主菜单被调用）。</para>
+        /// </summary>
         internal static void EnsureCreated()
         {
             Game game = Current.Game;
@@ -391,6 +422,11 @@ namespace GNH.LocalFixes
             comps.Add(new GameComponent_SecondHeal(game));
         }
 
+        /// <summary>
+        /// 每 tick 递减计数，到 0 时执行第二次清理并自毁（`_fired` 永久置真）。
+        /// <para>为什么用 tick 计数而不是定时器：`GameComponentTick` 由游戏主循环驱动，
+        /// 暂停/加速都自然跟随，不会在暂停时偷偷跑。60 tick = 正常速度下 1 秒。</para>
+        /// </summary>
         public override void GameComponentTick()
         {
             if (_fired)
@@ -416,6 +452,12 @@ namespace GNH.LocalFixes
 
         private static bool _logged;
 
+        /// <summary>
+        /// 第二次清理开始时打一行说明日志，全程只打一次（`_logged` 守卫）。
+        /// <para>为什么不并在 `Heal` 的日志里：`Heal` 每次都打「第 N 次清理」的汇总行，
+        /// 而这一行要单独交代「这次覆盖的是进地图后又写进字典的 null」，方便对着日志判断
+        /// 第二次到底有没有跑到。</para>
+        /// </summary>
         private static void PlayerLogOnce()
         {
             if (_logged)
