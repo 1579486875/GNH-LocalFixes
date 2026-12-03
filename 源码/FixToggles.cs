@@ -230,9 +230,9 @@ new Entry("allDiagnostics", GroupDiagnostics,
                 + "「世界生成期死亡取证」（查领袖生不出来）、"
                 + "「定位 Parsed X as int」（查哪个 XML 把小数值写进整数字段）。"
                 + "排查疑难时常常要同时开两三个，一个个点很麻烦 —— 这个总控就是为了省那几下。"
-                + "★ 它**不替代**那三个各自的开关：关掉它，那三个回到「各看各的」；"
+                + "\n\n★ 它**不替代**那三个各自的开关：关掉它，那三个回到「各看各的」；"
                 + "**它们原来的勾选状态不会被改动**，所以你之前单独开的那个还是开的。"
-                + "★ 它自己也默认关闭 —— 不排查时不该让日志多出任何一行。",
+                + "\n\n★ 它自己也默认关闭 —— 不排查时不该让日志多出任何一行。",
                 null),
 
             new Entry("rjwOrgasmProbe", GroupDiagnostics,
@@ -242,8 +242,8 @@ new Entry("allDiagnostics", GroupDiagnostics,
                 + "三个取样点：SetupOrgasmTicks 前（记录 need_some_sex 的真实返回值与当时的 CurLevel）、"
                 + "SatisfyPersonal 后（记录加给了谁、加到了多少）、Need_Sex.NeedInterval 后（记录衰减值）。"
                 + "每种只打前 15~40 条，不会刷屏。"
-                + "★ 默认关闭 —— 只在排查「高潮节奏不对劲」时打开。"
-                + "★ 它与「【35】RJW 高潮节奏」是两回事：那个是修复（会改写 sex_ticks），这个是取证（只读）。",
+                + "\n\n★ 默认关闭 —— 只在排查「高潮节奏不对劲」时打开。"
+                + "\n\n★ 它与「【35】RJW 高潮节奏」是两回事：那个是修复（会改写 sex_ticks），这个是取证（只读）。",
                 "RjwOrgasmDiagProbe.Install"),
 
             new Entry("parsedIntLocator", GroupDiagnostics,
@@ -252,12 +252,12 @@ new Entry("allDiagnostics", GroupDiagnostics,
                 + "**还剩约 40 条没定位** —— 堆栈是 `ParseAndSetComplexTypeField_System_Int32`，"
                 + "日志里既没有 defName 也没有文件名，光看日志找不出来；"
                 + "全库搜那些值也没用（0.1 / 1.5 / 14.9 这类在小数字段里太常见）。"
-                + "★ 本项是一条**纯诊断**：给 `DirectXmlToObjectNew.DefFromNodeNew` 与 "
+                + "\n\n★ 本项是一条**纯诊断**：给 `DirectXmlToObjectNew.DefFromNodeNew` 与 "
                 + "`ParseHelper.ParseIntPermissive` 各挂一个 Prefix —— 前者记下"
                 + "「现在在解析哪个 XML 文件」（`LoadableXmlAsset.name` / `fullFolderPath`），"
                 + "后者只在小数时把这条信息一起打出来。"
-                + "★ **它不改变任何加载结果**，开着关着都不影响存档。"
-                + "★ **默认关闭**（因为它会给日志加行）：要排查那 40 条时在设置里打开，查完关掉。",
+                + "\n\n★ **它不改变任何加载结果**，开着关着都不影响存档。"
+                + "\n\n★ **默认关闭**（因为它会给日志加行）：要排查那 40 条时在设置里打开，查完关掉。",
                 "GNH.LocalFixes.ParsedIntLocatorDiagnostic"),
 
             // 本项是**纯只读勘探**，不修任何东西 —— 所以它不占修复编号。
@@ -287,9 +287,9 @@ new Entry("allDiagnostics", GroupDiagnostics,
                 + "只有当这只小人正在被生成、且此刻确实已满足死亡条件时才动手，"
                 + "把它的种族、派系、身上每一条 Hediff（含所在部位与严重度）、"
                 + "五项死亡判据的逐条结果、以及全部致命产能的实际数值写进日志。"
-                + "★ 它只读：一个变量都不改，最坏只是多几行日志；"
-                + "★ 每个进程最多输出 24 条，不会把日志刷爆；"
-                + "★ 没有排查需求时建议一直关着。"
+                + "\n\n★ 它只读：一个变量都不改，最坏只是多几行日志；"
+                + "\n\n★ 每个进程最多输出 24 条，不会把日志刷爆；"
+                + "\n\n★ 没有排查需求时建议一直关着。"
                 + "用法：开本项 → 重启游戏 → 开一局新档 → 日志里搜「【53】pawn-gen death probe」。"),
 
             // 它与上面几项的分工：那几项查「某个具体症状为什么出现」，
@@ -308,10 +308,10 @@ new Entry("allDiagnostics", GroupDiagnostics,
                 + "Resources.LoadAll 与 GetAllInFolder 各自返回几张、"
                 + "以及各个 ModContentHolder<Texture2D> 索引里到底登记了多少个贴图 key。"
                 + "最后会自动给一句判读结论（断点在虚拟层 / 在枚举 / 在索引 / 只是太早）。"
-                + "★ **纯只读**：不写字段、不清缓存、不重载，一个东西都不改；"
-                + "★ **只在 ExecuteWhenFinished 跑一次**，不挂任何 per-tick / per-pawn 钩子，"
+                + "\n\n★ **纯只读**：不写字段、不清缓存、不重载，一个东西都不改；"
+                + "\n\n★ **只在 ExecuteWhenFinished 跑一次**，不挂任何 per-tick / per-pawn 钩子，"
                 + "不会有 2026-12-01 那种把 TPS 拖到 0 的风险；"
-                + "★ **默认关闭**，排查洋红贴图时再打开。"
+                + "\n\n★ **默认关闭**，排查洋红贴图时再打开。"
                 + "用法：开本项 → 重启游戏（进到主菜单即可）→ 日志里搜「【探针-图集】」。"),
 
             // ---------------- 性能剖析（默认关闭；关掉的是游戏自带功能，故自成一段） ----------------
@@ -371,7 +371,7 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "只要那个开着，它每次 LongEvent 都打印整棵调用树 + Hotspot analysis"
                 + "（实测一局 14.5 小时：7,105 次调用树、8,001 次 hotspot，20:56 那 8 秒写了 54,094 行），"
                 + "而它内部维护的调用列表会持续累积对象（11.5h 9.2 GB → 14.5h 15.7 GB）。"
-                + "★ 本项**默认关闭**：只把 DeepProfiler.enabled 置 false，"
+                + "\n\n★ 本项**默认关闭**：只把 DeepProfiler.enabled 置 false，"
                 + "logVerbose 保留、其它日志一条不少，代价是游戏内的性能剖析功能失效。"
                 + "你不看那个剖析、又嫌日志大或内存涨，再来把它打开。"),
 
@@ -386,7 +386,7 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 "【5】VFE Empire「乐器空间」空引用",
                 "给 VFE Empire 那句会崩的判断补上空值保护：不补的话，九个用到「乐器空间」的爵位"
                 + "（Archcount / Marquess / Archduke 等）的房间需求无法正常工作。"
-                + "★ 多数情况下不必手动关：本项自带探测，一旦发现原版那句判断已经安全（多半是作者自己修好了），"
+                + "\n\n★ 多数情况下不必手动关：本项自带探测，一旦发现原版那句判断已经安全（多半是作者自己修好了），"
                 + "会自动让路、什么都不做。"),
 
             new Entry("crossPromotionUnpatch", GroupCrash,
@@ -459,8 +459,8 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "于是「某个领袖生不出来」被放大成「WorldGenStep_Factions 失败」。"
                 + "本项在那个后处理的最前面加一句「结果为空就直接返回」，"
                 + "再用一层只认「结果为空 + 空引用」的兜底把漏网的情形吞掉并记一条日志。"
-                + "★ 结果非空时完全走原逻辑，一个字节都不改；"
-                + "★ 它只管「不要让一个生成失败拖垮整步」，**不负责**修那个本身生不出小人的派系。",
+                + "\n\n★ 结果非空时完全走原逻辑，一个字节都不改；"
+                + "\n\n★ 它只管「不要让一个生成失败拖垮整步」，**不负责**修那个本身生不出小人的派系。",
                 "GNH.LocalFixes.RjwPawnGenPostfixNullFix"),
 
             new Entry("xiuxianCopyBookGuard", GroupCrash,
@@ -473,8 +473,8 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "异常直接逃出整个流程，把 play data 加载打断 ——"
                 + "游戏随后会重置模组配置并放弃加载。"
                 + "本项在它前面加一道守卫：那个 DefOf 字段还是 null 时，整个 postfix 跳过。"
-                + "★ 字段就绪之后自动放行，不是永久停用；"
-                + "★ 1.7 侧通常根本不会触发（那边时序不同，DefOf 已就绪），这正是预期。",
+                + "\n\n★ 字段就绪之后自动放行，不是永久停用；"
+                + "\n\n★ 1.7 侧通常根本不会触发（那边时序不同，DefOf 已就绪），这正是预期。",
                 "GNH.LocalFixes.XiuXianCopyBookPostfixGuardFix"),
 
             // 【53】与【60】是同一条链的两段：本项关掉「装义体时多做的那一次死亡判定」，
@@ -487,11 +487,11 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "可装配本身还没做完，判定自然是错的，于是小人当场被判定死亡，"
                 + "派系领袖连生 120 次全败、每次刷三行红字，累计 720 条。"
                 + "本项只在「这只小人正在被生成」这个窗口里，把那次多余的死亡判定关掉。"
-                + "★ 依据是引擎作者自己：他在「装假体」那条路径上写的是"
+                + "\n\n★ 依据是引擎作者自己：他在「装假体」那条路径上写的是"
                 + " RestorePart(…, checkStateChange: false)，说明他本人也认为这条路径不该判死；"
                 + "本项只是把另一条路径补成同样的语义。"
-                + "★ 玩家在手术台上装义体、战斗中受伤、日常治疗 —— 全部不受影响；"
-                + "★ 生成结束后引擎自己的校验（允许死亡 / 允许倒地）照常生效，"
+                + "\n\n★ 玩家在手术台上装义体、战斗中受伤、日常治疗 —— 全部不受影响；"
+                + "\n\n★ 生成结束后引擎自己的校验（允许死亡 / 允许倒地）照常生效，"
                 + "该拦的照样拦，没有一处功能被拿掉。"),
 
             new Entry("twilightGameComponentRebuild", GroupCrash,
@@ -504,10 +504,10 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "旧存档迁移逻辑不执行，而日志里从头到尾只有那三行红字。"
                 + "本项在引擎建完所有组件之后，用作者写的那种无参构造把它补进去，"
                 + "并做幂等检查（引擎在读档时也会重走一遍这条路径）。"
-                + "★ 作者写的 GameComponentTick / GetHandler 等逻辑一行不改、全部照跑，"
+                + "\n\n★ 作者写的 GameComponentTick / GetHandler 等逻辑一行不改、全部照跑，"
                 + "唯一的变化是「它终于会跑了」；"
-                + "★ 模组没装就直接跳过；作者哪天把构造函数改对了，本项会自动让位、什么都不做；"
-                + "★ 旧存档里没有这个节点，首次加载按空列表起步（正是它本该有的起点），不崩不丢数据。"),
+                + "\n\n★ 模组没装就直接跳过；作者哪天把构造函数改对了，本项会自动让位、什么都不做；"
+                + "\n\n★ 旧存档里没有这个节点，首次加载按空列表起步（正是它本该有的起点），不崩不丢数据。"),
 
             new Entry("jafwLethalDamageGenGuard", GroupCrash,
                 "【60】世界生成期被「Just A Flesh Wound」判死",
@@ -520,10 +520,10 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "领袖连生 120 次全败、那个派系开局没有领袖，顺带刷出 720 条红字。"
                 + "本项只在「这只小人正在被生成」时跳过它那一次重算，"
                 + "**游戏内真实受伤与断肢时 Just A Flesh Wound 的逻辑一个字节都不改**。"
-                + "★ 实测依据：取证探头抓到 InjurySum=0、阈值 150，原版算法本该返回 false，"
+                + "\n\n★ 实测依据：取证探头抓到 InjurySum=0、阈值 150，原版算法本该返回 false，"
                 + "而它返回 true —— 顺着这条矛盾反编译到 JustAFleshWound 的 Postfix，"
                 + "里面写着 `current is Hediff_MissingPart ? part.def.hitPoints * healthScale : Severity`。"
-                + "★ 把它的「新致命伤害系统」关掉后本项即便装上也不产生任何影响（跳过一个空操作）。",
+                + "\n\n★ 把它的「新致命伤害系统」关掉后本项即便装上也不产生任何影响（跳过一个空操作）。",
                 "GNH.LocalFixes.JafwLethalDamageGenerationGuardFix"),
 
             // 【62】第三轮日志诊断 P2-2：雪兔的分层建筑渲染在非主线程加载贴图。
@@ -535,9 +535,9 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "Unity 的 `Texture2D` 加载必须在主线程，所以这条必然失败："
                 + "日志里就是「Attempted to load a graphic off the main thread」，"
                 + "而那栋建筑的上层从此显示成紫块。"
-                + "★ 更麻烦的是它的 `PostSpawnSetup` 里那句补加载写成 `if (!respawningAfterLoad)`，"
+                + "\n\n★ 更麻烦的是它的 `PostSpawnSetup` 里那句补加载写成 `if (!respawningAfterLoad)`，"
                 + "读档时这个值是 true，所以**永远不会补**。"
-                + "★ 本项把「加载贴图」挪到第一次 `PostDraw`（一定在主线程）："
+                + "\n\n★ 本项把「加载贴图」挪到第一次 `PostDraw`（一定在主线程）："
                 + "非主线程时跳过原调用、主线程里发现 `upperGraphic` 还是 null 就补一次。"
                 + "**作者的代码一行没改**，只是把加载时机挪到了它本来就该在的线程上。",
                 "GNH.LocalFixes.SnowRabbitGraphicThreadFix"),
@@ -552,13 +552,13 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "无参构造函数是空的 —— 任何代码只要走它，ID 就恒为 0。"
                 + "于是两个这样的对象同时存在时，`GetUniqueLoadID()` 都返回 `RitualObligation_0`，"
                 + "`CrossRefHandler` 注册第二个时撞 ID、报错、拿不到引用。"
-                + "★ 后果：仪式义务列表里可能有一条被顶掉（玩家看不到某个待办仪式）。"
-                + "★ 本项在 `CrossRefHandler.ResolveAllCrossReferences` 的 Prefix 里扫一遍"
+                + "\n\n★ 后果：仪式义务列表里可能有一条被顶掉（玩家看不到某个待办仪式）。"
+                + "\n\n★ 本项在 `CrossRefHandler.ResolveAllCrossReferences` 的 Prefix 里扫一遍"
                 + "所有 Ideo 的所有 `Precept_Ritual.activeObligations` / `completedObligations`，"
                 + "把 `ID <= 0` 的补成唯一 ID。"
-                + "★ 这是**注册前**的最后一站：更早拿不到完整的 IdeoManager，更晚报错已经发生。"
-                + "★ `ID` 是唯一标识、本来就不该是 0，补它不改变任何游戏逻辑。"
-                + "★ 另外两条 `Cannot register`（`IdeoBuildingPresenceDemand_197` 与 CE 的 `Verb_…`）"
+                + "\n\n★ 这是**注册前**的最后一站：更早拿不到完整的 IdeoManager，更晚报错已经发生。"
+                + "\n\n★ `ID` 是唯一标识、本来就不该是 0，补它不改变任何游戏逻辑。"
+                + "\n\n★ 另外两条 `Cannot register`（`IdeoBuildingPresenceDemand_197` 与 CE 的 `Verb_…`）"
                 + "成因不同、未定位，本项不动它们（按 §0.2：没定位到根因就不动）。",
                 "GNH.LocalFixes.RitualObligationIdFix"),
 
@@ -611,12 +611,12 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "NullReferenceException」，同一时刻 TPS 0.0（2,389 ms/tick）、地图上出现洋红方块。"
                 + "Wall 原版就用 Graphic_Appearances，它靠 ContentFinder<Texture2D>.GetAllInFolder "
                 + "填 subGraphics；subGraphics 全 null 时 MatSingle 必抛 NRE。"
-                + "★ 实测诱因（2026-11-29 19:37 按玩家结果订正）：用「贴图优化」把模组贴图转成裸 .dds "
+                + "\n\n★ 实测诱因（2026-11-29 19:37 按玩家结果订正）：用「贴图优化」把模组贴图转成裸 .dds "
                 + "之后，Waylith 读不出那张 .dds，而原 .png 排在它后面 —— 把 .dds 全部清掉，问题立刻消失。"
                 + "同一局的 450 个音效「no resolvedGrains」也是它：AudioGrain_Folder 用的是同一个 API。"
-                + "★ 本项【不恢复贴图】—— 那些建筑仍显示为洋红方块，这一点如实写在说明里；"
+                + "\n\n★ 本项【不恢复贴图】—— 那些建筑仍显示为洋红方块，这一点如实写在说明里；"
                 + "它只把 NRE 兜住，让 TPS 从 0.0 恢复、日志不再每帧涨。"
-                + "★ 只吞 NullReferenceException，其余异常原样往上抛；"
+                + "\n\n★ 只吞 NullReferenceException，其余异常原样往上抛；"
                 + "官方修好引擎后本项自动不再触发（它只在真抛 NRE 时才动作）。"),
 
             new Entry("vanillaOverlayGraphicRetry", GroupCrash,
@@ -654,7 +654,7 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "（2025-09-04 起改叫 rjwpe.VoiceReplacementDef，新文件 ReplacementDef_Voice.xml 已完整实现该功能），"
                 + "旧版启动时必报「Type ... is not a Def type」。那批定义从来没生效过，"
                 + "本项把它摘掉 —— 行为与实际完全等价，只是不再刷红字。"
-                + "★ 作者若把类型加回来，本项自动失效、什么都不做。"
+                + "\n\n★ 作者若把类型加回来，本项自动失效、什么都不做。"
                 + "（2026-11-05 复审：作者后续版本已把那个 XML 删掉，所以本项现在通常什么都不做。）",
                 "GNH.LocalFixes.Patch_LoadModXML_FilterRjwpeStaleDefs"),
 
@@ -674,7 +674,7 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "取不到就每帧抛一次 NullReferenceException。实测 8.5 小时刷出 66 万条 ERROR、"
                 + "2.07 GB 日志、进程内存涨到 28 GB。"
                 + "本项只吞空引用并按 500 次一条记录，其它异常照常抛出。"
-                + "★ 找不到 RavenRace 的史莱姆覆盖层时会自动让路、什么都不做；"
+                + "\n\n★ 找不到 RavenRace 的史莱姆覆盖层时会自动让路、什么都不做；"
                 + "上游补上判空后异常不再出现，本项也就自然不再动作。",
                 "GNH.LocalFixes.Patch_Thing_DynamicDrawPhase_SwallowRealtimeNre"),
 
@@ -723,8 +723,8 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "于是从那以后别的模组报什么错你都看不到。实测一次会话被它刷了 57,137 条。"
                 + "本项给「要摆几个格子」加一个上限，让循环一定能收敛；"
                 + "再把那条每帧重复的报错降级成「整局只报一次」兜底。"
-                + "★ 带宽真超过上限时，面板只画前一部分方块 —— 那么小的区域本来就分辨不出来；"
-                + "★ 官方哪天自己修好了，本项会自动让路、什么都不做。",
+                + "\n\n★ 带宽真超过上限时，面板只画前一部分方块 —— 那么小的区域本来就分辨不出来；"
+                + "\n\n★ 官方哪天自己修好了，本项会自动让路、什么都不做。",
                 "GNH.LocalFixes.MechanitorBandwidthGizmoFix"),
 
             new Entry("factionOfPlayerNoise", GroupSpam,
@@ -736,23 +736,23 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "而世界生成时玩家派系本来就还没建立（得先有地图、有殖民者），"
                 + "这是正常的中间状态，不是谁的 bug。"
                 + "本项在「还没进地图、且确实没有玩家派系」时改走引擎自带的静默版本。"
-                + "★ 返回值与原先**一模一样**（都是 null），三个模组一行代码都不改；"
-                + "★ 进游戏之后如果真找不到玩家派系，原版照常报红字 —— 那才是真异常；"
-                + "★ 只提示一次，日志里能查到本项在工作。"),
+                + "\n\n★ 返回值与原先**一模一样**（都是 null），三个模组一行代码都不改；"
+                + "\n\n★ 进游戏之后如果真找不到玩家派系，原版照常报红字 —— 那才是真异常；"
+                + "\n\n★ 只提示一次，日志里能查到本项在工作。"),
 
             new Entry("notifyNewLinkNoise", GroupSpam,
                 "【64】读档时「同一条设施链接被重复登记」的告警",
                 "读档刷 12 条 `Notify_NewLink was called but the link is already here.`，"
                 + "全在 `Map.FinalizeLoading` 期间、全是 `Building_WorkTable`。"
-                + "★ **报告里说的「设施加成失效」不成立** —— 反编译原文显示："
+                + "\n\n★ **报告里说的「设施加成失效」不成立** —— 反编译原文显示："
                 + "发现重复时它 `Log.Error(...)` 然后 `return`，"
                 + "**不会再把同一个 facility 加进 linkedFacilities**。"
                 + "所以那份列表一直是完整的，那 12 个工作台的加成没有失效，"
                 + "这只是**多了一次多余调用**产生的噪音。"
-                + "★ 本项在重复时由我们自己返回（等价于原方法的「返回、不添加」），"
+                + "\n\n★ 本项在重复时由我们自己返回（等价于原方法的「返回、不添加」），"
                 + "少掉那条 Error，同时打一条**信息量更大的 Warning**"
                 + "（带 parent 与 facility 的 Label），方便定位是哪个模组在重复调用。"
-                + "★ 最多打 6 条明细，之后只静音不刷屏。",
+                + "\n\n★ 最多打 6 条明细，之后只静音不刷屏。",
                 "GNH.LocalFixes.NotifyNewLinkNoiseFix"),
 
             // 【65】第三轮日志诊断 P3-5：鼠族基因扩展留了三条调试输出。
@@ -760,16 +760,16 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 "【65】读档刷「Debug:____isCustomSite」等调试输出",
                 "每次读档刷三条 `Debug:________isCustomSite / parentQuest / customQuests count`。"
                 + "`Debug:` 后面那串下划线本身就说明「这是开发者准备事后删的」。"
-                + "★ 本轮定位：全库扫 5,505 个 dll + 132,043 个 xml（按 UTF-16LE 搜字符串），"
+                + "\n\n★ 本轮定位：全库扫 5,505 个 dll + 132,043 个 xml（按 UTF-16LE 搜字符串），"
                 + "三个 needle **只在一个文件**里命中 —— "
                 + "`RatkinGeneExpanded.dll`（鼠族基因扩展，工坊 3043354134）。"
                 + "反编译 `RatkinGeneExpanded.CustomSiteComp.PostExposeData()` 看到："
                 + "三条 `Log.Warning(\"Debug:________…\")` 夹在 `Scribe_*` 与 "
                 + "`TryInitializeCustomSite` 之间，不做任何判断、不改变任何状态。"
-                + "★ 修法：给 `Log.Warning(string)` 挂 Prefix，**按那 13 个字符的前缀过滤**。"
+                + "\n\n★ 修法：给 `Log.Warning(string)` 挂 Prefix，**按那 13 个字符的前缀过滤**。"
                 + "判据极窄（`StartsWith(\"Debug:________\")`），正常日志里不可能出现；"
                 + "而且不依赖「哪个方法调用」，作者怎么改都还能拦住。"
-                + "★ 顺带把其它模组同风格的调试输出也挡住。",
+                + "\n\n★ 顺带把其它模组同风格的调试输出也挡住。",
                 "GNH.LocalFixes.DebugSpamPrefixFix"),
             // 【66】2026-11-16 第四轮全局日志诊断新增。
             //   RavenRace 用 Transpiler 把原版的 RandomElementByWeight 换成了自己的
@@ -784,11 +784,11 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "原版会打一条 ERROR 并返回 null，那只 pawn 这次就一个植入体都不装。"
                 + "本项在它前面先看一遍候选：只要没有任何一个权重为正的项，"
                 + "就直接返回 null 并安静跳过，**不再打那条 ERROR**。"
-                + "★ 返回 null 与引擎自己 TryRandomElementByWeight 失败时的结果完全一致，"
+                + "\n\n★ 返回 null 与引擎自己 TryRandomElementByWeight 失败时的结果完全一致，"
                 + "该 pawn 的装备状态与「原版没报错时」一模一样；"
-                + "★ 只要存在正权重候选就原样放行，抽谁仍然完全交给原版；"
-                + "★ 模组没装 / 作者改了实现 → 本项自动让位，只打一行 Message；"
-                + "★ 关掉本项 → 回到「每次头衔生成刷一行 ERROR」的原状。"),
+                + "\n\n★ 只要存在正权重候选就原样放行，抽谁仍然完全交给原版；"
+                + "\n\n★ 模组没装 / 作者改了实现 → 本项自动让位，只打一行 Message；"
+                + "\n\n★ 关掉本项 → 回到「每次头衔生成刷一行 ERROR」的原状。"),
             // 【67】2026-11-16 第四轮全局日志诊断 §6 新增。
             new Entry("tsindGarageDoorsQuiet", GroupSpam,
                 "【67】车库门的可选增强找不到目标 def",
@@ -798,9 +798,9 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "本机 ModsConfig 的 1,178 条启用项里只有这个 QA 补丁、没有车库门本体，"
                 + "所以那两条一条都命中不了。"
                 + "本项只在**日志层**把它静音，第一次静音时会打一条说明写清原因。"
-                + "★ 不改作者的 XPath、也不替他加守卫 —— 那是他的功能设计（报告 §6.4 明确列为「不做」）；"
-                + "★ 若你真装了车库门本体、保温仍不生效，说明作者的 XPath 需要更新：关掉本项即可让错误重新出现；"
-                + "★ 关掉本项 → 回到每次启动刷 4 条 ERROR 的原状。"),
+                + "\n\n★ 不改作者的 XPath、也不替他加守卫 —— 那是他的功能设计（报告 §6.4 明确列为「不做」）；"
+                + "\n\n★ 若你真装了车库门本体、保温仍不生效，说明作者的 XPath 需要更新：关掉本项即可让错误重新出现；"
+                + "\n\n★ 关掉本项 → 回到每次启动刷 4 条 ERROR 的原状。"),
             // 【68】2026-11-16 第五轮日志诊断新增。
             new Entry("descriptionWhitespaceTrim", GroupSpam,
                 "【68】翻译给描述多带了首尾空白",
@@ -813,11 +813,11 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "本项在**翻译注入完成之后、DevMode 校验之前**（即"
                 + " LoadedLanguage.InjectIntoData_BeforeImpliedDefs 的 Postfix）"
                 + "把所有 Def 的 description 首尾空白裁掉。"
-                + "★ 只去掉不可见字符，一个可见的字都不改，译文语义零变化；"
-                + "★ 这是把数据修成引擎认可的状态（Def.ConfigErrors 本就把首尾空白判为错误），不是捂住报警；"
-                + "★ 不动 label —— label 会参与字符串拼接，作者可能故意留空格当分隔符；"
-                + "★ 整条全是空白的 description 不动，否则会把「首尾空白」升级成「empty description」；"
-                + "★ 作者哪天自己改对了，本项就什么都不做；关掉本项 → 红字原样回来。"),
+                + "\n\n★ 只去掉不可见字符，一个可见的字都不改，译文语义零变化；"
+                + "\n\n★ 这是把数据修成引擎认可的状态（Def.ConfigErrors 本就把首尾空白判为错误），不是捂住报警；"
+                + "\n\n★ 不动 label —— label 会参与字符串拼接，作者可能故意留空格当分隔符；"
+                + "\n\n★ 整条全是空白的 description 不动，否则会把「首尾空白」升级成「empty description」；"
+                + "\n\n★ 作者哪天自己改对了，本项就什么都不做；关掉本项 → 红字原样回来。"),
 
             new Entry("subSoundGrainsQuiet", GroupSpam,
                 "【73】鼠标悬停音效刷红字（只静默日志，不恢复声音）",
@@ -827,7 +827,7 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "ContentFinder<AudioClip>.GetAllInFolder 取音频，而那个 API 走 Resources.LoadAll —— "
                 + "在 Waylith 下对打包音频返回空（音频其实就在 Assets.zip 里，"
                 + "实测 MouseoverButtonCategory_2a~2d.ogg 四个文件都在）。"
-                + "★ 本项【不恢复声音】—— 那些音效依然不会响，只是不再刷红字；"
+                + "\n\n★ 本项【不恢复声音】—— 那些音效依然不会响，只是不再刷红字；"
                 + "官方修好引擎后本项自动不再触发（只在 grains 真的为空时才拦）。"),
             new Entry("optionsIconCacheWarm", GroupSpam,
                 "【74】设置界面图标刷红字（清 Waylith 失败缓存并预热）",
@@ -836,7 +836,7 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "根因在 Waylith：Resources.TryLoadFileBackedResource 用 "
                 + "FileBackedResourceCache.GetOrAdd(...) 缓存结果 —— **null 也被缓存**。"
                 + "OptionsVideo 第一次被查询时资源系统还没就绪，失败后 null 永久留在缓存里。"
-                + "★ 已排除：资源缺失（Assets.zip 里有、bake.manifest 登记且哈希匹配）、"
+                + "\n\n★ 已排除：资源缺失（Assets.zip 里有、bake.manifest 登记且哈希匹配）、"
                 + "模组提供（全库 0 个）、显存（8GB 只用 3.4GB）。"
                 + "本项在所有资源就绪后清一次该缓存再预热 9 个图标，把有效纹理写回去。"
                 + "探针实测：加载完成后这 9 个图标全部能读出（64×64）。"),
@@ -893,7 +893,7 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "都会中断整条 postfix 链，排在它后面的死亡处理"
                 + "（掉装备、尸体生成、记录与关系更新）就全部跳过，一次死亡会停在半截。"
                 + "本项给那层 postfix 加一层 Finalizer：捕获、留日志、吞掉。"
-                + "★ 不改 ExtraWeapon2 的任何逻辑，只保证它的异常不外溢；"
+                + "\n\n★ 不改 ExtraWeapon2 的任何逻辑，只保证它的异常不外溢；"
                 + "前 3 次打完整堆栈，之后只计数，不会刷屏。"),
 
             // 【55】与【54】是同一类：日志里只有一行红字，实际是一整块功能没跑起来。
@@ -908,9 +908,9 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "它自己的 try/catch 本来就会接住，所以**游戏不会中断**；"
                 + "真正的影响是那一次背景修正没做成，外加日志里多一段吓人的红字。"
                 + "本项只把这一种异常单独摘掉并合并成一条提示。"
-                + "★ 如实说明：这属于「让日志说实话」，不是「把功能修好了」——"
+                + "\n\n★ 如实说明：这属于「让日志说实话」，不是「把功能修好了」——"
                 + "要真修得改那个模组的遍历写法，风险远高于收益，故不做；"
-                + "★ 别的异常（含真正的空引用）原样上抛，一个都不替别人兜。",
+                + "\n\n★ 别的异常（含真正的空引用）原样上抛，一个都不替别人兜。",
                 "GNH.LocalFixes.RqpFactionLeaderValidatorGuardFix"),
             // 【69】2026-11-16 玩家实测反馈（两轮会话确认，附截图与改年龄对照实验）。
             new Entry("nmmTabCustomRaceMissing", GroupCompat,
@@ -923,13 +923,13 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "而且**与年龄无关**。"
                 + "本项在语言注入之后、ResolveReferences 之前，给「自己写了页签列表、"
                 + "但漏了这一项」**人形**种族补上 —— 不止 Aya 系列，任何这样写的种族都会被你补到。"
-                + "★ 判据用原版必有的 `ITab_Pawn_Health`：只补本来就是「人形 pawn 页签栏」的 def；"
-                + "★ 动物没有健康页签、物品建筑没有 race、非人形种族也被提前排除，都不在范围内；"
-                + "★ 原版人类、鼠族这类正常继承的种族本来就含本页签，会被直接跳过，零影响；"
-                + "★ **不写死页签类名**：合并版注册的是 `ITab_Pawn_NMMRouter`、两个独立模组注册的是 "
+                + "\n\n★ 判据用原版必有的 `ITab_Pawn_Health`：只补本来就是「人形 pawn 页签栏」的 def；"
+                + "\n\n★ 动物没有健康页签、物品建筑没有 race、非人形种族也被提前排除，都不在范围内；"
+                + "\n\n★ 原版人类、鼠族这类正常继承的种族本来就含本页签，会被直接跳过，零影响；"
+                + "\n\n★ **不写死页签类名**：合并版注册的是 `ITab_Pawn_NMMRouter`、两个独立模组注册的是 "
                 + "`ITab_Pawn_NMMOpinions`，两者并存；本项从 Def 数据里把**实际在用的那个类型**"
                 + "原样取出来用，所以 1.5/1.6/1.7、合并版与独立版都能对上；"
-                + "★ 关掉本项 → 页签回到原状。"),
+                + "\n\n★ 关掉本项 → 页签回到原状。"),
 
             // ---------------- 行为与设置 ----------------
             new Entry("keepLeaderTitle", GroupBehaviour,
@@ -1004,7 +1004,7 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 "【8】VFE 钢琴/营火/石棺补丁没执行",
                 "VFE 自己的 PatchOperationFindMod 比的是显示名，中文下 Royalty 被译成「皇权」而匹配不上。"
                 + "本项补做那 8 条操作。"
-                + "★ 若「中文名判定」那一项（findModLanguage）开着，VFE 自己就会执行，本项会自动匹配 0 个节点、不动作。",
+                + "\n\n★ 若「中文名判定」那一项（findModLanguage）开着，VFE 自己就会执行，本项会自动匹配 0 个节点、不动作。",
                 xmlPatchFile: "VFEPianoFirepitRestore.xml"),
 
             // 2026-10-29 补登记：下面两项原先与「HediffStage.visible」那条一起挤在
@@ -1097,7 +1097,7 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "2026-11-09 就是因为补了一个「只有部分版本才有的」CompProperties_NMM，"
                 + "把用旧版 NMM 的玩家整片炸掉（工坊评论区成片报找不到该类型）。"
                 + "只有 success=Always：作者日后自己修好了会安静空转。"
-                + "★ 不改那个模组的任何原始文件 —— 一切都在本补丁里做。",
+                + "\n\n★ 不改那个模组的任何原始文件 —— 一切都在本补丁里做。",
                 xmlPatchFile: "NMM_StaleCompCleanup.xml"),
 
             // ── 2026-11-10 第二轮新增（【45】【46】【47】）──
@@ -1133,7 +1133,7 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "RJW 的 Sex 技能没有这个扩展，于是每次启动刷一条 "
                 + "「Skill Sex missing SkillOrderExtension」。本项按它自己的格式补一条 order=5 —— "
                 + "原版技能是 120 到 10 每档 10，取 5 表示排在所有原版技能之后。"
-                + "★ 三层守卫：目标修复模组不在场 / RJW 没装 / 扩展已存在，都不动作。",
+                + "\n\n★ 三层守卫：目标修复模组不在场 / RJW 没装 / 扩展已存在，都不动作。",
                 xmlPatchFile: "RJW_SkillSexOrderFix.xml"),
 
             new Entry("xmlCumworksBadCompRef", GroupXmlPatches,
@@ -1144,7 +1144,7 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "MayRequire 只查模组是否启用、不查类型是否存在，所以这两行一路走到解析阶段才炸。"
                 + "comps 是整表解析，一失效连宿主 ThingDef 一起丢，也就是说这两个桶本体里根本不存在。"
                 + "本项把这两行删掉，宿主与其它组件都不动。"
-                + "★ 按类型存在性让路：作者哪天把该类型加回来，本项自动不动作。",
+                + "\n\n★ 按类型存在性让路：作者哪天把该类型加回来，本项自动不动作。",
                 xmlPatchFile: "CumworksBadCompRefFix.xml"),
 
             new Entry("xmlMiliraApparelPaths", GroupXmlPatches,
@@ -1153,8 +1153,8 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "游戏往字典里塞第二条时会抛重复键异常，被 catch 吞掉 —— 表面上只是两条红字，"
                 + "实际后果是**这张表的内容与作者预期不一致，该种族整套服装贴图替换会退回人类默认贴图**。"
                 + "本项只在「真的重复了」的时候动手：先删掉该键的全部条目，再加回恰好一条。"
-                + "★ 正常只有一条时 xpath 不命中，整段不执行，一个字节都不改 —— 所以上游修好后本项自动让路。"
-                + "★ 本模组必须排在外星人SA纹理适配（adk.sar.alien）之后才有意义，About 里已写 loadAfter。",
+                + "\n\n★ 正常只有一条时 xpath 不命中，整段不执行，一个字节都不改 —— 所以上游修好后本项自动让路。"
+                + "\n\n★ 本模组必须排在外星人SA纹理适配（adk.sar.alien）之后才有意义，About 里已写 loadAfter。",
                 xmlPatchFile: "MiliraApparelPathsDedupe.xml"),
 
             // 【57】是 XML 层的：上游把 8 种寿司合并成 4 种，VOE 那个前哨没跟上。
@@ -1168,9 +1168,9 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
                 + "于是加载期会连打 8 条「找不到 ThingDef」的 cross-reference 错误，"
                 + "那个前哨的寿司产出也一并失效。"
                 + "本项按上游给出的合并关系把 8 条换成 4 条，数值照抄原文件。"
-                + "★ 如实写明让步：能产的寿司品种从 8 种变成 4 种 —— "
+                + "\n\n★ 如实写明让步：能产的寿司品种从 8 种变成 4 种 —— "
                 + "这不是我们砍的，是上游自己合并的，我们只是让前哨跟上；产出数值一个都没动。"
-                + "★ 上游哪天自己修好、或把新 def 改名，本项会自动让路（每条操作都设了「无论成败都继续」）。",
+                + "\n\n★ 上游哪天自己修好、或把新 def 改名，本项会自动让路（每条操作都设了「无论成败都继续」）。",
                 xmlPatchFile: "Patch_VoeSushiMigration.xml"),
 
             // 【58】纯美术：texPath 少了一层子目录，图其实就在同族主包里。
@@ -1183,9 +1183,9 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
                 + "中间少了 StarfallBeacon 这一层。于是加载期报两条"
                 + "「Could not load Texture2D」，游戏里那个建筑显示成紫白方块。"
                 + "本项只把路径改成真正存在的那一条。"
-                + "★ 图是同一套涅瓦莲美术、文件名一致，视觉呈现与作者原意完全一致；"
-                + "★ 主包没启用时整段跳过（路径指向的是主包的 Textures）。"
-                + "★ 「翠绿祝福」引用 lotus 的那条同样是少一层目录（正确位置是 "
+                + "\n\n★ 图是同一套涅瓦莲美术、文件名一致，视觉呈现与作者原意完全一致；"
+                + "\n\n★ 主包没启用时整段跳过（路径指向的是主包的 Textures）。"
+                + "\n\n★ 「翠绿祝福」引用 lotus 的那条同样是少一层目录（正确位置是 "
                 + "Nivarian/Building/VerdantLocus/lotus），已一并修好；"
                 + "两条都只是把路径补全，用的都是本体自己那份原件，视觉与作者原意一致。",
                 xmlPatchFile: "Patch_NivarianStarfallBeaconTexPath.xml"),
@@ -1198,9 +1198,9 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
                 + "因为那条补丁加在「所有叙事者的父类」上，每个叙事者解析时各报一次，"
                 + "于是 1 处写错被放大成每次加载 38 条。"
                 + "本项把那个值写成显式整数 0。"
-                + "★ 行为一点没变：原来那 0.5 本来就被截断成 0，这个事件一直就是「第 0 天触发」；"
-                + "★ 没有改成 1，是因为那会把触发时间往后推一天，属于改作者的数值设计；"
-                + "★ 作者哪天自己改成整数，本项自动让路（xpath 只匹配文本为 0.5 的那一处）。",
+                + "\n\n★ 行为一点没变：原来那 0.5 本来就被截断成 0，这个事件一直就是「第 0 天触发」；"
+                + "\n\n★ 没有改成 1，是因为那会把触发时间往后推一天，属于改作者的数值设计；"
+                + "\n\n★ 作者哪天自己改成整数，本项自动让路（xpath 只匹配文本为 0.5 的那一处）。",
                 xmlPatchFile: "Patch_AncientThreatIntFieldFix.xml"),
 
             // 【61】第三轮日志诊断 P1-1：LDR（边缘弹道导弹:【地球科技】）把 141 个
@@ -1216,21 +1216,21 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
                 + "（反编译确认：整类里只有这两个不是 float/Vector2/String）。"
                 + "引擎不报错，用 `ParseIntPermissive` 悄悄截断成 0，再各打一条"
                 + "「Parsed 0.5 as int.」—— 于是 141 个值全变成 0，日志里 158 条警告。"
-                + "★ 后果不是噪音：`size` 的默认值是 1，变成 0 后那 10 个 ThingDef 的井盖可能根本不显示；"
+                + "\n\n★ 后果不是噪音：`size` 的默认值是 1，变成 0 后那 10 个 ThingDef 的井盖可能根本不显示；"
                 + "`coverMovementTicks` 的默认值是 60（1 秒），变成 0 后开盖没有过渡动画。"
-                + "★ 修法按「作者想表达的意思」折算：`size` 一律取 1"
+                + "\n\n★ 修法按「作者想表达的意思」折算：`size` 一律取 1"
                 + "（Int32 的最小有效值，也是它的默认值；作者写 0.1 多半是「想很小」）；"
                 + "`coverMovementTicks` 按秒折算成 tick —— 0.5 秒 → 30、0.1 秒 → 6。"
-                + "★ 每条 xpath 都带值匹配（`[text()=\"0.1\"]`），"
+                + "\n\n★ 每条 xpath 都带值匹配（`[text()=\"0.1\"]`），"
                 + "所以作者哪天自己改成整数，本项自动让路，不需要额外判据。"
-                + "★ 一条 xpath 能改全部（反编译确认 `PatchOperationReplace.ApplyWorker` 会遍历所有匹配节点）。",
+                + "\n\n★ 一条 xpath 能改全部（反编译确认 `PatchOperationReplace.ApplyWorker` 会遍历所有匹配节点）。",
                 xmlPatchFile: "SiloTubeIntFieldFix.xml"),
 
             new Entry("xmlPatchGate", GroupXmlPatches,
                 "让 XML 补丁也能单独关闭",
                 "开启时：下面每个 XML 补丁文件各有一个开关，关掉哪个就只有那个文件里的修复不生效。"
                 + "关闭时：所有 XML 补丁照常全部执行（等于把它们全部打开）。"
-                + "★ 这一项只决定「开关是否生效」，本身不修任何问题。",
+                + "\n\n★ 这一项只决定「开关是否生效」，本身不修任何问题。",
                 "GNH.LocalFixes.Patch_PatchOperation_Apply"),
 
             // ──────────────────────────────────────────────────────────────────
