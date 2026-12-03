@@ -563,27 +563,33 @@ namespace GNH.LocalFixes
             //
             //   我最初只复制了第②条（`DataPath\Resources\Textures`），**那是「游戏本体的虚拟层」** ——
             //   **模组的贴图根本不在里面**。实测证据：
-            //     · 三个模组都有 `Textures\Things\Building\Linked\Wall` 目录：
-            //       2297729625（`Wall_Atlas_Refleum.png`）/ 2561619583（`Wall_Atlas_Concrete.png`）
-            //       / 3498575851 Fortified Features Framework（11 个，含 `_Hull` `_HullHatch` `_LoadBearing`）
-            //     · 而日志里「appearance 6 个，匹配到 3 个」—— 只匹配到原版的 Smooth/Planks/Bricks，
-            //       `Refleum` / `Metal` 这些模组材质全部没匹配到
+            //     · 三个模组都有 `Things\Building\Linked\Wall` 贴图目录：
+            //       3498575851 Fortified Features Framework（11 个，含 `_Hull` `_HullHatch` `_LoadBearing`）
+            //       2561619583（`Wall_Atlas_Concrete.png`）
+            //       2297729625 Refleum（`Wall_Atlas_Refleum.png`）
+            //     · 而日志里「appearance 6 个，匹配到 3 个」—— 只匹配到原版的 Smooth/Planks/Bricks
             //
-            //   后果：**玩家用模组材质造的墙，那三个槽位仍是 null** → 被兜底循环填成 `Smooth`
-            //        → 显示成「光滑石墙」的样子（不再是条纹，但材质外观不对）。
+            //   **但只补「<mod>\Textures」还不够**（2026-12-03 第二轮发现）：
+            //   实测 `2297729625` 的贴图在 **`<mod>\Cont\Textures\...`** ——
+            //   中间多了一层**内容子目录**，`<mod>\Textures` 拼不到。
             //
-            //   所以必须补上第①条：**逐个启用模组的 `Textures\` 下找同一个相对路径**。
+            //   所以这一层再包一个 `AppendModTextures`，它会找三种布局：
+            //     a) `<mod>\Textures\<rel>`                     ← 标准
+            //     b) `<mod>\<任意一层内容目录>\Textures\<rel>`  ← 如 `Cont\Textures`
+            //     c) `<mod>\<当前版本>\Textures\<rel>`          ← 如 `1.7\Textures`
+            //   **并跳过「非当前版本的版本号目录」（1.6 / 1.5 …）** —— 见模板附录 A #12。
             try
             {
                 if (ModLister.AllInstalledMods != null)
                 {
+                    string curVer = VersionControl.CurrentVersionStringWithoutBuild;   // "1.7"
                     foreach (ModMetaData m in ModLister.AllInstalledMods)
                     {
                         if (m == null || !m.Active || m.RootDir == null)
                         {
                             continue;
                         }
-                        AppendFilesFrom(Path.Combine(m.RootDir.FullName, "Textures", rel), names, seen);
+                        AppendModTextures(m.RootDir.FullName, curVer, rel, names, seen);
                     }
                 }
             }
@@ -593,6 +599,99 @@ namespace GNH.LocalFixes
             }
 
             return names;
+        }
+
+        /// <summary>
+        /// 在一个模组根目录下找三种贴图布局并枚举：
+        /// <code>
+        /// a) &lt;mod&gt;\Textures\&lt;rel&gt;                      标准
+        /// b) &lt;mod&gt;\&lt;一层内容目录&gt;\Textures\&lt;rel&gt;      如 Cont\Textures（实测 2297729625 用这个）
+        /// c) &lt;mod&gt;\&lt;当前版本&gt;\Textures\&lt;rel&gt;          如 1.7\Textures
+        /// </code>
+        /// **跳过非当前版本的版本号目录**（1.6 / 1.5 …）——
+        /// 否则会把「游戏根本不加载的旧版本贴图」当成有效（模板附录 A #12）。
+        /// </summary>
+        private static void AppendModTextures(
+            string modRoot, string currentVersion, string rel,
+            List<string> names, HashSet<string> seen)
+        {
+            try
+            {
+                if (modRoot.NullOrEmpty())
+                {
+                    return;
+                }
+
+                // a) 标准位置
+                AppendFilesFrom(Path.Combine(modRoot, "Textures", rel), names, seen);
+
+                string[] subs = Directory.GetDirectories(modRoot);
+                if (subs == null)
+                {
+                    return;
+                }
+
+                for (int i = 0; i < subs.Length; i++)
+                {
+                    string sub = subs[i];
+                    if (sub.NullOrEmpty())
+                    {
+                        continue;
+                    }
+                    string name = Path.GetFileName(sub);
+                    if (name.NullOrEmpty())
+                    {
+                        continue;
+                    }
+
+                    if (IsVersionLikeName(name))
+                    {
+                        // 版本号目录：只有「当前版本」才扫
+                        if (!currentVersion.NullOrEmpty()
+                            && name.Equals(currentVersion, StringComparison.OrdinalIgnoreCase))
+                        {
+                            AppendFilesFrom(Path.Combine(sub, "Textures", rel), names, seen);
+                        }
+                        continue;
+                    }
+
+                    // b) 内容子目录（Cont / Source / Common …）
+                    AppendFilesFrom(Path.Combine(sub, "Textures", rel), names, seen);
+                }
+            }
+            catch
+            {
+                // 单个模组失败不影响其它
+            }
+        }
+
+        /// <summary>
+        /// 目录名是不是「版本号形如 <c>数字.数字</c>」（<c>1.6</c> / <c>1.7</c> / <c>12.34</c>）。
+        /// 用于区分「版本目录」与「内容子目录」（<c>Cont</c> / <c>Source</c> 等）。
+        /// </summary>
+        private static bool IsVersionLikeName(string name)
+        {
+            if (name.NullOrEmpty())
+            {
+                return false;
+            }
+            int dot = name.IndexOf('.');
+            if (dot <= 0 || dot != name.LastIndexOf('.'))
+            {
+                return false;   // 没有点，或不止一个点
+            }
+            for (int i = 0; i < name.Length; i++)
+            {
+                if (i == dot)
+                {
+                    continue;
+                }
+                if (!char.IsDigit(name[i]))
+                {
+                    return false;
+                }
+            }
+            return true;
         }
 
         /// <summary>
