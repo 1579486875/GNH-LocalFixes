@@ -268,7 +268,7 @@ new Entry("allDiagnostics", GroupDiagnostics,
                 + "「改哪一处」的办法是数某个调用第几次出现。只要前面还有别的模组也改过同一个方法，"
                 + "这个「第几次」就会数偏 —— 补丁报告安装成功，实际却改错位置，"
                 + "表现就是武器行为不正常，或者一点开火进程瞬间消失、连一行报错都留不下。"
-                + "开启本项后重开游戏，它会在进到界面时扫一遍 ExtraWeapon2 动过的那几个方法，"
+                + "\n\n开启本项后重开游戏，它会在进到界面时扫一遍 ExtraWeapon2 动过的那几个方法，"
                 + "把每个方法上挂着几个补丁、分别来自哪个 Harmony ID 全部写进日志；"
                 + "同一方法上有两个以上 transpiler 就标星点名。"
                 + "它只读：不改任何指令、不卸载别人的补丁，最坏只是多几行日志。"
@@ -444,7 +444,8 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 "Harmony 批量安装补丁时没有逐个兜底：只要有一个补丁类找不到目标方法，"
                 + "整批安装立刻中断，排在后面的全部不生效。而模组通常把安装写在静态构造里，"
                 + "于是「一个方法改了签名」会变成「整个模组几十个功能集体消失」，"
-                + "日志里却只有一条红字。本项在 Harmony 的错误边界上加一层拦截："
+                + "日志里却只有一条红字。"
+                + "\n\n本项在 Harmony 的错误边界上加一层拦截："
                 + "坏掉的补丁类仍然不会生效（它本来就不可能生效），但会被单独点名报出来，"
                 + "同批其余补丁照常安装。本机实测的受害者是 RimTalk Context Upgrade"
                 + "（RimTalk 1.3 改了 DecorateText 签名，导致它 30 多个补丁全灭）"
@@ -686,7 +687,7 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "RimImmortal.Core（工坊 3296476341）有个前缀方法每次进来都写一行「…::Start」（实测 190 条）。"
                 + "Character Editor - Skill Order Fix（工坊 3693970607）在 GetSkillIndex 里**无条件**写一行"
                 + "「GetSkillIndex: 技能名 -> 序号」—— 技能页一开就按帧刷，实测日志瞬间破万、TPS 直接掉到 0.0（FPS 11）。"
-                + "三处都是作者留在正式版里的调试输出，不是报错。"
+                + "\n\n三处都是作者留在正式版里的调试输出，不是报错。"
                 + "处理方式分两种：前两处把 call Log.Message 换成 pop；"
                 + "第三处的参数是 string.Format 现拼出来的，只 pop 掉调用仍会白算一遍，"
                 + "所以连「拼参数」那几条一起抹成 nop（指令条数与偏移都不变，方法内分支目标天然安全）。"
@@ -699,7 +700,7 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "在 1.6→1.7 迁移后解析不出来（null）—— 于是登记了一个 null loadID，"
                 + "每次读档固定刷「Tried to register the same load ID twice」与"
                 + "「never added during LoadingVars」各 66 条（实测涉及 100 个 Pawn）。"
-                + "本项只在「label 是 fixPawn 且引用本身是 null」时跳过登记；"
+                + "\n\n本项只在「label 是 fixPawn 且引用本身是 null」时跳过登记；"
                 + "有效引用一个字节都不动，存档序列化格式完全不变。"),
 
             new Entry("assignableCompDupeGuard", GroupSpam,
@@ -709,7 +710,7 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "「Tried to register the same list of load IDs twice」与"
                 + "「Could not get load IDs list … never added during LoadingVars」"
                 + "（实测 8 + 8 + 8 + 8 = 32 条/局，涉及 2 台）。"
-                + "查存档可见该 Thing 块里 assignedPawns 与 uninstalledAssignedPawns 各写了两遍，中间夹着 quality。"
+                + "\n\n查存档可见该 Thing 块里 assignedPawns 与 uninstalledAssignedPawns 各写了两遍，中间夹着 quality。"
                 + "游戏自己遇到这种情况也是「用第一份、丢第二份」，本项只是把这件既定的事提前做完、不再报红字；"
                 + "不动任何对象，不改存档格式，单组件的正常建筑完全不受影响。"),
 
@@ -963,7 +964,7 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 "【35】修复 RJW 高潮节奏被弄乱",
                 "症状：性行为时高潮值要么一直锁 0，"
                 + "要么几秒内ྷ到 100 无限循环。"
-                + "根因：「更自然的性欲（Organic Sexuality）」"
+                + "\n\n根因：「更自然的性欲（Organic Sexuality）」"
                 + "用 Prefix + return false 把 RJW 的 SetupOrgasmTicks 整个接管，"
                 + "换成它自己的公式 sex_ticks = 180 + duration ÷ (性交次数 × 0.1)，"
                 + "而次数为 0 时直接给 int.MaxValue（永远不高潮）、"
@@ -1057,7 +1058,7 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "C Sex_MC_UAP 标签里的方括号（问题出在汉化，不在模组本身）、"
                 + "D LT 贞操带/胸罩漏写耐久与可燃、E 两个基因分类的显示优先级撞号、"
                 + "F OA 会计记录写了不存在的字段、G 三条指向「本机不存在的 def」的交叉引用。"
-                + "每节都自带「目标不存在就整段不执行」的守卫，所以哪个模组没装都不会刷红字。",
+                + "\n\n每节都自带「目标不存在就整段不执行」的守卫，所以哪个模组没装都不会刷红字。",
                 xmlPatchFile: "ConfigErrorCleanup.xml"),
 
             new Entry("xmlRjw17SraeLibField", GroupXmlPatches,
@@ -1066,7 +1067,7 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "SRAELib 1.0.0.0 的 dll —— SRAELib.dll（19,456 字节，有 targetNullifyingHediffs）"
                 + "与 SRAELib_old.dll（18,944 字节，没有），游戏加载到旧的那个，"
                 + "于是 ThoughtDef_HediffAttraction 报「doesn't correspond to any field」。"
-                + "本项在 1.7+ 删掉那个字段；1.6 下**不执行**（守卫用 Verse.MaterialDef 判版本）—— "
+                + "\n\n本项在 1.7+ 删掉那个字段；1.6 下**不执行**（守卫用 Verse.MaterialDef 判版本）—— "
                 + "因为 1.6 的 SRAELib 里该字段有效，无条件删会把「认知护盾免疫」一起删掉。",
                 xmlPatchFile: "RJW17_SraeLibFieldCleanup.xml"),
 
@@ -1113,7 +1114,7 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 + "<inverse>…</inverse>，而 RimWorld 的 PawnRelationDef **从来没有这个字段** —— "
                 + "1.6 与 1.7 两份程序集都是 21 个字段、都没有它，原版数据 0 处引用。"
                 + "所以这是作者写错，1.6 上一样报 10 条「doesn't correspond to any field」。"
-                + "关系反向逻辑走 PawnRelationWorker、不读 def 上的字段，删掉这 10 个节点"
+                + "\n\n关系反向逻辑走 PawnRelationWorker、不读 def 上的字段，删掉这 10 个节点"
                 + "不改变任何游戏行为，只是不再刷红字。",
                 xmlPatchFile: "Hotwife_InverseFieldCleanup.xml"),
 
@@ -1122,7 +1123,7 @@ new Entry("graphicCollectionFallback", GroupCrash,
                 "该模组的 FWQ_FamilyCheckIn 把 driverClass 写成了 "
                 + "FamilyWitnessQuirks.JobDriver_FamilyCheckIn，而它的 dll 里根本没有这个命名空间 —— "
                 + "真实存在的 JobDriver 只有 HotwifeRJW.Relationships.JobDriver_RelationshipConversation。"
-                + "本项把它改指向那个真实类：def 保留、存档安全、日志干净。"
+                + "\n\n本项把它改指向那个真实类：def 保留、存档安全、日志干净。"
                 + "（不删 def 是因为存档里若有小人在跑这个 job，删了会让 Scribe 找不到定义。）",
                 xmlPatchFile: "Hotwife_JobDriverFix.xml"),
 
