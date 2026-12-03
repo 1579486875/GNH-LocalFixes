@@ -1832,6 +1832,25 @@ API 可见性、Harmony 真装补丁并读回账本、前缀决策表（该拦 5
    - 扫 `LoadFolders.xml` —— **它是根目录的配置，不要去版本目录里找**
    - **判断某个 def 存不存在** —— 路径里有版本段时**只认当前版本**（旧版本的 def 游戏根本不加载）
 
+6. **换引擎版本时，「日志路径」与「配置路径」必须重新确认 —— 不能沿用旧版的假设。**
+   **实测差异（2026-12-03）**：
+
+   | 引擎 | `Player.log` 位置 |
+   |---|---|
+   | **1.6（Unity Mono）** | **`…\LocalLow\Ludeon Studios\RimWorld by Ludeon Studios\Player.log`（根目录）** |
+   | **1.7（Waylith）** | **`…\LocalLow\Ludeon Studios\RimWorld by Ludeon Studios\Logs\Player.log`（子目录）** |
+
+   **`Config\` 与 `Saves\` 是共用的**（两个引擎都读同一份 `ModsConfig.xml`），
+   **但 `Player.log` 不是。**
+
+   **症状**：跑 1.6 真机时按 1.7 的路径去看日志，20 分钟没动静 →
+   **以为「1.6 卡住了」，实际它早在写自己的日志。**
+
+   **判据**：
+   - 换引擎版本时，**先 `find` 一遍 `Player*.log`**，不要假设路径；
+   - 看「进程在不在」「CPU 涨不涨」「内存涨不涨」比「看旧路径的日志」可靠；
+   - **1.6 与 1.7 不能同时跑**（`ModsConfig` 只有一份，后启动的会把前一个的配置改掉）。
+
 ## 事故记录
 
 - **v1.2.0（已废弃）**：把 `PatchAll` 放进 `Mod` 构造函数且无幂等守卫，并且在同一个构造函数里
