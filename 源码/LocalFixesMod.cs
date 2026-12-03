@@ -1018,14 +1018,23 @@ namespace GNH.LocalFixes
         /// 有些补丁类玩家不需要（也不该）单独关，但它们必须跟着某个开关同生共死：
         ///   · Patch_PatchOperation_Apply   —— 「让 XML 补丁也能单独关闭」的执行端；
         ///   · Patch_PatchOperation_Complete —— 同一件事的收尾端（被关掉的补丁不许报 failed）。
-        /// 前者在 FixToggles 里登记为 xmlPatchGate 的 PatchClassName；
-        /// 后者没有自己的登记项，靠这张表挂到同一个开关名下 ——
-        /// 否则 InstallPatchClass 会以为「新增补丁类忘了登记」，每次启动打一条黄字。
+        ///   · Patch_MapDrawer_RegenerateEverythingNow_HealTextureChain —— 【76】的第二个入口
+        ///     （真正干活的那个）。它和 Patch_Map_FinalizeInit_HealTextureChain 同属
+        ///     `textureChainHeal` 一个开关：前者只设标记、后者做清理，缺一不可。
+        /// 前者在 FixToggles 里登记为对应开关的 PatchClassName；
+        /// 其余没有自己的登记项，靠这张表挂到同一个开关名下 ——
+        /// 否则 InstallPatchClass 会以为「新增补丁类忘了登记」，每次启动打一条黄字
+        /// （2026-12-03 实测就是这么暴露出来的：启动日志里出现
+        ///  `Patch class has no toggle entry in FixToggles; installing it unconditionally`）。
         /// </summary>
         private static readonly Dictionary<string, string> mechanismClassOwner =
             new Dictionary<string, string>(StringComparer.Ordinal)
         {
             { "GNH.LocalFixes.Patch_PatchOperation_Complete", "xmlPatchGate" },
+            // 【76】的两个入口共用一个开关：FinalizeInit 只设标记，Regenerate 才真正清理。
+            // 不登记的话它会被「无条件安装」—— 功能上因为 Prefix 内部还判了一次开关，
+            // 所以不会出错，但每次启动都会刷一条误导性的黄字，且「关掉开关后它仍常驻内存」。
+            { "GNH.LocalFixes.Patch_MapDrawer_RegenerateEverythingNow_HealTextureChain", "textureChainHeal" },
         };
 
         // 装一个补丁类。成功安装返回 true。
