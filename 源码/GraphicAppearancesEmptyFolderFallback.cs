@@ -705,7 +705,23 @@ namespace GNH.LocalFixes
         {
             try
             {
-                if (dir.NullOrEmpty() || !Directory.Exists(dir))
+                // ⚠⚠ 2026-12-03 修（第三个真实缺陷）：**不能检查 `Directory.Exists`**。
+                //
+                // 原版的贴图**不在真实文件系统里** —— 它们在 `Assets.zip` 里，
+                // 由 `Waylith.Utils.ResourceFiles` 这套「虚拟层」读出来。
+                // 所以 `Directory.Exists("<DataPath>\\Resources\\Textures\\Things\\Building\\Linked\\Wall")`
+                // **永远返回 false** —— 一加这个检查，本项就「什么都取不到」。
+                //
+                // 实测证据（本局探针）：
+                //   【77】探针（有 null）：Things/Building/Linked/Wall  subGraphics=6  null数=5
+                //        Smooth=null Planks=null Bricks=null Metal=null Mana=null Concrete=Graphic_Single(...)
+                //   【77】尝试兜底但一张都没取到：Things/Building/Linked/Wall（appearance 数 6）
+                //
+                // 对照：【76】的 `EnumerateVirtualFiles` **没有**这个检查，所以它工作正常
+                //       （本局 `【图集兜底】滚动汇总` 第 170 次：成功 169）。
+                //
+                // **`EnumerateFiles` 自己会处理「目录不存在」** —— 传进去就行，它会给空列表。
+                if (dir.NullOrEmpty())
                 {
                     return;
                 }
