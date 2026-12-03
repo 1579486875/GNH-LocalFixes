@@ -536,46 +536,114 @@ namespace GNH.LocalFixes
                 return null;
             }
 
+            List<string> names = new List<string>();
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            string rel = texPath.Replace('/', Path.DirectorySeparatorChar);
+
+            // ① 原版虚拟层：DataPath\Resources\Textures\<path>
             try
             {
                 string root = FindDataRoot(texPath);
-                if (root.NullOrEmpty())
+                if (!root.NullOrEmpty())
                 {
-                    return null;
+                    AppendFilesFrom(Path.Combine(root, "Textures", rel), names, seen);
+                }
+            }
+            catch
+            {
+                // 单路失败不影响另一路
+            }
+
+            // ② 各启用模组自己的 Textures\<path>
+            //
+            // ⚠⚠ 2026-12-03 加（这是【77】的一个真实缺陷修复）：
+            //   原版 `ContentFinder<T>.GetAllInFolder` 有**两条**取图路径：
+            //     ① 各模组 `ModContentHolder<T>.GetAllUnderPath(folderPath)`  ← 只对登记过的模组目录有效
+            //     ② `Resources.LoadAll<T>(GenFilePaths.ContentPath<T>() + folderPath)`  ← 对原版资源全线失效
+            //
+            //   我最初只复制了第②条（`DataPath\Resources\Textures`），**那是「游戏本体的虚拟层」** ——
+            //   **模组的贴图根本不在里面**。实测证据：
+            //     · 三个模组都有 `Textures\Things\Building\Linked\Wall` 目录：
+            //       2297729625（`Wall_Atlas_Refleum.png`）/ 2561619583（`Wall_Atlas_Concrete.png`）
+            //       / 3498575851 Fortified Features Framework（11 个，含 `_Hull` `_HullHatch` `_LoadBearing`）
+            //     · 而日志里「appearance 6 个，匹配到 3 个」—— 只匹配到原版的 Smooth/Planks/Bricks，
+            //       `Refleum` / `Metal` 这些模组材质全部没匹配到
+            //
+            //   后果：**玩家用模组材质造的墙，那三个槽位仍是 null** → 被兜底循环填成 `Smooth`
+            //        → 显示成「光滑石墙」的样子（不再是条纹，但材质外观不对）。
+            //
+            //   所以必须补上第①条：**逐个启用模组的 `Textures\` 下找同一个相对路径**。
+            try
+            {
+                if (ModLister.AllInstalledMods != null)
+                {
+                    foreach (ModMetaData m in ModLister.AllInstalledMods)
+                    {
+                        if (m == null || !m.Active || m.RootDir == null)
+                        {
+                            continue;
+                        }
+                        AppendFilesFrom(Path.Combine(m.RootDir.FullName, "Textures", rel), names, seen);
+                    }
+                }
+            }
+            catch
+            {
+                // 同上
+            }
+
+            return names;
+        }
+
+        /// <summary>
+        /// 从 <paramref name="dir"/> 枚举文件，按**文件名**去重后追加到 <paramref name="names"/>。
+        ///
+        /// 为什么按文件名去重而不是全路径：后续匹配只看文件名
+        /// （`stem.EndsWith(app.defName)`）—— 同一个文件名出现在原版与多个模组里时，
+        /// 列一次就够了，真正取图交给 `ContentFinder.Get` 按游戏的加载顺序去选。
+        /// </summary>
+        private static void AppendFilesFrom(string dir, List<string> names, HashSet<string> seen)
+        {
+            try
+            {
+                if (dir.NullOrEmpty() || !Directory.Exists(dir))
+                {
+                    return;
                 }
 
-                string fullDir = Path.Combine(root, "Textures", texPath.Replace('/', Path.DirectorySeparatorChar));
                 ParameterInfo[] ps = enumerateFilesMethod.GetParameters();
                 object[] args = ps.Length >= 2
-                    ? new object[] { fullDir, true }
-                    : new object[] { fullDir };
+                    ? new object[] { dir, true }
+                    : new object[] { dir };
 
                 object result = enumerateFilesMethod.Invoke(null, args);
-                if (result == null)
+                IEnumerable seq = result as IEnumerable;
+                if (seq == null)
                 {
-                    return null;
+                    return;
                 }
 
-                IEnumerable enumerable = result as IEnumerable;
-                if (enumerable == null)
-                {
-                    return null;
-                }
-
-                List<string> names = new List<string>();
-                foreach (object o in enumerable)
+                foreach (object o in seq)
                 {
                     string s = o as string;
-                    if (!s.NullOrEmpty())
+                    if (s.NullOrEmpty())
+                    {
+                        continue;
+                    }
+                    string fn = Path.GetFileName(s);
+                    if (fn.NullOrEmpty())
+                    {
+                        continue;
+                    }
+                    if (seen.Add(fn))
                     {
                         names.Add(s);
                     }
                 }
-                return names;
             }
             catch
             {
-                return null;
+                // 单个目录失败不影响其它
             }
         }
 
