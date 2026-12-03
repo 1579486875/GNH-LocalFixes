@@ -36,12 +36,14 @@ import struct
 
 sys.stdout.reconfigure(encoding="utf-8")
 
-MODS_DIR = r"E:\TAML\GNH-RimWorld-LocalBranches\mods"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # 仓库根
+WORKSPACE = os.path.dirname(os.path.dirname(ROOT))                    # E:\TAML
+MODS_DIR = os.path.join(WORKSPACE, "GNH-RimWorld-LocalBranches", "mods")
 # 独立仓库里也有带 dll 的，一并筛
 EXTRA = [
-    r"E:\TAML\床铺增益建筑通用兼容-Universal Bed Facility Compatibility",
-    r"E:\TAML\NudityMattersMoreOpinions-CN",
-    r"E:\TAML\RJW寄生虫-中文补全",
+    os.path.join(WORKSPACE, "床铺增益建筑通用兼容-Universal Bed Facility Compatibility"),
+    os.path.join(WORKSPACE, "NudityMattersMoreOpinions-CN"),
+    os.path.join(WORKSPACE, "RJW寄生虫-中文补全"),
 ]
 
 

@@ -166,10 +166,24 @@ ab_xml = re.search(r"Patches 目录下是 (\d+) 个 XML 补丁", about)
 ab_fix = re.search(r"(?:也不算在上面那|上面那|那)\s*(\d+)\s*条修复", about)
 print(f"About「Patches 下 N 个 XML」  : {ab_xml.group(1) if ab_xml else '未找到'}")
 print(f"About「那 N 条修复」          : {ab_fix.group(1) if ab_fix else '未出现（该措辞已不使用）'}")
+
+# 【2026-12-03 加】About 简介里还有两处数字，此前没有任何环节核对。
+# 起因：实测 About 写「设置界面：84 个开关」（实际 85）、「76 条标注编号的修复」（实际 75），
+#       而 docstats 只认「那 N 条修复」这一种措辞 → 两处错误长期没被发现（第 87 次判据错误）。
+#       full-regression 也没抓到，因为它依赖 docstats。
+ab_sw = re.search(r"设置界面[：:]\s*(\d+)\s*个开关", about)
+ab_ids = re.search(r"(\d+)\s*条标注编号的修复", about)
+print(f"About「设置界面 N 个开关」    : {ab_sw.group(1) if ab_sw else '未出现'}")
+print(f"About「N 条标注编号的修复」   : {ab_ids.group(1) if ab_ids else '未出现'}")
+
 if ab_xml and int(ab_xml.group(1)) != len(xml_files):
     problems.append(f"About 写「{ab_xml.group(1)} 个 XML 补丁」，实际 {len(xml_files)} 个")
 if ab_fix and int(ab_fix.group(1)) != fix_count:
     problems.append(f"About 写「那 {ab_fix.group(1)} 条修复」，实际修复项 {fix_count}（总开关 {total}）")
+if ab_sw and int(ab_sw.group(1)) != total:
+    problems.append(f"About 写「设置界面：{ab_sw.group(1)} 个开关」，实际 {total} 个")
+if ab_ids and int(ab_ids.group(1)) != max_num:
+    problems.append(f"About 写「{ab_ids.group(1)} 条标注编号的修复」，实际编号上限 {max_num}")
 
 if about_declared is not None and about_declared != fix_count:
     problems.append(f"About.xml 写「现在 {about_declared} 条」，实际修复项 {fix_count}（总开关 {total}，其中 1 个是诊断工具）")

@@ -45,11 +45,13 @@ from collections import Counter, defaultdict
 
 sys.stdout.reconfigure(encoding="utf-8")
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+WORKSPACE = os.path.dirname(os.path.dirname(ROOT))
 REPOS = {
-    "CoreZh": r"E:\TAML\RimWorld-CoreZh-GNH",
-    "NMM-CN": r"E:\TAML\NudityMattersMoreOpinions-CN",
-    "RJW寄生虫": r"E:\TAML\RJW寄生虫-中文补全",
-    "RimTalk": r"E:\TAML\RimTalk-ET-Prompt-CN",
+    "CoreZh": os.path.join(WORKSPACE, "RimWorld-CoreZh-GNH"),
+    "NMM-CN": os.path.join(WORKSPACE, "NudityMattersMoreOpinions-CN"),
+    "RJW寄生虫": os.path.join(WORKSPACE, "RJW寄生虫-中文补全"),
+    "RimTalk": os.path.join(WORKSPACE, "RimTalk-ET-Prompt-CN"),
 }
 
 # 游戏本体与模组的 Defs 目录（用于判断「defName 存在不存在」）

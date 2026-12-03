@@ -50,7 +50,9 @@ import xml.etree.ElementTree as ET
 
 sys.stdout.reconfigure(encoding="utf-8")
 
-MODS_DIR = r"E:\TAML\GNH-RimWorld-LocalBranches\mods"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+WORKSPACE = os.path.dirname(os.path.dirname(ROOT))
+MODS_DIR = os.path.join(WORKSPACE, "GNH-RimWorld-LocalBranches", "mods")
 
 DEF_SOURCES = [
     r"D:\steam\steamapps\common\RimWorld\Data",
