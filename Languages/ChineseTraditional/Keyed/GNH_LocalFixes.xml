@@ -302,21 +302,19 @@
   <GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry_Desc>問題：Waylith 把原版「暗光/火焰/血族集會紅焰」三種覆蓋層的貼圖在資源就緒前就去讀，讀不到又照樣快取，於是永久顯示成洋紅方塊。
 本項：等資源就緒後重新載入這三張。</GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry_Desc>
   <GNH_LocalFixes_Toggle_texAtlasProbe>【診斷】貼圖圖集斷點探針（預設關閉）</GNH_LocalFixes_Toggle_texAtlasProbe>
-  <GNH_LocalFixes_Toggle_texAtlasProbe_Desc>問題：1.7 上凡是走 ContentFinder&lt;Texture2D&gt;.GetAllInFolder 的內容都會報「Collection cannot init: No textures found」—— 污漬（Filth 基底類寫死 Graphic_Cluster）、牆壁遺跡、雕塑、植物枯萎變體、火焰/暗光特效幀，全在這一類裡；而按單張路徑取的貼圖完全正常。目前有兩套互相矛盾的解釋：① StaticConstructorOnStartup 階段「太早」；② 列舉鏈本身斷了。
-本項：在 ExecuteWhenFinished（資源已全部就緒）之後跑一次，把 DataPath 真實值、ResourceFiles 虛擬層裡那些目錄/檔案存不存在、Resources.LoadAll 與 GetAllInFolder 各回傳幾張、各 ModContentHolder&lt;Texture2D&gt; 索引裡登錄了幾個 key 一次性打進日誌，最後給一句判讀結論（斷點在虛擬層 / 在列舉 / 在索引 / 只是太早）。★ 純唯讀：不寫欄位、不清快取、不重載，一個欄位都不改；只在 ExecuteWhenFinished 跑一次，不掛任何 per-tick / per-pawn 鉤子；全反射實作，引擎改名只會讓它打一行「找不到」。</GNH_LocalFixes_Toggle_texAtlasProbe_Desc>
+  <GNH_LocalFixes_Toggle_texAtlasProbe_Desc>純診斷（默認關閉，只讀）。查「多圖集貼圖取不到」到底斷在哪一環：
+把 DataPath、虛擬層目錄、LoadAll 與 GetAllInFolder 的返回數、contentList 索引量一次打進日誌。
+只在資源就緒後跑一次，不改任何東西。要看結果就搜「【探針-圖集】」。</GNH_LocalFixes_Toggle_texAtlasProbe_Desc>
   <GNH_LocalFixes_Toggle_graphicCollectionFallback>【圖集兜底】多圖集貼圖取不到（洋紅方塊）</GNH_LocalFixes_Toggle_graphicCollectionFallback>
-  <GNH_LocalFixes_Toggle_graphicCollectionFallback_Desc>問題：1.7 上凡走 ContentFinder&lt;Texture2D&gt;.GetAllInFolder 的內容都會報「Collection cannot init: No textures found」—— 污漬（Filth 基底類寫死 Graphic_Cluster）、牆壁遺跡、雕塑、植物枯萎變體、火焰/暗光特效幀，全在這一類裡。探針實測（2026-12-02）確認：虛擬層正常、單張直取正常，斷在 GetAllInFolder 的第②條路 Resources.LoadAll —— 它對原版資源全線失效；而第①條路（各模組 ModContentHolder 索引）只對「有人登錄過的目錄」有效。
-本項：Patch Graphic_Collection.Init 的 Postfix，只在原版已經失敗時才介入 —— 反射列舉虛擬層裡的真實檔名，逐個用 ContentFinder.Get 單張直取，再組裝成 Graphic_Single[] 寫回 subGraphics。原版邏輯一行不改，它成功時本項零開銷。★ 只補「批次列舉」這條鏈（單圖本來就沒問題）；★ 反射找不到引擎類型就跳過；列舉為空或單張也取不到就不覆蓋原版結果；★ 全程 try/catch，任何異常只讓本項失效。</GNH_LocalFixes_Toggle_graphicCollectionFallback_Desc>
+  <GNH_LocalFixes_Toggle_graphicCollectionFallback_Desc>問題：1.7 上「一目錄多貼圖」的圖形取不到圖，顯示成洋紅方塊。
+本項：原版失敗時才介入 —— 反射枚舉虛擬層裡的檔案名，逐個單張直取再組裝回去。
+原版成功時零開銷；上游修好後自動讓路。</GNH_LocalFixes_Toggle_graphicCollectionFallback_Desc>
   <GNH_LocalFixes_Toggle_graphicAppearancesFallback>【牆與門】所有牆顯示成紅紫斜條紋（任何材質都一樣）</GNH_LocalFixes_Toggle_graphicAppearancesFallback>
-  <GNH_LocalFixes_Toggle_graphicAppearancesFallback_Desc>問題：地圖上所有牆（木牆 / 竹牆 / 石牆 / 任何模組材料做的）都顯示成「紅紫斜條紋」的方塊，換什麼材質都一樣。根因（2026-12-03 反編譯實證）：牆用的是 Verse.Graphic_Appearances，它直接繼承 Graphic，不是 Graphic_Collection —— 所以【圖集兜底】那一項對它完全無效。它的 Init 裡 subGraphics 長度 = StuffAppearanceDef 數量，每個元素靠 GetAllInFolder 取圖；取不到就 null，最後兜底填 subGraphics[Smooth.index] —— 而 Smooth 自己也是 null 時，全 null，MatSingle 直接空引用（【72】攔的就是這個）。本項按每個 appearance 的 defName 用「單張直取」逐張取名重建，長度保持不變（SubGraphicFor 用 app.index 索引）。★ 原版成功時它什麼都不做；上游修好後自動讓路。</GNH_LocalFixes_Toggle_graphicAppearancesFallback_Desc>
+  <GNH_LocalFixes_Toggle_graphicAppearancesFallback_Desc>問題：地圖上所有牆（換什麼材質都一樣）顯示成紅紫斜條紋 ——
+牆用的是 Graphic_Appearances，跟「圖集兜底」處理的是兩個平行的類。
+本項：按每個材質的名字逐張直取重建，不改變槽位數量；原版成功時什麼都不做。</GNH_LocalFixes_Toggle_graphicAppearancesFallback_Desc>
   <GNH_LocalFixes_Toggle_textureChainHeal>【76】貼圖斷鏈：清 Waylith 的目錄解析緩存（治本）</GNH_LocalFixes_Toggle_textureChainHeal>
-  <GNH_LocalFixes_Toggle_textureChainHeal_Desc>問題：1.7 上有一批「一目錄多貼圖」的圖形會變成洋紅方塊 —— 污漬（Spatter / PoolSoft / CrawlSmear / FireFoam / LiquidFuel / Grainy / BlastMark）、雕塑（Sculpture 小/大/宏偉）、廢墟（AncientSpacerCrate 等）、光效（Things/Special/Fire、Darklight）。實測一局 181 條「Collection cannot init: No textures found at path ...」，48 個不同路徑。
-
-根因（反編譯 Waylith.dll 逐行走出來的，不是猜）：`GetAllInFolder` → `Resources.LoadAll` → `EnumerateResourcePathsUnder` → `TryResolveCaseInsensitive` → `ResolvedDirectories.GetOrAdd(...)` —— **`GetOrAdd` 會把 `null` 也緩存進字典**。而清它的唯一位置 `AddVirtualFiles()` 只在 `ContentPack.Mount` 時調用，**加載結束後再也不清**。所以只要某條路徑在加載早期（VirtualRoots 還沒齊時）解析失敗過一次，`GetAllInFolder` 對它就永遠返回 0 —— 這就是洋紅方塊的真正來源。
-
-★ 本項怎麼修：Waylith 提供了 `ResourceFiles.ForgetListings()`（public，引擎自己零調用，是留給模組用的），它同時清 `Listings` 與 `ResolvedDirectories`。進地圖後調一次（再延遲 60 tick 補一次），解析會重新走一遍 —— 此時虛擬根已齊，會成功。然後把「已固化的壞圖形」的 `cachedGraphic` 置 null，下次訪問自動重建。
-
-★ 與上面兩個「圖集兜底」項的關係：那兩項是**治標**（原版失敗後繞過壞鏈把圖補回來），本項是**治本**（把鏈修好讓原版自己成功）。三個可以同時開，是疊加不是衝突。關掉本項就回到「只靠兜底」的舊狀態 —— 兜底能救回約 93%，剩下 7% 會繼續是洋紅。
-
-★ 不動 `FileBackedResourceCache` —— 那是「文件內容」緩存，與「目錄解析」無關，而且已被反轉實驗證明「全表清空會導致大面積貼圖回退」。本項一個字節都不碰它。</GNH_LocalFixes_Toggle_textureChainHeal_Desc>
+  <GNH_LocalFixes_Toggle_textureChainHeal_Desc>問題：1.7 上污漬、雕塑、廢墟、光效會變成洋紅方塊（實測一局 181 條「Collection cannot init」）。
+根因：Waylith 把「目錄解析失敗」的 null 永久緩存，而清它的時機早過了，之後再也不會清。
+本項：進地圖時清一次那個緩存，讓原版自己取到圖 —— 治本，不是兜底。</GNH_LocalFixes_Toggle_textureChainHeal_Desc>
 </LanguageData>
