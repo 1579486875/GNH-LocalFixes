@@ -139,11 +139,50 @@ namespace GNH.LocalFixes
             "Things/Building/Art/SculptureSmall",
         };
 
-        /// <summary>`Map.FinalizeInit` 已经跑过、等着在下一次重画之前干活。</summary>
-        private static bool _pending;
+        // ------------------------------------------------------------------
+        // 状态机（2026-12-04 从「两个 bool」改成「一个 int 三态」）
+        // ------------------------------------------------------------------
+        //
+        // 【为什么必须改】旧写法是两个普通 static bool：
+        //     private static bool _pending;   // MarkPending 在【工作线程】写
+        //     private static bool _done;      // HealBeforeRegenerate 在【主线程】读写
+        // MarkPending() 里是 `_pending = true; _done = false;` 这样**顺序写两个变量**，
+        // 而两个线程之间没有任何同步/内存栅栏 —— 主线程完全可能读到「新的 _pending」
+        // 但「旧的 _done=true」，于是第一行 `if (_done) return;` 直接返回，
+        // **错过本张地图唯一的一次重画时机**（RegenerateEverythingNow 在一次进图里
+        // 未必只调一次，但即使调多次，「该干活而没干」仍然是错的）。
+        //
+        // 【改法】合并成**一个** volatile 三态变量。单一变量不存在「两个变量看到不同时刻的值」
+        // 这种撕裂；volatile 保证写入立即可见且不被编译器/CPU 重排到相邻语句之后。
+        // 没有用 Interlocked.CAS：本场景的并发只有「工作线程写一次 → 主线程读若干次」，
+        // 不存在两个线程同时改的窗口，CAS 带来的复杂度不值得。
+        //
+        // 【状态含义】
+        //   Idle    —— 本次地图初始化还没跑完（等同于旧 `_pending == false && _done == false`）
+        //   Pending —— 地图初始化完毕，等下一次重画前干活（旧 `_pending == true`）
+        //   Done    —— 本张地图已经处理过（旧 `_done == true`）
+        private const int State_Idle = 0;
+        private const int State_Pending = 1;
+        private const int State_Done = 2;
 
-        /// <summary>本局已经干过一次（一局一次，别每张地图都遍历几万个 Thing）。</summary>
-        private static bool _done;
+        /// <summary>
+        /// 本张地图的清理状态，取值见 <see cref="State_Idle"/> / <see cref="State_Pending"/> / <see cref="State_Done"/>。
+        /// <para>**跨线程访问**：`MarkPending()` 在 `Map.FinalizeInit` 的工作线程写，
+        /// `HealBeforeRegenerate()` 在主线程读 —— 所以必须 volatile。</para>
+        /// </summary>
+        private static volatile int _state = State_Idle;
+
+        /// <summary>
+        /// 本张地图已经尝试过几次清理。
+        /// <para>用途是**给失败封顶**：`Heal` 失败时保留 `Pending` 让它下次重画再试，
+        /// 但 `RegenerateEverythingNow` 会被玩家改显示设置、切地图等操作反复调用，
+        /// 不封顶就会变成「每次重画都重跑一遍全图遍历 + 每次都刷一条 Warning」。
+        /// 到顶后判 `Done` 并打一条说明，保证日志里能看出「放弃了」而不是「安静地没做」。</para>
+        /// </summary>
+        private static volatile int _attempts;
+
+        /// <summary>本张地图内最多尝试清理几次（含第一次）。取 3 是「够容错、又不刷屏」的折中。</summary>
+        private const int MaxAttempts = 3;
 
         // ------------------------------------------------------------------
         // 入口
@@ -171,8 +210,30 @@ namespace GNH.LocalFixes
         /// </summary>
         internal static void MarkPending()
         {
-            _pending = true;
-            _done = false;
+            // 顺序是「先重置计数、再置 Pending」：反过来的话，主线程可能在
+            // `_state` 已经是 Pending 的瞬间读到上一次地图残留的 `_attempts` 达到上限，
+            // 于是直接判 Done 而不再重试。
+            _attempts = 0;
+            _state = State_Pending;
+
+            // ⚠ 2026-12-04 加两道「日志消音」，起因是独立代码复核指出
+            // 「MarkPending 无论开关是否关闭都会每次 FinalizeInit 打一条」：
+            //
+            // ① 不是 Waylith 引擎（1.6 及以下）→ **不排队、不打日志**。
+            //    本项在那边 100% 用不上（`Heal` 里也会判同一个条件后直接返回），
+            //    每进一张地图多一条 Message 纯属噪音，而且会让人误以为「它在旧版上也想干活」。
+            // ② 开关关着 → **状态照置，但不打日志**。
+            //    状态必须照置：玩家中途把开关打开时，下一次重画就能补上（
+            //    `HealBeforeRegenerate` 里「开关关着不改状态」是同一个设计意图）。
+            //    但玩家已经明确关掉了这一项，日志里不该还留一行「已排队」。
+            if (AccessTools.TypeByName("Waylith.Utils.ResourceFiles") == null)
+            {
+                return;
+            }
+            if (!IsToggleOn())
+            {
+                return;
+            }
 
             // ⚠ 2026-12-04 加：**运行时自证**。
             //
@@ -183,7 +244,7 @@ namespace GNH.LocalFixes
             // 两种可能分不清：① 这个 Postfix 没被调用；② 被调用了但 Heal 的守卫拦住了。
             //
             // 加这一条之后，三种状态都能一眼分开：
-            //   · 有「已排队」但没有「第 N 次清理」 → 是 Heal 的守卫拦住了（_done / 开关 / 时机）
+            //   · 有「已排队」但没有「第 N 次清理」 → 是 Heal 的守卫拦住了（_state / 开关 / 时机）
             //   · 连「已排队」都没有                   → 是 Postfix 没挂上 / Map.FinalizeInit 没跑
             //   · 两条都有                             → 正常生效
             //
@@ -201,31 +262,61 @@ namespace GNH.LocalFixes
         {
             // 守卫顺序按「从便宜到贵」排（2026-12-03 调整）：
             // `MapDrawer.RegenerateEverythingNow` 会被玩家改地图显示设置、切地图等操作反复调用，
-            // 这条 Prefix 是**热路径**（每次重画都跑）。所以第一行必须是「一个 bool」，
-            // 而不是「读设置字典」—— 本局做过一次之后，后续调用只花一次字段读取。
-            if (_done)
+            // 这条 Prefix 是**热路径**（每次重画都跑）。所以第一行必须是「一次 int 读」，
+            // 而不是「读设置字典」—— 本张地图处理完之后，后续调用只花一次字段读取。
+            //
+            // 一个 `!= State_Pending` 同时覆盖两种「不该干活」：
+            //   State_Idle（还没进过地图，例如加载期/读档恢复期被调用）
+            //   State_Done（本张地图已经处理过）
+            int state = _state;
+            if (state != State_Pending)
             {
                 return;
             }
             if (!IsToggleOn())
             {
+                // 开关关着：**刻意不改状态**。玩家中途把开关打开后，下一次重画就能补上，
+                // 不会因为「关着的时候正好错过了重画」而永久失效。
                 return;
             }
-            if (!_pending)
+
+            // 失败封顶：Heal 失败会保留 Pending 等下次重试，但不能无限重试 ——
+            // RegenerateEverythingNow 一次进图可能被调几十次，不封顶就是几十趟全图遍历。
+            if (_attempts >= MaxAttempts)
             {
-                // 还没进过地图（例如在加载期、读档恢复期被调用）—— 什么都不做。
+                _state = State_Done;
+                Log.Warning(LogTag + "本次地图已连续失败 " + MaxAttempts
+                    + " 次，停止重试（不影响游戏，只是本项在地图上没生效）。"
+                    + "如果反复出现，请把这条日志连同上下文反馈给作者。");
                 return;
             }
-            _done = true;
-            _pending = false;
-            Heal("进地图后首次重画（MapDrawer.RegenerateEverythingNow 之前）");
+            _attempts++;
+
+            // ⚠ 2026-12-04 订正（独立代码复核发现的真缺陷）：
+            // 旧写法是**先**无条件写 `_done = true; _pending = false;` **再**调 `Heal(...)`。
+            // 于是 Heal 一旦在中途抛异常并被它自己的 catch 吞掉，状态已经消费掉了 ——
+            // 本张地图永久不再重试，而日志里只有一条「清理失败」，看不出「再也不会试」。
+            // 现在改成「Heal 报告已了结才提交 Done」，失败保留 Pending 走上面的重试封顶。
+            bool settled = Heal("进地图后首次重画（MapDrawer.RegenerateEverythingNow 之前）");
+            if (settled)
+            {
+                _state = State_Done;
+            }
         }
 
         /// <summary>
         /// 执行一次「修链条」：清解析缓存 → 清 Def 上的坏图形 → 清地图实例上的坏图形 → 清 GraphicDatabase。
-        /// <para>每一步都单独 try/catch：任何一步失败都不影响其它步，也不影响游戏。</para>
+        /// <para><b>返回值</b>：<c>true</c> = 这件事**已经了结**（成功，或「本引擎用不上、永久不适用」），
+        /// 调用方应把状态判成 Done；<c>false</c> = **暂时失败、值得重试**，调用方保留 Pending。</para>
+        /// <para>⚠ 2026-12-04 订正：这里原先的注释写「每一步都单独 try/catch：任何一步失败都不影响其它步」，
+        /// 但实现是**整段一个 try** —— 任一步抛异常，后面的 ③④⑤ 全部被跳过。注释与实现相反
+        /// 比单纯的缺陷更危险（读代码的人会据此得出错误结论），所以这一版把注释改成实情，
+        /// 并把「可重试的失败」显式表达成返回值，而不是靠调用方去猜。</para>
+        /// <para>至于「某一步因为引擎没提供这个 API 而失败」—— 那不算异常，是**设计内的自动让路**，
+        /// 由各 <c>Try*</c> 方法自己返回 false 表达，不会抛到这里来。</para>
         /// </summary>
-        internal static void Heal(string reason)
+        /// <returns>已了结返回 true；可重试的失败返回 false。</returns>
+        private static bool Heal(string reason)
         {
             try
             {
@@ -236,12 +327,15 @@ namespace GNH.LocalFixes
                 // 仍然会继续走 ②③④ —— 而 ④ 是 GraphicDatabase.Clear()，
                 // 它会让**所有**图形对象重建。在 1.6 上洋红方块本来就不存在，
                 // 这一遍纯属白花性能。所以「引擎不对」必须整体跳过，不是只跳过第①步。
+                //
+                // 返回 true 而不是 false：这是「永久不适用」，不是「暂时失败」——
+                // 判成可重试的话，1.6 上每次重画都会再走一遍这个方法、再打一遍这条日志。
                 if (AccessTools.TypeByName("Waylith.Utils.ResourceFiles") == null)
                 {
                     Log.Message(LogTag + "跳过（" + reason + "）：找不到 Waylith.Utils.ResourceFiles —— "
                         + "本项只适用于 Waylith 引擎（1.7+），当前引擎用不上，属于设计内的自动让路。"
                         + "不做任何清理动作，零开销。");
-                    return;
+                    return true;
                 }
 
                 // ① 探针：清之前先量一次（这是「清缓存到底有没有用」的唯一硬判据）
@@ -272,14 +366,21 @@ namespace GNH.LocalFixes
 
                 if (!forgot)
                 {
+                    // 这一步失败**不重试**：`TryForgetListings` 内部已经把异常降级成 false，
+                    // 说明是「类型/方法不存在」或「反射调用抛了」，两种情况重试一次也不会变好。
+                    // 其余四步已经跑完，本项的主体作用（清 Def / Thing / GraphicDatabase）已经生效。
                     Log.Warning(LogTag + "ForgetListings 调用失败（类型在、方法在，但反射调用抛异常）—— "
                         + "可能是 Waylith 内部状态异常。本项这一步没生效，其余步骤已完成。");
                 }
+                return true;
             }
             catch (Exception ex)
             {
-                Log.Warning(LogTag + "清理失败（不影响游戏，只是本项没生效）："
+                // 走到这里说明是**意料之外**的异常（上面每一步都该自己兜住）。
+                // 返回 false：保留 Pending，让下一次重画再试一次（有 MaxAttempts 封顶）。
+                Log.Warning(LogTag + "清理失败（不影响游戏，本项没生效，会在下次重画时重试）："
                     + ex.GetType().Name + ": " + ex.Message);
+                return false;
             }
         }
 
@@ -300,18 +401,39 @@ namespace GNH.LocalFixes
         /// </summary>
         private static bool TryForgetListings()
         {
-            Type t = AccessTools.TypeByName("Waylith.Utils.ResourceFiles");
-            if (t == null)
+            // ⚠ 2026-12-04 订正（独立代码复核发现的真缺陷）：
+            //
+            // 旧写法的注释声称「失败返回 false 而不是抛异常」，但**实现里没有任何 try/catch** ——
+            // `AccessTools.Method(t, "ForgetListings")` 在存在同名重载时会抛
+            // `AmbiguousMatchException`，`m.Invoke` 会抛 `TargetInvocationException`。
+            // 这两个异常会一路冒到 `Heal` 的总 catch：结果不只是「这一步没生效」，
+            // 而是**后面的 ③④⑤ 步全部被跳过**，并且因为调用方当时已经先写了 `_done`，
+            // 本张地图**永久不再重试**。注释与实现相反，是最难查的一类缺陷。
+            //
+            // 两处改动：
+            //   ① 整段包 try/catch，异常一律降级成 false（这才是文档承诺的行为）；
+            //   ② `AccessTools.Method` 显式传 `Type.EmptyTypes` 精确匹配**无参**重载，
+            //      从源头上避开 `AmbiguousMatchException`（工作区守则里记过这条坑）。
+            try
             {
+                Type t = AccessTools.TypeByName("Waylith.Utils.ResourceFiles");
+                if (t == null)
+                {
+                    return false;
+                }
+                MethodInfo m = AccessTools.Method(t, "ForgetListings", Type.EmptyTypes, null);
+                if (m == null)
+                {
+                    return false;
+                }
+                m.Invoke(null, null);
+                return true;
+            }
+            catch (Exception)
+            {
+                // 反射调用失败属于「本项该自动让路」的范畴，不是游戏的错，不该刷红字。
                 return false;
             }
-            MethodInfo m = AccessTools.Method(t, "ForgetListings");
-            if (m == null)
-            {
-                return false;
-            }
-            m.Invoke(null, null);
-            return true;
         }
 
         // ------------------------------------------------------------------
@@ -509,7 +631,9 @@ namespace GNH.LocalFixes
         {
             try
             {
-                MethodInfo m = AccessTools.Method(typeof(GraphicDatabase), "Clear");
+                // 显式传 Type.EmptyTypes：只要「无参」那个重载，避免同名重载抛
+                // AmbiguousMatchException（本文件另一处 `TryForgetListings` 是同一条纪律）。
+                MethodInfo m = AccessTools.Method(typeof(GraphicDatabase), "Clear", Type.EmptyTypes, null);
                 if (m == null)
                 {
                     return false;
@@ -539,8 +663,11 @@ namespace GNH.LocalFixes
             {
                 try
                 {
+                    // ⚠ 2026-12-04 订正：原写法是 `got == null ? -1 : got.Count`，
+                    // 但 `Enumerable.ToList()` **永不返回 null**（拿不到就抛异常，已由下面的 catch 变成 -1），
+                    // 所以那个 null 分支是死代码 —— 会让判据看起来比实际复杂。
                     List<Texture2D> got = ContentFinder<Texture2D>.GetAllInFolder(ProbePaths[i]).ToList();
-                    r[i] = got == null ? -1 : got.Count;
+                    r[i] = got.Count;
                 }
                 catch (Exception)
                 {
@@ -619,9 +746,49 @@ namespace GNH.LocalFixes
     // 真正干活在下面那个 `MapDrawer.RegenerateEverythingNow` 的 Prefix ——
     // 那里在主线程、而且在重画之前，顺序和线程都对。
 
-    [HarmonyPatch(typeof(Map), nameof(Map.FinalizeInit))]
+    // ⚠ 2026-12-04 加固（独立代码复核提出，虽非当前缺陷但是真实隐患）：
+    //
+    // 旧写法是 `[HarmonyPatch(typeof(Map), nameof(Map.FinalizeInit))]` —— 不带守卫。
+    // 那种写法下，Harmony 在**安装期**自己去解析目标方法；解析不到就抛
+    // `ArgumentException: Undefined target method for patch method ...`，
+    // 而中央安装器 `LocalFixesMod.InstallPatchClass` 会把它记成一条
+    // `SafeLogError("Patch class ... failed to install ...")` —— **那是 Error 级，会刷红字**。
+    //
+    // 实测确认（2026-12-04，反编译 1.6.9676.17735 的 Assembly-CSharp）：
+    // `Verse.Map.FinalizeInit` 与 `Verse.MapDrawer.RegenerateEverythingNow` 在 1.6 里
+    // **都存在、都是 public、都是无参**，所以当前版本不会触发。
+    // 但只要将来某个版本改名/移除，或有人把这个 dll 放到比 1.6 更旧的运行时上，
+    // 就会在**安装阶段**刷红字 —— 这与本模组「旧版安静跳过」的硬要求直接冲突。
+    //
+    // 修法：改成「无目标的 `[HarmonyPatch]` + 自己解析 `TargetMethod()` + `Prepare()` 判定」。
+    // `Prepare()` 返回 false 时 Harmony 会整类跳过、**不抛异常**，
+    // 于是安装器看到的是「0 个目标方法」，只留一条安装日志，没有红字。
+    [HarmonyPatch]
     internal static class Patch_Map_FinalizeInit_HealTextureChain
     {
+        /// <summary>
+        /// 解析目标方法：`Verse.Map.FinalizeInit()`（无参）。
+        /// <para>显式传 `Type.EmptyTypes` 是为了避开同名重载导致的
+        /// `AmbiguousMatchException`（本文件另一处 `TryForgetListings` 是同一条纪律）。</para>
+        /// <para>返回 null 是**合法信号**：表示这个方法在当前运行时里不存在，
+        /// 由 <see cref="Prepare"/> 接手安静跳过。</para>
+        /// </summary>
+        private static MethodBase TargetMethod()
+        {
+            return AccessTools.Method(typeof(Map), nameof(Map.FinalizeInit), Type.EmptyTypes, null);
+        }
+
+        /// <summary>
+        /// Harmony 在安装前调用：目标方法不存在就返回 false，整个类不安装。
+        /// <para>**为什么不在这里打日志**：`Prepare` 在加载阶段跑，此时 `Log` 子系统刚起来、
+        /// 而且这条对 1.6 及更旧版本来说是**设计内的正常路径**，打出来纯属噪音。
+        /// 真正的「本项没生效」由重画入口那边的让路日志负责说明（一条，且带原因）。</para>
+        /// </summary>
+        private static bool Prepare()
+        {
+            return TargetMethod() != null;
+        }
+
         /// <summary>
         /// `Map.FinalizeInit` 之后跑：只设一个「待清理」标记，不做任何实际动作。
         /// <para>它是 Postfix 且**无返回值**（void），所以不影响原方法 —— 即使这里抛异常，
@@ -656,9 +823,29 @@ namespace GNH.LocalFixes
     /// <para>② **顺序对**：Prefix 在原方法之前，所以重画时拿到的是清理后重新解析的图。</para>
     /// <para>③ **能关掉**：Prefix 第一行就是开关判断，玩家关掉本项后它直接返回、什么都不做。</para>
     /// </summary>
-    [HarmonyPatch(typeof(MapDrawer), nameof(MapDrawer.RegenerateEverythingNow))]
+    // 加固理由与上一个入口完全相同（详见那里的大段说明），此处只重复一句：
+    // 不带守卫的特性写法在目标方法消失时会于**安装期**抛异常 → 中央安装器打 Error 红字。
+    [HarmonyPatch]
     internal static class Patch_MapDrawer_RegenerateEverythingNow_HealTextureChain
     {
+        /// <summary>
+        /// 解析目标方法：`Verse.MapDrawer.RegenerateEverythingNow()`（无参）。
+        /// <para>这是**真正干活的地方**：它由 `LongEventHandler.ExecuteWhenFinished` 在主线程执行，
+        /// 所以本 Prefix 一定在主线程，且排在重画之前。目标不在时返回 null，由
+        /// <see cref="Prepare"/> 让整个类不安装。</para>
+        /// </summary>
+        private static MethodBase TargetMethod()
+        {
+            return AccessTools.Method(typeof(MapDrawer), nameof(MapDrawer.RegenerateEverythingNow),
+                Type.EmptyTypes, null);
+        }
+
+        /// <summary>目标方法不存在就不安装本类（旧版本安静跳过，不留红字）。</summary>
+        private static bool Prepare()
+        {
+            return TargetMethod() != null;
+        }
+
         /// <summary>
         /// 重画之前尝试清理一次。**返回 void（不返回 bool）** —— 所以永远不阻断原方法，
         /// 无论清理成功、失败还是抛异常，原版的 `RegenerateEverythingNow` 都照常执行。

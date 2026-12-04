@@ -50,6 +50,28 @@
 	     `SRAELib.ThoughtDef_HediffAttraction` 不存在 → 找不到节点 → 返回 false
 	     → XmlExtensions 的 ErrorManager 把它记成一条红色 ERROR。
 
+	  ── 2026-12-04 订正：上面的 ① 说明「XML 层的版本守卫根本不可靠」 ──
+
+	    实测核对（本轮，1.6.9676.17735 的 Assembly-CSharp）：`Verse.MaterialDef`
+	    这个 C# 类型在 1.6 里确实**不存在**。所以守卫失效**不是因为它认错了类型**，
+	    而是因为它查的是 **XML 节点**而不是类型 —— 只要那台机器的 `Data\` 里有
+	    `<MaterialDef>` 节点（例如 1.6 引擎配 1.7 的数据），XML 守卫就会通过。
+
+	    结论：**任何靠 XML 节点猜游戏版本的写法都不可靠**，因为 Data 目录可以被替换。
+	    真正可靠的判据只有一条 —— 运行时问 dll 里有没有那个字段/类型。
+
+	    这正是现在的实现：`源码/XmlPatchGate.cs` 的
+	    `ShouldYieldByTargetState("RJW17_SraeLibFieldCleanup.xml")`
+	    会调 `SraeLibHasTargetField()`，按「`targetNullifyingHediffs` 字段在不在」分流：
+
+	      · 字段在（1.6 有效 dll / 作者已修好的新版）→ 整段让路，保护功能；
+	      · 字段不在（加载到旧 dll）→ 执行删除，恢复本来要修的问题；
+	      · 类型找不到（SRAE 没装）→ 照常走，xpath 0 命中且 success=Always，静默无事。
+
+	    所以下面那个 `//MaterialDef` 的 Test **现在只是第二道保险**，不再是主判据。
+	    它继续留着的理由：万一 C# gate 因为某种原因没挂上（例如开关总控被关），
+	    这一道在**纯 1.6 环境**下仍然是正确的（1.6 的 Data 没有 MaterialDef 节点）。
+
 	  模板 §1.2 的硬要求是「被补的模组缺失时，必须不崩、不刷红字、安静跳过」，
 	  所以这里补两层：
 

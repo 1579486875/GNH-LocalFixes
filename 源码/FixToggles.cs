@@ -1586,6 +1586,51 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
         }
 
         /// <summary>
+        /// 某个开关 id 登记的前置模组**是不是确实不在场**。
+        ///
+        /// <para>
+        /// 命名故意是「Missing」而不是「Present」：调用方要的是一份**证据** ——
+        /// 「我能证明这个补丁的目标模组没装」。只有 true 才是证据。
+        /// </para>
+        /// <para>
+        /// **没登记过前置的项返回 false**（= 证明不了），调用方必须保守处理：
+        /// 不能因为「证明不了」就当成「目标不在场」，那样会把 xpath 写错之类的真缺陷一起放过。
+        /// </para>
+        /// <para>
+        /// 2026-12-04 新增。起因是独立代码复核指出：`XmlPatchGate` 的 `Complete()` 过滤
+        /// 原先只看「Apply 返回了 false」，而 false 既可能是「目标模组没装」，
+        /// 也可能是「xpath 写错了」—— 两者被一视同仁地降级成普通 Message，
+        /// 真缺陷就此静默。修法就是拿这个函数当**唯一**的兜底依据。
+        /// </para>
+        /// </summary>
+        /// <param name="toggleId">开关 id（来自 <c>XmlPatchGate.Resolve</c>）。</param>
+        /// <returns>true = 登记过前置且确实不在场（可以静默兜底）；false = 在场或无法证明。</returns>
+        internal static bool IsRequiredModMissing(string toggleId)
+        {
+            try
+            {
+                if (toggleId.NullOrEmpty())
+                {
+                    return false;
+                }
+                string modId;
+                if (!requiresModById.TryGetValue(toggleId, out modId) || modId.NullOrEmpty())
+                {
+                    // 压根没登记前置 —— 证明不了任何事。
+                    // 【37】就是这种：它删的是「任何模组写错的 HediffStage.visible」，
+                    // 没有单一目标模组，硬填一个反而会误报。
+                    return false;
+                }
+                return !AnyModActive(modId);
+            }
+            catch (System.Exception)
+            {
+                // 判定本身出错时按「证明不了」处理 —— 宁可多一条红字，也不掩盖真缺陷。
+                return false;
+            }
+        }
+
+        /// <summary>
         /// 某一项当前的状态。判据只有两条，且都是**能确定**的：
         ///   ① 开关是不是关着；
         ///   ② 登记过的前置模组在不在场（值可以是 `;` 分隔的多个，任一在场即算可用 —— 见 `AnyModActive`）。

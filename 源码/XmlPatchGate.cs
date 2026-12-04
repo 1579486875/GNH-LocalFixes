@@ -100,15 +100,42 @@ namespace GNH.LocalFixes
         ///   反编译 <c>Verse.PatchOperation.Apply</c>：
         ///   · <c>ApplyWorker</c> 正常返回 false → <c>Apply</c> 返回 false，**不打日志**；
         ///   · <c>ApplyWorker</c> 抛异常          → <c>Apply</c> 内部**已经** Log.Error 过一次。
-        ///   所以「返回 false 且日志里没有 Error」精确等于「目标不在场」。
-        ///   真出错（xpath 语法错、类型解析失败……）在 Apply 那一层就已经红过了，
-        ///   这里放过 Complete 的那条 failed，不会让任何真问题被埋掉。
+        ///
+        ///   ⚠ **2026-12-04 订正（独立代码复核指出，这是个真缺陷）**：
+        ///   上面这段原本接着写「所以『返回 false 且日志里没有 Error』精确等于『目标不在场』」
+        ///   —— **那个推论不成立**。`ApplyWorker` 返回 false 的原因至少有三类：
+        ///     ① 目标模组/Def 确实不在场            ← 设计内，应当静默；
+        ///     ② xpath 语法合法但**写错了**，0 命中  ← **真缺陷**，必须暴露；
+        ///     ③ 上游改了结构，谓词不再匹配          ← **真缺陷**，必须暴露。
+        ///   而这三类在 `Apply` 这一层长得**一模一样**（都是静默返回 false）。
+        ///
+        ///   旧实现把三类都记进来、都让 `Complete()` 放过，于是 ②③ 这类真缺陷
+        ///   被降级成一条普通 Message —— 正是本模板最反对的「静默失效」。
+        ///
+        ///   现在改成两个条件同时成立才登记：
+        ///     · 这一条的开关**登记过**前置模组（`FixToggles.requiresModById`）；
+        ///     · 且那个前置模组**确实没启用**（`FixToggles.IsRequiredModMissing`）。
+        ///   证明不了的一律不登记，让 `Complete()` 正常报 ERROR。
+        ///   代价是「没登记前置的项」在目标缺失时会多一条红字 ——
+        ///   那是**可以接受**的：宁可多一条红字让人来看，也不让真缺陷消失。
+        ///
+        ///   另外，**记账粒度**也从「文件名」改成了「Operation 对象身份」——
+        ///   旧写法下同一文件里只要有一条操作失败，整个文件所有操作的 `Complete()` 都会被放过。
         /// </summary>
-        private static readonly HashSet<string> failedFiles =
-            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private static readonly HashSet<PatchOperation> failedOperations =
+            new HashSet<PatchOperation>();
 
         /// <summary>已经为「目标不在场」打过说明日志的文件名（一个文件只打一次）。</summary>
         private static readonly HashSet<string> reportedMissingTarget =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// 已经为「**无法解释的**未命中」打过警告的文件名（一个文件只打一次）。
+        /// <para>2026-12-04 新增：这一类是「操作失败了，但目标模组明明在场」——
+        /// 典型成因是 xpath 写错、或上游改结构。它**不会被兜底**，会照常报 ERROR，
+        /// 这条 Warning 只是提前把「该去看哪一行」指出来，避免玩家对着红字无从下手。</para>
+        /// </summary>
+        private static readonly HashSet<string> reportedUnexplained =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>已经为「上游已自行修好」打过说明日志的文件名（一个文件只打一次）。</summary>
@@ -349,7 +376,28 @@ namespace GNH.LocalFixes
                 {
                     return;    // 不是本模组的文件，一概不碰
                 }
-                failedFiles.Add(fileName);
+
+                // ── 2026-12-04 改：只有**能证明**目标确实不在场时才兜底 ──
+                //
+                // 判据：这个开关登记过前置模组，且那个模组确实没启用。
+                // 证明不了的一律不登记 —— 让 `Complete()` 照常把这条报成 ERROR。
+                // 宁可多一条红字让人来看，也不让 xpath 写错这类真缺陷被静默吃掉。
+                if (!FixToggles.IsRequiredModMissing(toggleId))
+                {
+                    if (reportedUnexplained.Add(fileName))
+                    {
+                        LocalFixesMod.SafeLogWarning(
+                            "[GNH LocalFixes] XML 补丁有一条操作没命中，但**目标模组看起来在场**："
+                            + fileName + " [" + toggleId + "]。"
+                            + "这不是「目标没装」能解释的情形 —— 很可能是 xpath 写错了，"
+                            + "或者目标模组升级后改了结构。为了不让真问题被埋掉，"
+                            + "这一条会照常报错（不会像「目标缺失」那样被静默兜底）。"
+                            + "请把这一行连同 Player.log 反馈给作者。");
+                    }
+                    return;
+                }
+
+                failedOperations.Add(__instance);
                 if (reportedMissingTarget.Add(fileName))
                 {
                     LocalFixesMod.SafeLogMessage(
@@ -666,13 +714,20 @@ namespace GNH.LocalFixes
         {
             try
             {
-                string fileName;
-                string toggleId;
-                if (!Resolve(op, out fileName, out toggleId))
-                {
-                    return false;
-                }
-                return failedFiles.Contains(fileName);
+                // 2026-12-04 改：按 **Operation 对象身份**判断，不再按文件名。
+                //
+                // 旧写法是 `failedFiles.Contains(fileName)` —— 粒度错配：
+                // 同一文件里 A 操作因为「前置模组没装」失败并被登记后，
+                // B 操作哪怕是因为 xpath 写错而失败，`Complete()` 也会被一起放过。
+                //
+                // 现在 `failedOperations` 里存的是**具体那个对象**，
+                // 只有它自己那条 `Complete()` 会被放过，同文件的其它操作照常报错。
+                //
+                // 顺带解决另一个问题：`failedOperations` 是对象集合，
+                // 而每一轮 `ApplyPatches` 都会重新解析 XML 生成**新对象**，
+                // 所以旧轮次的记账天然不会污染新轮次（旧 `failedFiles` 按文件名永久缓存，
+                // 热重载后会一直生效，把后续轮次的真失败也吃掉）。
+                return failedOperations.Contains(op);
             }
             catch (Exception)
             {
@@ -739,8 +794,9 @@ namespace GNH.LocalFixes
 
             // ② 目标模组 / Def 不在场，ApplyWorker 正常返回了 false —— 那是设计内的
             //    让路，Apply 的后置已经打过一条说明，这里不再补一条 ERROR。
-            //    （判据见 Patch_PatchOperation_Apply.failedFiles 的注释：
-            //     真正的故障在 Apply 那一层就已经 Log.Error 过了。）
+            //    ⚠ 2026-12-04 订正：判据**不是**「Apply 返回了 false」（那太宽，会把
+            //      xpath 写错也一起放过），而是「这条开关登记的前置模组确实没启用」——
+            //      见 Patch_PatchOperation_Apply.failedOperations 的字段注释。
             if (Patch_PatchOperation_Apply.IsKnownMissingTarget(__instance))
             {
                 return false;

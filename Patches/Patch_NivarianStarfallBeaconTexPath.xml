@@ -36,9 +36,15 @@
       （目录 StarfallBeacon / VerdantLocus 首字母大写、文件名全小写），
       图是同一套涅瓦莲美术、同一张原件，所以**视觉呈现与作者原意完全一致**。
 
-    ── 为什么必须加 findMod 守卫 ─────────────────────────────────────────
+    ── 为什么必须加「目标存在」守卫 ───────────────────────────────────────
       texPath 指向的是**另一个模组**的 Textures。主包没启用时改完照样找不到图，
-      所以整段包在 <PatchOperationFindMod> 里：主包不在就整段跳过。
+      所以每条 Replace 前面都必须有 Test 守着。
+
+      ⚠ 2026-12-04 订正（留痕，不覆盖）：本节原先写的是
+        「所以整段包在 PatchOperationFindMod 里：主包不在就整段跳过」，
+        但**实现里从来没有 FindMod** —— 见下方「刻意不用 FindMod」那段说明
+        （FindMod 比的是模组显示名而不是 packageId，写 packageId 会永远不命中）。
+        这份注释在这里过期了很久，是「注释与实现相反」的又一例。
 
     ── 顺带说明：RimImmortal 那条「缺贴图」**不是缺贴图**，别去改它 ────────
       日志里还有一条 'Could not load Texture2D at Ability/InternalPellet/RI_Ability_InternalFunction'。
@@ -48,34 +54,59 @@
       不是当前 def 的问题 —— 改当前 def 毫无意义，反而会破坏正常的图标。
     ══════════════════════════════════════════════════════════════════════════
   -->
+  <!-- ══════════════════════════════════════════════════════════════════════
+       2026-12-04 结构性修复：两件收藏品各自独立守卫，不再让第一件给第二件当守卫
+
+       旧结构是**一个** Sequence，里面「Test(StarfallBeacon) → Replace(StarfallBeacon)
+       → Replace(VerdantBlessing)」。因为 `PatchOperationSequence` 是**短路**的
+       （Verse.PatchOperationSequence.ApplyWorker：任一子项返回 false 就 return false），
+       一旦上游作者把 StarfallBeacon 那条修好了（或那件物品被移除），
+       第一个 Test 就 0 命中 → **整段停止** → VerdantBlessing 那条永远不被执行。
+       症状是「只修好一件、另一件继续紫白方块」，而日志里一条错都没有（外层 success=Always）。
+
+       现在拆成两个互不影响的 Operation，各自「Test 自己的旧值 + Replace 自己」。
+       代价是每次加载多解析一个 Operation（微秒级），换来的是「各修各的」。
+       ══════════════════════════════════════════════════════════════════════ -->
+
+  <!-- ── 第 1 件：星陨信标 NR_RSMF_Collections_StarfallBeacon ────────────── -->
+  <!-- 守卫：目标 def 与那条「写短了」的 texPath 都必须真的存在。
+       ⚠ 这里刻意**不用** PatchOperationFindMod —— 它比的是模组**显示名**而不是
+         packageId（反编译 ModLister.HasActiveModWithName 只有 mod.Name == name），
+         写 packageId 会永远不命中。用 Test 直接验节点，最稳。
+       ⚠ Test 里的 [text()="旧值"] 谓词是刻意加的：上游作者一旦自己修好，
+         这里就 0 命中、整段安静跳过，不会把作者修好的新值又改回去。 -->
   <Operation Class="PatchOperationSequence">
     <success>Always</success>
     <operations>
-
-      <!-- 守卫：目标 def 与那条「写短了」的 texPath 都必须真的存在。
-           ⚠ 这里刻意**不用** PatchOperationFindMod —— 它比的是模组**显示名**而不是
-             packageId（反编译 ModLister.HasActiveModWithName 只有 mod.Name == name），
-             写 packageId 会永远不命中。用 Test 直接验节点，最稳。 -->
       <li Class="PatchOperationTest">
         <xpath>Defs/ThingDef[defName="NR_RSMF_Collections_StarfallBeacon"]/graphicData/texPath[text()="Nivarian/Building/starfall_beacon"]</xpath>
       </li>
+      <li Class="PatchOperationReplace">
+        <success>Always</success>
+        <xpath>Defs/ThingDef[defName="NR_RSMF_Collections_StarfallBeacon"]/graphicData/texPath</xpath>
+        <value>
+          <texPath>Nivarian/Building/StarfallBeacon/starfall_beacon</texPath>
+        </value>
+      </li>
+    </operations>
+  </Operation>
 
-        <li Class="PatchOperationReplace">
-          <success>Always</success>
-          <xpath>Defs/ThingDef[defName="NR_RSMF_Collections_StarfallBeacon"]/graphicData/texPath</xpath>
-          <value>
-            <texPath>Nivarian/Building/StarfallBeacon/starfall_beacon</texPath>
-          </value>
-        </li>
-
-        <li Class="PatchOperationReplace">
-          <success>Always</success>
-          <xpath>Defs/ThingDef[defName="NR_RSMF_Collections_VerdantBlessing"]/graphicData/texPath</xpath>
-          <value>
-            <texPath>Nivarian/Building/VerdantLocus/lotus</texPath>
-          </value>
-        </li>
-
+  <!-- ── 第 2 件：翠华祝福 NR_RSMF_Collections_VerdantBlessing ────────────── -->
+  <!-- 与第 1 件完全对称、完全独立：即使第 1 件已经不需要修，这一件照样会被检查。
+       旧 texPath 是 Nivarian/Building/lotus（缺 VerdantLocus/ 那一层）。 -->
+  <Operation Class="PatchOperationSequence">
+    <success>Always</success>
+    <operations>
+      <li Class="PatchOperationTest">
+        <xpath>Defs/ThingDef[defName="NR_RSMF_Collections_VerdantBlessing"]/graphicData/texPath[text()="Nivarian/Building/lotus"]</xpath>
+      </li>
+      <li Class="PatchOperationReplace">
+        <success>Always</success>
+        <xpath>Defs/ThingDef[defName="NR_RSMF_Collections_VerdantBlessing"]/graphicData/texPath</xpath>
+        <value>
+          <texPath>Nivarian/Building/VerdantLocus/lotus</texPath>
+        </value>
+      </li>
     </operations>
   </Operation>
 </Patch>
