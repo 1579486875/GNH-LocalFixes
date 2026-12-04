@@ -173,6 +173,23 @@ namespace GNH.LocalFixes
         {
             _pending = true;
             _done = false;
+
+            // ⚠ 2026-12-04 加：**运行时自证**。
+            //
+            // 起因（R30 追查发现的真问题）：这个方法是 `Map.FinalizeInit` 的 Postfix，
+            // 原先一行日志都不打。于是「它到底有没有被调用」在日志里完全看不出来 ——
+            // 实测 2026-12-04 12:34 那次进地图，`Map.FinalizeInit` 装了（installed 日志有），
+            // 但 `【断链修复】` 一条都没有（Heal 一旦跑就会无条件打「第 N 次清理」）。
+            // 两种可能分不清：① 这个 Postfix 没被调用；② 被调用了但 Heal 的守卫拦住了。
+            //
+            // 加这一条之后，三种状态都能一眼分开：
+            //   · 有「已排队」但没有「第 N 次清理」 → 是 Heal 的守卫拦住了（_done / 开关 / 时机）
+            //   · 连「已排队」都没有                   → 是 Postfix 没挂上 / Map.FinalizeInit 没跑
+            //   · 两条都有                             → 正常生效
+            //
+            // 用 Message 不用 Warning：这是设计内的正常路径，不该出现在「红字」里。
+            Log.Message(LogTag + "已排队：下一次地图重画前会清理一次目录解析缓存"
+                + "（等 MapDrawer.RegenerateEverythingNow 的 Prefix 触发）。");
         }
 
         /// <summary>
