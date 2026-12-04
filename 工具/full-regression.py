@@ -37,7 +37,7 @@ GATES = {
         ('版本号一致性', '工具/check-version-consistency.py', [], True),
         ('开关表一致性', '工具/verify-toggles.py', [], True),
         # 2026-11-16 加（审查 §1.1「开关存在 ≠ 开关有效」）：
-        # 逐个核对 76 个开关是否真的连到实现 —— patchClassName / xmlPatchFile / TryInstall 三条路。
+        # 逐个核对 86 个开关是否真的连到实现 —— patchClassName / xmlPatchFile / TryInstall 三条路。
         # 第一版拿 id 字面量 grep，误报 30 个；正确口径见脚本头部注释。
         ('开关接线', '工具/audit-toggle-wiring.py', [], True),
         ('编号审计', '工具/audit-numbering.py', [], True),
@@ -101,7 +101,7 @@ GATES = {
         # 为什么单独一道：docstats 只查 About.xml 与 README，宣传文案是独立仓库（GNH-Workshop-Copy），
         # 本轮发现「繁」写着「18 個補丁檔案」而实际 22 个，从来没被任何脚本核对过。
         ('工坊简介三语数字', '工具/核对工坊文案.py', [], True),
-        # 2026-12-03 加：模板 §0.2「保意图分级」—— 84 个开关必须都能标出档位，
+        # 2026-12-03 加：模板 §0.2「保意图分级」—— 86 个开关必须都能标出档位，
         # 且不许出现「⚠ 需人工确认」或「⛔ 破坏意图」。
         # 判据来源：每个 Entry 的 Desc 里有没有「牺牲某块」的措辞；
         # 那 13 条自动判据分不清的已人工逐条定性（写在 工具/保意图标档.py 的 MANUAL 里）。
