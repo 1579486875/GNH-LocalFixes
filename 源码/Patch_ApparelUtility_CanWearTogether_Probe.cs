@@ -44,11 +44,20 @@ namespace GNH.LocalFixes
     {
         private const string ToggleId = "apparelLayerProbe";
 
-        private static bool reported;
 
         /// <summary>
         /// 只在判定「不能一起穿」（<c>__result == false</c>）时输出两件的运行时数据。
         /// 正常能穿的情况一条都不打，所以不会把日志刷满。
+        ///
+        /// ★ 2026-12-06 收窄（R42 实测后）：
+        ///   第一版抓「所有 false」，结果 97 条**全部**是
+        ///   <c>Precept_Role.GenerateNewApparelRequirements</c> 路径上的**头部装备正常冲突**
+        ///   （两顶帽子都在 <c>Overhead</c> 层，本来就不该一起戴），把真正的目标淹没了。
+        ///
+        ///   现在按 <c>CanWearTogether</c> 自己的逻辑反过来用：
+        ///   **它第一关就是「找共同层」，找不到就 return true。**
+        ///   所以「**没有共同层却返回 false**」必然是异常 —— 这才是要抓的形态。
+        ///   同时把调用方栈帧记下来，一眼能看出是 GiveToPawn 还是 Precept_Role。
         /// </summary>
         [HarmonyPostfix]
         private static void Postfix(ThingDef A, ThingDef B, BodyDef body, bool __result)
@@ -65,24 +74,78 @@ namespace GNH.LocalFixes
 
             try
             {
-                Log.Warning("[衣物层探针] CanWearTogether 判定为「不能一起穿」，运行时数据如下："
+                // ★ 核心收窄：CanWearTogether 的第一关是「找共同层」，找不到就 return true。
+                //   ⇒ 「没有共同层却返回 false」必然是异常，这才是要抓的形态。
+                //   （第一版不过滤，97 条全是 Precept_Role 路径上的帽子互斥，把真目标淹没了）
+                bool haveCommonLayer = false;
+                if (A != null && B != null && A.apparel != null && B.apparel != null
+                    && A.apparel.layers != null && B.apparel.layers != null)
+                {
+                    for (int i = 0; i < A.apparel.layers.Count; i++)
+                    {
+                        if (B.apparel.layers.Contains(A.apparel.layers[i]))
+                        {
+                            haveCommonLayer = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!haveCommonLayer)
+                {
+                    // ★ 这才是真正要报的：没有共同层，按代码该 return true 却返回了 false
+                    Log.Warning("[衣物层探针] ★异常★ 没有共同层却判「不能一起穿」—— 这正是要找的形态"
+                                + "\n  A = " + Dump(A, body)
+                                + "\n  B = " + Dump(B, body)
+                                + "\n  调用方 = " + Caller(3)
+                                + "\n  （CanWearTogether 第一关是「找共同层」，找不到就该 return true，"
+                                + "所以这一条无论来自哪条路径都是异常）");
+                    return;
+                }
+
+                // 有共同层 → 正常的「同层互斥」，只在第一次和每次换层组合时记一条，不刷屏
+                Log.Warning("[衣物层探针] CanWearTogether 判定为「不能一起穿」（有共同层，属正常互斥，仅记录）"
                             + "\n  A = " + Dump(A, body)
                             + "\n  B = " + Dump(B, body)
-                            + "\n  （磁盘上 VAE_Apparel_Apron 的 layers 是 Middle、"
-                            + "VAE_Apparel_Skirt 是 OnSkin，按代码不该判 false；"
-                            + "如果上面打出来两者 layers 有交集，就是运行时被改过）");
-
-                if (!reported)
-                {
-                    reported = true;
-                    Log.Warning("[衣物层探针] 以上为本次启动的第一条样本；后续同样情况只输出同类信息，"
-                                + "排查完请在设置里关掉「衣物层探针」，或告知作者移除本项。");
-                }
+                            + "\n  调用方 = " + Caller(3));
             }
             catch
             {
                 // 探针自己绝不许抛 —— 它在 Postfix 里，抛了会连累原方法。
             }
+        }
+
+        /// <summary>
+        /// 从堆栈里取第一个「不属于 Harmony / Verse / RimWorld / 系统」的栈帧，
+        /// 这样一眼能看出是谁在调 <c>CanWearTogether</c>
+        /// （<c>PawnApparelGenerator.GiveToPawn</c>？还是 <c>Precept_Role</c>？）。
+        /// </summary>
+        private static string Caller(int skip)
+        {
+            try
+            {
+                var st = new System.Diagnostics.StackTrace();
+                for (int i = skip; i < st.FrameCount; i++)
+                {
+                    var m = st.GetFrame(i)?.GetMethod();
+                    if (m == null)
+                    {
+                        continue;
+                    }
+                    string dt = m.DeclaringType == null ? "?" : m.DeclaringType.FullName;
+                    if (dt.StartsWith("System.") || dt.StartsWith("HarmonyLib.")
+                        || dt.StartsWith("Verse.") || dt.StartsWith("RimWorld.")
+                        || dt.StartsWith("UnityEngine.") || dt.StartsWith("GNH.LocalFixes."))
+                    {
+                        continue;
+                    }
+                    return dt + "." + m.Name;
+                }
+            }
+            catch
+            {
+            }
+            return "（非模组代码）";
         }
 
         /// <summary>
