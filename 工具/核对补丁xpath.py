@@ -290,6 +290,53 @@ def main():
             if not xp:
                 continue
 
+            # ★ 取它所属的 Operation Class（2026-12-05 第六版）
+            #
+            # 这一步是本工具能不能给出有用结论的关键。RimWorld 里不同 Operation
+            # 的 xpath 语义**完全不同**，0 命中的含义也因此不同：
+            #
+            #   Remove        xpath 指向「要删的东西」  → 0 命中 = 没有可删，正常
+            #   Replace       xpath 指向「要改的东西」  → 0 命中 = 没有可改，正常
+            #   Conditional   xpath 是**探测**          → 0 命中 = 走 nomatch 分支，正常
+            #   Test          xpath 是**判断**          → 0 命中 = 条件不满足，正常
+            #   FindMod       同上（它看 mods 列表，不看 xpath）
+            #   Add           xpath 指向「父节点」      → 0 命中 = **想加却没地方加，真问题**
+            #
+            # 前五版没做这个区分，把 20 条本来就正常的报成了 🔍。
+            op_cls = ''
+            p = xp_el.getparent()
+            depth = 0
+            while p is not None and depth < 6:
+                c = p.get('Class') or ''
+                if c.startswith('PatchOperation') or c.startswith('PatchOperationFindMod'):
+                    op_cls = c
+                    break
+                p = p.getparent()
+                depth += 1
+
+            # ★ 再向上找一层：这条 operation 是不是在某个 Conditional / FindMod
+            #   的 match / nomatch 分支里？（2026-12-05 第八版）
+            #
+            #   实例：MiliraApparelPathsDedupe.xml 的结构是
+            #       <Operation Class="PatchOperationConditional">
+            #         <xpath>…/individualPaths/li[key="Apparel_BodyStrap"][2]</xpath>   ← 探测
+            #         <match Class="PatchOperationSequence">
+            #           <li Class="PatchOperationAdd">
+            #             <xpath>…/individualPaths</xpath>                            ← 这一条
+            #
+            #   上面的循环找到的最近 Class 是 `Add`，会误判成「Add 0 命中 = 可能有问题」。
+            #   但实际它**只在探测命中时才执行** —— 探测不到就没有 Add 这回事。
+            in_guard = False
+            q = xp_el.getparent()
+            dd = 0
+            while q is not None and dd < 8:
+                c = q.get('Class') or ''
+                if c in ('PatchOperationConditional', 'PatchOperationFindMod'):
+                    in_guard = True
+                    break
+                q = q.getparent()
+                dd += 1
+
             # 定目标模组：先看 xpath 里的 defName，再退回 requiresModById
             mod_dir = None
             src = ''
@@ -304,7 +351,7 @@ def main():
 
             doc = collect_defs_doc(mod_dir)
             n = evaluate(doc, xp)
-            rows.append((f, xp, n, src or '（无目标线索）'))
+            rows.append((f, xp, n, src or '（无目标线索）', op_cls, in_guard))
 
     # 输出
     print('=' * 78)
@@ -313,50 +360,64 @@ def main():
     syntax_err = 0
     look = 0
     guarded = 0
-    for f, xp, n, src in rows:
-        # ★ 判据分四档（2026-12-05 第五版，抽验三条后定的）：
+    benign = 0
+    for f, xp, n, src, op_cls, in_guard in rows:
+        short_cls = (op_cls or '').replace('PatchOperation', '') or '?'
+        # ★ 判据分五档（2026-12-05 第六版，抽验 20 条之后定的）：
         #
-        #   ✅ 命中          —— xpath 在真实文档上匹配到了
-        #   ⚠ 守卫已满足     —— 带 `not()` 的守卫语义，0 命中说明「早修好了」，正常
-        #   ⚠ 目标不在场     —— 连文档都建不起来（模组没装），正常让路
-        #   🔍 需人工确认     —— 0 命中但没守卫。
-        #                       **不判死**，因为本工具已知有三类局限（见文件头）：
-        #                         1. 全局 xpath（如 `//MaterialDef`）没有单一目标模组
-        #                         2. 索引会把「引用」当成「定义」（如某模组引用了 Milira_Race，
-        #                            就被当成米莉拉本体）
-        #                         3. 合并文档可能因个别文件不合法而缺内容
-        #   ❌ 语法错误      —— 只有这个才让 --check 失败
-        has_guard = 'not(' in xp
+        #   ✅ 命中                  —— 在真实文档上匹配到了
+        #   ⚠ 该 Operation 的 0 命中本来就是正常的（见下）
+        #   ⚠ 目标不在场             —— 文档建不起来
+        #   🔍 需人工确认             —— Add 类 0 命中，或判据不明
+        #   ❌ 语法错误               —— 只有这个让 --check 失败
+        #
+        # 「0 命中本来就正常」的四种 Operation：
+        #   Remove / Replace —— xpath 指向「要删/要改的东西」，没有就是没有
+        #   Conditional / Test / FindMod —— xpath 是**探测/判断**，0 命中走另一分支
+        BENIGN = {'Remove', 'Replace', 'Conditional', 'Test', 'FindMod',
+                  'PatchOperationRemove', 'PatchOperationReplace',
+                  'PatchOperationConditional', 'PatchOperationTest'}
+        # ★ 第七版补：Add / AddModExtension 如果 xpath 里带 `not(...)`，那也是**守卫**
+        #   —— 语义是「还没有才加」。已经加过了 → 0 命中 → 正常。
+        #   实例：`Defs/RoyalTitleDef[...][not(modExtensions/li[@Class="…"])]`
+        #         `Defs/JoyGiverDef[defName="Play_MusicalInstrument"]/thingDefs[not(li="Joy_Piano")]`
+        guarded_add = ('not(' in xp) and short_cls in ('Add', 'AddModExtension',
+                                                      'PatchOperationAdd',
+                                                      'PatchOperationAddModExtension')
+        is_benign = (short_cls in BENIGN) or guarded_add
 
         if n == -2:
             mark, note = '❌', '（xpath 语法错误）'
             syntax_err += 1
         elif n == -1:
             mark, note = '⚠', '（目标模组不在场 / 文档建不起来，正常让路）'
-        elif n == 0 and has_guard:
-            mark, note = '⚠', '（带 not() 守卫，0 命中 = 已经修好，正常）'
-            guarded += 1
+        elif n == 0 and is_benign:
+            mark, note = '⚠', '（%s 的 xpath 0 命中本来就是正常的）' % short_cls
+            benign += 1
+        elif n == 0 and in_guard:
+            mark, note = '⚠', '（在 Conditional/FindMod 的 match|nomatch 里，只在探测命中时才执行）'
+            benign += 1
         elif n == 0:
-            mark, note = '🔍', '（0 命中，需人工确认：可能是全局 xpath / 索引歧义 / 真的写错）'
+            mark, note = '🔍', '（%s 类 0 命中，需人工确认）' % short_cls
             look += 1
         else:
             mark, note = '✅', '（命中 %d）' % n
-        print('\n  %s %s' % (mark, xp[:96]))
+        print('\n  %s [%-14s] %s' % (mark, short_cls, xp[:82]))
         print('      补丁: %-42s %s' % (f, note))
         if src:
             print('      目标: %s' % src)
 
     print()
     print('-' * 78)
-    print('✅ 命中 %d ／ ⚠ 守卫已满足/不在场 %d ／ 🔍 需人工确认 %d ／ ❌ 语法错误 %d' % (
-        sum(1 for _, _, n, _ in rows if isinstance(n, int) and n > 0),
-        guarded + sum(1 for _, _, n, _ in rows if n == -1),
+    print('✅ 命中 %d ／ ⚠ 正常（守卫/不在场/该 Operation 本就如此）%d ／ 🔍 需人工确认 %d ／ ❌ 语法错误 %d' % (
+        sum(1 for r in rows if isinstance(r[2], int) and r[2] > 0),
+        benign + sum(1 for r in rows if r[2] == -1),
         look, syntax_err))
     if check and syntax_err:
         print('\n❌ --check：有 %d 条 xpath 语法错误' % syntax_err)
         return 1
     if check and look:
-        print('\nℹ --check：%d 条「需人工确认」已列出（不判失败，见文件头的已知局限）' % look)
+        print('\nℹ --check：%d 条「需人工确认」已列出（不判失败）' % look)
     return 0
 
 
