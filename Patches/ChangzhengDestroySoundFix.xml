@@ -35,7 +35,7 @@
 	-->
 	<Operation Class="PatchOperationReplace">
 		<success>Always</success>
-		<xpath>//ThingDef[destroySound="BuildingDestroyed_Metal_Large"]/destroySound</xpath>
+		<xpath>//ThingDef/building/destroySound[text()="BuildingDestroyed_Metal_Large"]</xpath>
 		<value>
 			<destroySound>BuildingDestroyed_Metal_Big</destroySound>
 		</value>
