@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+
+	<!--
+	  MihoRemoteRepairerPartFix.xml —— 给「远程维修器」补上安装部位
+
+	  ── 症状 ──
+	  日志（每次生成带那两个背景的小人都会刷）：
+	      RemoteRepairerImplant has null Part. It should be set before PostAdd.
+
+	  ── 调用链 ──
+	      PawnGenerator.GenerateInitialHediffs
+	        → AlienRace.HarmonyPatches.GenerateInitialHediffsPostfix   （HAR）
+	          → Pawn_HealthTracker.AddHediff(def, part: null, …)
+	            → Hediff_Level.PostAdd  → Log.Error
+
+	  ── 根因（两层，都可复验）──
+	  ① 「美狐族 / Miho」的两个童年背景
+	         Miho_Child_TinkerFox / Miho_Child_TinkerFoxTwo
+	     在 <forcedHediffs> 里直接写了 RemoteRepairerImplant：
+	         steamapps\workshop\content\294100\2816826107\1.6\Defs\BackstoryDefs\
+	             BackstoriesMiho_Tinker.xml
+	  ② HAR 的补丁是这么给部位的：
+	         RecipeDef rd = DefDatabase<RecipeDef>.AllDefs.FirstOrDefault(x => x.addsHediff == hd);
+	         if (rd != null) 随机取一个部位;
+	         pawn.health.AddHediff(hd, part, …);     // 找不到配方 → part 仍是 null
+	     而 RemoteRepairerImplant 在原版里**没有** addsHediff 的手术配方 ——
+	     它是「自植入物品」，部位写在 ThingDef RemoteRepairer 的
+	     CompProperties_UseEffectInstallImplant/bodyPart = Brain 里。
+	     所以 HAR 的反查永远失败。
+
+	  ── 本项怎么修 ──
+	  给 RemoteRepairerImplant 补一个 <defaultInstallPart>Brain</defaultInstallPart>。
+	  Verse.Pawn_HealthTracker.AddHediff 里有现成的兜底：
+
+	      if (part == null && hediff.def.defaultInstallPart != null)
+	          part = pawn.RaceProps.body.AllParts
+	                     .Where(x => x.def == hediff.def.defaultInstallPart)
+	                     .RandomElement();
+	      if (part != null) hediff.Part = part;
+
+	  ⇒ 补上这个字段之后，HAR 传 null 也会被自动填成 Brain。
+
+	  ★ 为什么不是「把 forcedHediffs 里那行删掉」（问题报告的 P1 方案）：
+	    那样确实不报错了，但**也把「远程修理」能力一起拿走了** ——
+	    Hediff 本身带着 HediffCompProperties_GiveAbility → RemoteRepair。
+	    补部位是「保意图」的修法：能力还在，只是挂到了正确的部位上。
+	    （模板 §0.2 保意图三问：原作者显然是想给这个背景一个小人远程修理能力。）
+
+	  ★ 部位选 Brain 的依据：原版 ThingDef「RemoteRepairer」的
+	    CompProperties_UseEffectInstallImplant 写的正是 <bodyPart>Brain</bodyPart>。
+
+	  ★ 安全边界：
+	    · 用 [not(defaultInstallPart)] 守卫 —— 原版哪天自己补了这个字段，本项自动让路；
+	    · success=Always —— 没装 Biotech（这个 Def 不存在）时安静跳过；
+	    · 万一某个种族的身体里没有 Brain，RandomElement() 会打一条 Log.Error 并返回 null，
+	      不会崩（GenCollection.RandomElement 对空集合有判空）。
+	-->
+
+	<Operation Class="PatchOperationAdd">
+		<success>Always</success>
+		<xpath>Defs/HediffDef[defName="RemoteRepairerImplant"][not(defaultInstallPart)]</xpath>
+		<value>
+			<defaultInstallPart>Brain</defaultInstallPart>
+		</value>
+	</Operation>
+
+</Patch>

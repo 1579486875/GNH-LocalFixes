@@ -148,6 +148,12 @@ MANUAL = {
         ("✅ 保意图", "修的是重复键（先删全部再加回恰好一条），正常时 xpath 不命中、一个字节都不改"),
     "xmlVoeSushiMigration":
         ("✅ 保意图", "按上游给出的合并关系把 8 条换成 4 条，数值照抄原文件"),
+    "xmlMihoRemoteRepairerPart":
+        ("✅ 保意图",
+         "**是补不是删** —— 给原版 HediffDef 补一个 defaultInstallPart=Brain。"
+         "那个 Hediff 带着 GiveAbility（远程修理），删掉 forcedHediffs 那行会把能力一起拿走；"
+         "补部位既消掉了「has null Part」红字，又保住了原作者想给工匠狐的能力，"
+         "不删任何东西、不改任何数值"),
 }
 
 

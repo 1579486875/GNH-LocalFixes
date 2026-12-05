@@ -256,6 +256,12 @@
   <GNH_LocalFixes_Toggle_xmlChangzhengDestroySound>【77】長征工業寫錯的破壞音效名</GNH_LocalFixes_Toggle_xmlChangzhengDestroySound>
   <GNH_LocalFixes_Toggle_xmlChangzhengDestroySound_Desc>問題：長征工業合作社——電力系統（ChangzhengCoop.Power）的兩棟建築（聚變電站、核鍋爐）把破壞音效寫成了 BuildingDestroyed_Metal_Large，而原版只有 _Big / _Medium / _Small 三種，1.6 與 1.7 兩版都是那 11 個，沒有 _Large。於是每次載入刷 2 條「No SoundDef named BuildingDestroyed_Metal_Large」。
 本項：把 _Large 換成 _Big。語意仍是「大型金屬建築被摧毀時的音效」，只是用對了名字；不改數值、不刪東西、不影響存檔。</GNH_LocalFixes_Toggle_xmlChangzhengDestroySound_Desc>
+  <GNH_LocalFixes_Toggle_xmlMihoRemoteRepairerPart>【78】美狐族背景故事塞了無部位的機械師植入物</GNH_LocalFixes_Toggle_xmlMihoRemoteRepairerPart>
+  <GNH_LocalFixes_Toggle_xmlMihoRemoteRepairerPart_Desc>問題：美狐族（Miho）的兩個童年背景（工匠狐）把原版機械師植入物 RemoteRepairerImplant 直接寫進了 forcedHediffs。HAR 給初始 Hediff 找部位的辦法是「找 addsHediff 指向它的手術配方」，而這個植入物在原版走的是「自植入物品」（部位寫在 ThingDef RemoteRepairer 的 bodyPart = Brain 裡），根本沒有手術配方 —— 於是 HAR 傳 null，Hediff_Level 每次都會報「has null Part」，而且那個植入物掛在小人身上沒有部位。
+
+★ 本項給它補一個 defaultInstallPart = Brain。Pawn_HealthTracker.AddHediff 本來就有這段兜底：part 為空且 defaultInstallPart 非空時，會自動從身體裡找那個部位填上。
+
+★ 為什麼不是把 forcedHediffs 那行刪掉：那樣確實不報錯了，但也會把「遠端修理」能力一起拿走 —— 那個 Hediff 帶著 GiveAbility。補部位是保意圖的修法：能力還在，只是掛到了正確的部位上。</GNH_LocalFixes_Toggle_xmlMihoRemoteRepairerPart_Desc>
 
   <GNH_LocalFixes_Toggle_snowRabbitGraphicThread>【62】雪兔的分層建築上層顯示成紫塊</GNH_LocalFixes_Toggle_snowRabbitGraphicThread>
   <GNH_LocalFixes_Toggle_snowRabbitGraphicThread_Desc>問題：該模組在讀檔的非同步執行緒上載入貼圖，而 Unity 貼圖必須在主執行緒載入，於是必然失敗、上層永遠是紫塊。

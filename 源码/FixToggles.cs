@@ -1286,6 +1286,36 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
                 + "作者哪天自己改对，本项自动让路。",
                 xmlPatchFile: "ChangzhengDestroySoundFix.xml"),
 
+            // 【78】2026-12-05：美狐族（Miho）的两个童年背景把原版机械师植入物
+            // RemoteRepairerImplant 直接写进 forcedHediffs，而 HAR 的
+            // GenerateInitialHediffsPostfix 是「找到 addsHediff 的 RecipeDef 才给部位」——
+            // 这个植入物在原版走的是「自植入物品」（部位写在 ThingDef RemoteRepairer 的
+            // CompProperties_UseEffectInstallImplant/bodyPart = Brain 里），根本没有手术配方，
+            // 于是 HAR 传 null，Hediff_Level.PostAdd 每次生成都报「has null Part」。
+            //
+            // ★ 修法是给 HediffDef 补 defaultInstallPart=Brain，而不是删掉 forcedHediffs 那行：
+            //   删了会把「远程修理」能力一起拿走（那个 Hediff 带着 GiveAbility），
+            //   补部位才保住原作者意图。
+            new Entry("xmlMihoRemoteRepairerPart", GroupXmlPatches,
+                "【78】美狐族背景故事塞了无部位的机械师植入物",
+                "「美狐族 / Miho」的两个童年背景（工匠狐）把原版的机械师植入物 "
+                + "RemoteRepairerImplant 直接写进了 forcedHediffs。"
+                + "\n\n问题在于 HAR 给初始 Hediff 找部位的办法是「找 addsHediff 指向它的手术配方」，"
+                + "而这个植入物在原版走的是「自植入物品」（部位写在 ThingDef RemoteRepairer 的 "
+                + "bodyPart = Brain 里），根本没有手术配方 —— 于是 HAR 传 null，"
+                + "Hediff_Level 每次都会报「has null Part. It should be set before PostAdd.」，"
+                + "而且那个植入物挂在小人身上是没有部位的。"
+                + "\n\n★ 本项给这个 HediffDef 补一个 defaultInstallPart = Brain。"
+                + "Pawn_HealthTracker.AddHediff 里本来就有这段兜底："
+                + "part 为空且 defaultInstallPart 非空时，会自动从身体里找那个部位填上。"
+                + "\n\n★ 为什么不是「把 forcedHediffs 里那行删掉」：那样确实不报错了，"
+                + "但也会把「远程修理」能力一起拿走 —— 那个 Hediff 带着 GiveAbility。"
+                + "补部位是保意图的修法：能力还在，只是挂到了正确的部位上。"
+                + "\n\n★ 安全边界：xpath 带 [not(defaultInstallPart)] 守卫，"
+                + "原版哪天自己补了这个字段，本项自动让路；配了 success=Always，"
+                + "没装 Biotech（这个 Def 不存在）时安静跳过。",
+                xmlPatchFile: "MihoRemoteRepairerPartFix.xml"),
+
 
             new Entry("xmlPatchGate", GroupXmlPatches,
                 "让 XML 补丁也能单独关闭",

@@ -114,6 +114,9 @@
     },
     "textureChainHeal": {
       "reason": "【76】修的是**引擎缓存行为**（Waylith 的 ResourceFiles.ResolvedDirectories 用 ConcurrentDictionary.GetOrAdd 把解析失败的 null 也永久缓存，而清它的 AddVirtualFiles() 只在 ContentPack.Mount 时调用）。目标是 Waylith.Utils.ResourceFiles 这个引擎类型，对所有模组的「一目录多贴图」资源生效，没有单一目标模组可登记。它是本补丁包里唯一真正**修链条**（治本）的项；另外两项【图集兜底】【墙与门】是绕过坏链的兜底（治标）。"
+    },
+    "xmlMihoRemoteRepairerPart": {
+      "reason": "【78】改的是**原版** Biotech 的 HediffDef「RemoteRepairerImplant」（给它补 defaultInstallPart=Brain）。触发它的是「美狐族背景故事把原版植入物塞进 forcedHediffs」这个组合，但补的字段是原版的、修法对所有这么干的模组都通用 —— 所以没有单一目标模组可登记。xpath 带 [not(defaultInstallPart)] 守卫，原版哪天自己补了这个字段本项自动让路。"
     }
   }
 }

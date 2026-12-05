@@ -256,6 +256,12 @@ This fix: writes explicit integers.</GNH_LocalFixes_Toggle_xmlSiloTubeIntField_D
   <GNH_LocalFixes_Toggle_xmlChangzhengDestroySound>[77] Changzheng Power: wrong destruction sound name</GNH_LocalFixes_Toggle_xmlChangzhengDestroySound>
   <GNH_LocalFixes_Toggle_xmlChangzhengDestroySound_Desc>Problem: two buildings in ChangzhengCoop.Power (fusion reactor, nuclear boiler) point their destroySound at BuildingDestroyed_Metal_Large, but vanilla only ships _Big / _Medium / _Small - and that is true for both 1.6 and 1.7 (the same eleven sounds, no _Large). Result: two "No SoundDef named BuildingDestroyed_Metal_Large" lines on every load.
 What this does: rewrites _Large to _Big. Same intent (the destruction sound of a large metal building), just the right name. No values changed, nothing deleted, saves unaffected.</GNH_LocalFixes_Toggle_xmlChangzhengDestroySound_Desc>
+  <GNH_LocalFixes_Toggle_xmlMihoRemoteRepairerPart>[78] Miho backstories grant a part-less mechanitor implant</GNH_LocalFixes_Toggle_xmlMihoRemoteRepairerPart>
+  <GNH_LocalFixes_Toggle_xmlMihoRemoteRepairerPart_Desc>Problem: two Miho childhood backstories put the vanilla RemoteRepairerImplant straight into forcedHediffs. HAR resolves a body part for a forced hediff by looking for a RecipeDef whose addsHediff points at it - but this implant is a self-installing item (its part is declared on ThingDef RemoteRepairer via bodyPart = Brain), so no such recipe exists. HAR passes null, Hediff_Level logs "has null Part" every time, and the implant ends up attached with no body part.
+
+This patch adds defaultInstallPart = Brain to the HediffDef. Pawn_HealthTracker.AddHediff already has that fallback: when part is null and defaultInstallPart is set, it picks the matching part from the pawn body.
+
+Why not simply delete the forcedHediffs line? That would remove the "remote repair" ability too - the hediff carries a GiveAbility comp. Filling in the part keeps the original intent.</GNH_LocalFixes_Toggle_xmlMihoRemoteRepairerPart_Desc>
 
   <GNH_LocalFixes_Toggle_snowRabbitGraphicThread>【62】Snow Rabbit layered building upper layer turns purple</GNH_LocalFixes_Toggle_snowRabbitGraphicThread>
   <GNH_LocalFixes_Toggle_snowRabbitGraphicThread_Desc>Problem: That mod loads textures on the save-loading thread, but Unity textures must load on the main thread, so it always fails.
