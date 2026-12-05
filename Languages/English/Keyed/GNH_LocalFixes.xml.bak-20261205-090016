@@ -1,0 +1,320 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <!--
+    ═══════════════════════════════════════════════════════════════
+    Mod settings window — English
+    ═══════════════════════════════════════════════════════════════
+    These keys are used only by "Options -> Mod settings -> this mod".
+    The C# side reads them with "KEY".Translate(); when a key is missing it
+    falls back to the text baked into FixToggles.cs, so the window never shows
+    a raw key name even if this file is deleted.
+
+    Adding a toggle means editing FOUR places: FixToggles.cs plus the
+    Simplified Chinese, Traditional Chinese and English files.
+    (The checklist lives in the header comment of FixToggles.cs.)
+  -->
+  <!-- Section headers shown in the mod settings window.
+       These keys did not exist before: the group titles were hard-coded
+       Chinese literals in FixToggles.cs, so an English client showed English
+       toggles under Chinese headings. Fixed 2026-10-12. -->
+  <GNH_LocalFixes_Group_Diagnostics>Diagnostics (off by default)</GNH_LocalFixes_Group_Diagnostics>
+  <GNH_LocalFixes_Group_Crash>Crashes &amp; freezes</GNH_LocalFixes_Group_Crash>
+  <GNH_LocalFixes_Group_Spam>Log spam</GNH_LocalFixes_Group_Spam>
+  <GNH_LocalFixes_Group_Compat>Compatibility &amp; detection</GNH_LocalFixes_Group_Compat>
+  <GNH_LocalFixes_Group_Behaviour>Behaviour &amp; settings</GNH_LocalFixes_Group_Behaviour>
+  <GNH_LocalFixes_Group_Advanced>Profiler (off by default)</GNH_LocalFixes_Group_Advanced>
+
+  <GNH_LocalFixes_SettingsCategory>GNH Multi-Mod Red Text Fixes</GNH_LocalFixes_SettingsCategory>
+  <GNH_LocalFixes_SettingsUnavailable>Could not read settings. The pack keeps working with its factory defaults (everything on except the profiler entry).</GNH_LocalFixes_SettingsUnavailable>
+  <GNH_LocalFixes_EnableAll>Enable all</GNH_LocalFixes_EnableAll>
+  <GNH_LocalFixes_DisableAll>Disable all</GNH_LocalFixes_DisableAll>
+  <GNH_LocalFixes_OnlyCrashes>Crashes only</GNH_LocalFixes_OnlyCrashes>
+  <GNH_LocalFixes_OnlyCrashes_Tip>Turns off the "Log spam", "Compatibility" and "XML patches" groups, keeping only the ones that crash or freeze when unfixed.
+The two "Behaviour &amp; settings" entries are left alone - those are your preferences, not bug fixes.</GNH_LocalFixes_OnlyCrashes_Tip>
+  <GNH_LocalFixes_RestartHint>★ Changes take effect after restarting the game - patches cannot be removed mid-session; this screen decides what gets installed on the next launch.</GNH_LocalFixes_RestartHint>
+  <GNH_LocalFixes_Toggle_harmonyPatchClassIsolate>【44】One broken patch no longer kills the batch</GNH_LocalFixes_Toggle_harmonyPatchClassIsolate>
+  <GNH_LocalFixes_Toggle_harmonyPatchClassIsolate_Desc>Problem: Harmony installs a mod's patches in one batch; if a single class fails to resolve, the whole batch aborts.
+This fix: isolates the failing class and installs the rest.</GNH_LocalFixes_Toggle_harmonyPatchClassIsolate_Desc>
+  <GNH_LocalFixes_Toggle_assemblyGetTypesFallback>【1】One broken assembly no longer kills the rest</GNH_LocalFixes_Toggle_assemblyGetTypesFallback>
+  <GNH_LocalFixes_Toggle_assemblyGetTypesFallback_Desc>Problem: A mod dll references a missing assembly, so type enumeration fails for every mod loaded after it.
+This fix: degrades to 'a few types missing, list still usable'.</GNH_LocalFixes_Toggle_assemblyGetTypesFallback_Desc>
+  <GNH_LocalFixes_Toggle_techHediffsZeroBudget>【10】Crash when implant budget is zero</GNH_LocalFixes_Toggle_techHediffsZeroBudget>
+  <GNH_LocalFixes_Toggle_techHediffsZeroBudget_Desc>Problem: Vanilla rolls from a zero-weight list when the implant budget is exactly 0, gets null, and crashes.
+This fix: adds a null guard.</GNH_LocalFixes_Toggle_techHediffsZeroBudget_Desc>
+  <GNH_LocalFixes_Toggle_musicManagerFadeout>【12】Music fadeout error every frame</GNH_LocalFixes_Toggle_musicManagerFadeout>
+  <GNH_LocalFixes_Toggle_musicManagerFadeout_Desc>Problem: A non-instrument object in the instruments group makes the fadeout throw every frame.
+This fix: blocks it at the source and adds a fallback.</GNH_LocalFixes_Toggle_musicManagerFadeout_Desc>
+  <GNH_LocalFixes_Toggle_nmmIdeoTrackerNull>【16】New-game freeze during pawn generation</GNH_LocalFixes_Toggle_nmmIdeoTrackerNull>
+  <GNH_LocalFixes_Toggle_nmmIdeoTrackerNull_Desc>Problem: NudityMattersMore's CoverBody.UpdateIdeo reads a stale same-id entry and dereferences null, breaking generation.
+This fix: clears the stale entry first.</GNH_LocalFixes_Toggle_nmmIdeoTrackerNull_Desc>
+  <GNH_LocalFixes_Toggle_alliesAreHelpfulCurJobNull>【20】Allies are Helpful pawn null reference</GNH_LocalFixes_Toggle_alliesAreHelpfulCurJobNull>
+  <GNH_LocalFixes_Toggle_alliesAreHelpfulCurJobNull_Desc>Problem: That mod reads a null object when a pawn has no current job, aborting TickRare.
+This fix: makes those Job reads null-safe.</GNH_LocalFixes_Toggle_alliesAreHelpfulCurJobNull_Desc>
+  <GNH_LocalFixes_Toggle_srceLibConcurrency>【25】Snow Rabbit library concurrency crash</GNH_LocalFixes_Toggle_srceLibConcurrency>
+  <GNH_LocalFixes_Toggle_srceLibConcurrency_Desc>Problem: SRCELib's two static caches have no lock; concurrent rendering corrupts them and some pawns stop rendering.
+This fix: adds a lock.</GNH_LocalFixes_Toggle_srceLibConcurrency_Desc>
+  <GNH_LocalFixes_Toggle_gfmIdleCombatDeepCopy>【26】Guards For Me think-tree damage</GNH_LocalFixes_Toggle_gfmIdleCombatDeepCopy>
+  <GNH_LocalFixes_Toggle_gfmIdleCombatDeepCopy_Desc>Problem: That mod's DeepCopy was copied from vanilla without changing the cast target, so three think-trees never copy.
+This fix: rewrites just those two IL instructions.</GNH_LocalFixes_Toggle_gfmIdleCombatDeepCopy_Desc>
+  <GNH_LocalFixes_Toggle_ccoeReflection>【9】CCOE reflection exception spam</GNH_LocalFixes_Toggle_ccoeReflection>
+  <GNH_LocalFixes_Toggle_ccoeReflection_Desc>Problem: Three CCOE prefixes throw TargetException when the pawn lacks the component, failing menstruation logic.
+This fix: makes all three null-safe.</GNH_LocalFixes_Toggle_ccoeReflection_Desc>
+  <GNH_LocalFixes_Toggle_fixVfeeInstrumentSpace>【5】VFE Empire 'instrument space' null crash</GNH_LocalFixes_Toggle_fixVfeeInstrumentSpace>
+  <GNH_LocalFixes_Toggle_fixVfeeInstrumentSpace_Desc>Problem: That check lacks a null guard, so nine noble titles needing 'instrument space' cannot work.
+This fix: adds the guard (self-detecting, rarely needs manual toggling).</GNH_LocalFixes_Toggle_fixVfeeInstrumentSpace_Desc>
+  <GNH_LocalFixes_Toggle_crossPromotionUnpatch>【6】Crash when opening the Mods page</GNH_LocalFixes_Toggle_crossPromotionUnpatch>
+  <GNH_LocalFixes_Toggle_crossPromotionUnpatch_Desc>Problem: CrossPromotion calls a long-deprecated Steam interface while drawing the Mods page, so opening it crashes.
+This fix: removes that pre-processing block.</GNH_LocalFixes_Toggle_crossPromotionUnpatch_Desc>
+  <GNH_LocalFixes_Toggle_steamWorkshopHook>【22】Steam workshop info crash (second net)</GNH_LocalFixes_Toggle_steamWorkshopHook>
+  <GNH_LocalFixes_Toggle_steamWorkshopHook_Desc>Problem: The other path of the same crash — nulls and exceptions along the workshop-info chain.
+This fix: catches the whole chain.</GNH_LocalFixes_Toggle_steamWorkshopHook_Desc>
+  <GNH_LocalFixes_Toggle_baseGenMimicSpawnerQuiet>【17】Ancient shrine spawn-warning spam</GNH_LocalFixes_Toggle_baseGenMimicSpawnerQuiet>
+  <GNH_LocalFixes_Toggle_baseGenMimicSpawnerQuiet_Desc>Problem: Spawning an ancient shrine logs 'no mimicSpawner rule' for every cell — 34 lines per new game.
+This fix: stops those warnings; behaviour is identical to vanilla.</GNH_LocalFixes_Toggle_baseGenMimicSpawnerQuiet_Desc>
+  <GNH_LocalFixes_Toggle_realtimeDrawNreSwallow>【38】Per-frame draw null-reference spam</GNH_LocalFixes_Toggle_realtimeDrawNreSwallow>
+  <GNH_LocalFixes_Toggle_realtimeDrawNreSwallow_Desc>Problem: RavenRace's slime overlay reads an unguarded static setting on the per-frame draw path, throwing every frame — 660k lines and 2 GB of log in 8.5 hours.
+This fix: swallows that null reference and reports once per 500 hits.</GNH_LocalFixes_Toggle_realtimeDrawNreSwallow_Desc>
+  <GNH_LocalFixes_Toggle_rjwGenesSpamQuiet>【21】RJW-Genes debug spam</GNH_LocalFixes_Toggle_rjwGenesSpamQuiet>
+  <GNH_LocalFixes_Toggle_rjwGenesSpamQuiet_Desc>Problem: Dev mode writes one '[RJW-Genes] multipreg checks' line per frame — 30k lines per game, 65% of the log.
+This fix: blocks only that line; the mod's errors and warnings still print.</GNH_LocalFixes_Toggle_rjwGenesSpamQuiet_Desc>
+  <GNH_LocalFixes_Toggle_vehicleFrameworkDebug>【23】Vehicle Framework debug-menu error</GNH_LocalFixes_Toggle_vehicleFrameworkDebug>
+  <GNH_LocalFixes_Toggle_vehicleFrameworkDebug_Desc>Problem: Opening the dev spawn menu makes that mod error out when it cannot find a PawnKind.
+This fix: silently skips when not found.</GNH_LocalFixes_Toggle_vehicleFrameworkDebug_Desc>
+  <GNH_LocalFixes_Toggle_filterRjwpeStaleDefs>【28】RJW PE stale def error</GNH_LocalFixes_Toggle_filterRjwpeStaleDefs>
+  <GNH_LocalFixes_Toggle_filterRjwpeStaleDefs_Desc>Problem: An old RJW PE file still uses the renamed type rjwpe.SoundReplacementDef and errors on load.
+This fix: filters those stale defs out while loading XML.</GNH_LocalFixes_Toggle_filterRjwpeStaleDefs_Desc>
+  <GNH_LocalFixes_Toggle_riFurnitureRoyalCompatQuiet>【29】RI-Furniture royal self-check spam</GNH_LocalFixes_Toggle_riFurnitureRoyalCompatQuiet>
+  <GNH_LocalFixes_Toggle_riFurnitureRoyalCompatQuiet_Desc>Problem: 54 'royal room requirement patch inactive' lines on every start; disroom.mashiro intentionally clears those requirements.
+This fix: silences only that self-check output.</GNH_LocalFixes_Toggle_riFurnitureRoyalCompatQuiet_Desc>
+  <GNH_LocalFixes_Toggle_patchVerbPropertiesAdjustedRange>【2】Range calculation null reference</GNH_LocalFixes_Toggle_patchVerbPropertiesAdjustedRange>
+  <GNH_LocalFixes_Toggle_patchVerbPropertiesAdjustedRange_Desc>Problem: Vanilla uses the attacker in two range calculations without a null check.
+This fix: adds the check.</GNH_LocalFixes_Toggle_patchVerbPropertiesAdjustedRange_Desc>
+  <GNH_LocalFixes_Toggle_patchModListerHasActiveModWithName>【4】DLC name check fails under localisation</GNH_LocalFixes_Toggle_patchModListerHasActiveModWithName>
+  <GNH_LocalFixes_Toggle_patchModListerHasActiveModWithName_Desc>Problem: Localised DLC names (Royalty → 皇权) make &lt;li&gt;Royalty&lt;/li&gt; checks silently fail and skip the whole patch.
+This fix: matches both the English short name and the localised name.</GNH_LocalFixes_Toggle_patchModListerHasActiveModWithName_Desc>
+  <GNH_LocalFixes_Toggle_xmlExtensionsFindMod>【14】XmlExtensions FindMod check fails</GNH_LocalFixes_Toggle_xmlExtensionsFindMod>
+  <GNH_LocalFixes_Toggle_xmlExtensionsFindMod_Desc>Problem: The same localised-name issue, but through XmlExtensions' own code path — independent of #4.
+This fix: patches both of its check points.</GNH_LocalFixes_Toggle_xmlExtensionsFindMod_Desc>
+  <GNH_LocalFixes_Toggle_patchGenTypesPreferTelanda>【34】RaceGeneDef resolves to the right assembly</GNH_LocalFixes_Toggle_patchGenTypesPreferTelanda>
+  <GNH_LocalFixes_Toggle_patchGenTypesPreferTelanda_Desc>Problem: With telanda's animal-gene mod and ElToro Patches both loaded, one type name exists in two assemblies.
+This fix: resolves to telanda's copy; does nothing when it is absent.</GNH_LocalFixes_Toggle_patchGenTypesPreferTelanda_Desc>
+  <GNH_LocalFixes_Toggle_patchLoadModXMLFilterTelandaGenes>【24】ElToro Patches vs telanda defName clash</GNH_LocalFixes_Toggle_patchLoadModXMLFilterTelandaGenes>
+  <GNH_LocalFixes_Toggle_patchLoadModXMLFilterTelandaGenes_Desc>Problem: Two mods define full RaceGeneDef sets with 25 identical names that overwrite each other.
+This fix: stops the clash; when telanda is absent it also drops the unused tables.</GNH_LocalFixes_Toggle_patchLoadModXMLFilterTelandaGenes_Desc>
+  <GNH_LocalFixes_Toggle_patchListerThingsRejectMislabeledInstrument>【11】Non-instruments rejected from the group</GNH_LocalFixes_Toggle_patchListerThingsRejectMislabeledInstrument>
+  <GNH_LocalFixes_Toggle_patchListerThingsRejectMislabeledInstrument_Desc>Problem: Objects that claim to be instruments but are not get into the instrument group and crash fadeout every frame.
+This fix: rejects them at registration; pairs with #12.</GNH_LocalFixes_Toggle_patchListerThingsRejectMislabeledInstrument_Desc>
+  <GNH_LocalFixes_Toggle_keepLeaderTitle>【15】Keep your custom leader title</GNH_LocalFixes_Toggle_keepLeaderTitle>
+  <GNH_LocalFixes_Toggle_keepLeaderTitle_Desc>Problem: A title you set (Chairman, Pope, …) gets re-randomised when you change memes or click 'randomise symbols'.
+This fix: keeps your title while enabled; disabling restores vanilla behaviour.</GNH_LocalFixes_Toggle_keepLeaderTitle_Desc>
+  <GNH_LocalFixes_Toggle_cumpilationSettingsRestore>【27】Undo the forced Cumpilation settings reset</GNH_LocalFixes_Toggle_cumpilationSettingsRestore>
+  <GNH_LocalFixes_Toggle_cumpilationSettingsRestore_Desc>Problem: RJW Menstruation Fluids overwrites nine Cumpilation toggles to off every start, in memory only.
+This fix: restores your saved values afterwards without hardcoding anything.</GNH_LocalFixes_Toggle_cumpilationSettingsRestore_Desc>
+  <GNH_LocalFixes_Group_XmlPatches>XML patches (toggleable)</GNH_LocalFixes_Group_XmlPatches>
+  <GNH_LocalFixes_Toggle_xmlPatchGate>Allow disabling XML patches individually</GNH_LocalFixes_Toggle_xmlPatchGate>
+  <GNH_LocalFixes_Toggle_xmlPatchGate_Desc>Problem: XML patches had no individual toggles — the only option was disabling the whole pack.
+This fix: when on, each XML patch gets its own toggle; when off, all run. Fixes nothing itself.</GNH_LocalFixes_Toggle_xmlPatchGate_Desc>
+  <GNH_LocalFixes_Toggle_xmlConfigErrorCleanup>【33】Config self-check noise + field cleanup</GNH_LocalFixes_Toggle_xmlConfigErrorCleanup>
+  <GNH_LocalFixes_Toggle_xmlConfigErrorCleanup_Desc>Problem: One file holds seven independent mini-fixes (A–G), each addressing one mod's config errors.
+This fix: removes those invalid fields and tags section by section, each with its own guard.</GNH_LocalFixes_Toggle_xmlConfigErrorCleanup_Desc>
+  <GNH_LocalFixes_Toggle_xmlDamageDefPurificationBurn>【32】HediffDef referenced as a DamageDef</GNH_LocalFixes_Toggle_xmlDamageDefPurificationBurn>
+  <GNH_LocalFixes_Toggle_xmlDamageDefPurificationBurn_Desc>Problem: Fortification Industrial lists PurificationBurn in damageMultipliers, but it is a HediffDef — 'No DamageDef named' on every load.
+This fix: removes that never-working reference.</GNH_LocalFixes_Toggle_xmlDamageDefPurificationBurn_Desc>
+  <GNH_LocalFixes_Toggle_xmlElToroAnimsRottiRef>【7】Animal-animation dangling Rotti reference</GNH_LocalFixes_Toggle_xmlElToroAnimsRottiRef>
+  <GNH_LocalFixes_Toggle_xmlElToroAnimsRottiRef_Desc>Problem: The animation definitions still list the removed Rotti race, causing dangling-reference errors.
+This fix: removes that reference.</GNH_LocalFixes_Toggle_xmlElToroAnimsRottiRef_Desc>
+  <GNH_LocalFixes_Toggle_xmlTY2ValleyArtillery>【13】Valley artillery references a removed type</GNH_LocalFixes_Toggle_xmlTY2ValleyArtillery>
+  <GNH_LocalFixes_Toggle_xmlTY2ValleyArtillery_Desc>Problem: The mod attaches VFE Security's deleted CompProperties_LongRangeArtillery, so the whole Def fails and the turret disappears.
+This fix: removes that node.</GNH_LocalFixes_Toggle_xmlTY2ValleyArtillery_Desc>
+  <GNH_LocalFixes_Toggle_xmlIncestuosIssueRestore>【30】Restore a deleted precept issue</GNH_LocalFixes_Toggle_xmlIncestuosIssueRestore>
+  <GNH_LocalFixes_Toggle_xmlIncestuosIssueRestore_Desc>Problem: The incest-permission mod deleted that precept's issue node, causing 350 null references when opening the ideoligion page.
+This fix: restores only the issue, not the comps removed with it.</GNH_LocalFixes_Toggle_xmlIncestuosIssueRestore_Desc>
+  <GNH_LocalFixes_Toggle_xmlMiliraNavigatorUniform>【31】Milira navigator uniform layers/comps</GNH_LocalFixes_Toggle_xmlMiliraNavigatorUniform>
+  <GNH_LocalFixes_Toggle_xmlMiliraNavigatorUniform_Desc>Problem: That uniform writes empty-with-whitespace apparel/layers and comps, so dyeing logs 'Failed to get last layer' and friendly-fire avoidance is lost.
+This fix: restores both.</GNH_LocalFixes_Toggle_xmlMiliraNavigatorUniform_Desc>
+  <GNH_LocalFixes_Toggle_xmlOasfcTsarXenotype>【18】Golden Iris 'unknown tsar' missing xenotypeSet</GNH_LocalFixes_Toggle_xmlOasfcTsarXenotype>
+  <GNH_LocalFixes_Toggle_xmlOasfcTsarXenotype_Desc>Problem: That template has no xenotypeSet, so the pawn spawns as a plain baseliner (no rat ears or tail, dark face).
+This fix: sets a fixed Ratkin_OA; needs both the race mod and the Oberonia aurea framework.</GNH_LocalFixes_Toggle_xmlOasfcTsarXenotype_Desc>
+  <GNH_LocalFixes_Toggle_xmlSnowRabbitTattooIcon>【19】Snow Rabbit tattoo icon case mismatch</GNH_LocalFixes_Toggle_xmlSnowRabbitTattooIcon>
+  <GNH_LocalFixes_Toggle_xmlSnowRabbitTattooIcon_Desc>Problem: The iconPath case does not match the file on disk, so the ideoligion page logs errors.
+This fix: points it at the real file name.</GNH_LocalFixes_Toggle_xmlSnowRabbitTattooIcon_Desc>
+  <GNH_LocalFixes_Toggle_xmlVfeeRoyalTitleExt>【3】VFE Empire royal titles wiped out</GNH_LocalFixes_Toggle_xmlVfeeRoyalTitleExt>
+  <GNH_LocalFixes_Toggle_xmlVfeeRoyalTitleExt_Desc>Problem: disroom.mashiro blanks every title's modExtensions, and WorldComponent_Hierarchy dereferences them unguarded, aborting world-component init.
+This fix: restores them per active def (must load after disroom.mashiro).</GNH_LocalFixes_Toggle_xmlVfeeRoyalTitleExt_Desc>
+  <GNH_LocalFixes_Toggle_xmlVfePianoFirepit>【8】VFE piano/firepit/sarcophagus patches skipped</GNH_LocalFixes_Toggle_xmlVfePianoFirepit>
+  <GNH_LocalFixes_Toggle_xmlVfePianoFirepit_Desc>Problem: VFE's own FindMod compares display names, so under Chinese 'Royalty' never matches and those 8 operations never ran.
+This fix: redoes them; if #4 is on, this matches zero nodes.</GNH_LocalFixes_Toggle_xmlVfePianoFirepit_Desc>
+  <GNH_LocalFixes_Status_Disabled>Disabled</GNH_LocalFixes_Status_Disabled>
+  <GNH_LocalFixes_Status_TargetMissing>Target mod not enabled</GNH_LocalFixes_Status_TargetMissing>
+  <GNH_LocalFixes_StatusSummary>This session: {0} entries — {1} loaded · {2} disabled · {3} target mod not enabled</GNH_LocalFixes_StatusSummary>
+  <GNH_LocalFixes_StatusFailed> · {0} failed</GNH_LocalFixes_StatusFailed>
+  <GNH_LocalFixes_StatusNotRun> · {0} not run</GNH_LocalFixes_StatusNotRun>
+  <GNH_LocalFixes_StatusCacheTip>The 12 XML patch entries count as loaded, but they were not re-applied this session.
+Reason: a Def load cache mod (e.g. DefLoadCache) is installed and hit its cache, so the whole XML patch stage was skipped and defs came straight from the previously patched snapshot.
+The fixes are still in effect - the cache holds the post-patch result. Changing any Patches file or this mod&apos;s dll rebuilds the cache and re-applies the patches.</GNH_LocalFixes_StatusCacheTip>
+  <GNH_LocalFixes_Toggle_xmlRjw17SraeLibField>【36】SRAELib missing field under 1.7</GNH_LocalFixes_Toggle_xmlRjw17SraeLibField>
+  <GNH_LocalFixes_Toggle_xmlRjw17SraeLibField_Desc>Problem: That mod ships two same-named assemblies in its 1.6 folder; the game loads the old one, so a ThoughtDef field is missing.
+This fix: removes that field on 1.7 only — it is valid on 1.6.</GNH_LocalFixes_Toggle_xmlRjw17SraeLibField_Desc>
+  <GNH_LocalFixes_Toggle_xmlRjw17HediffVisible>【37】HediffStage.visible does not exist</GNH_LocalFixes_Toggle_xmlRjw17HediffVisible>
+  <GNH_LocalFixes_Toggle_xmlRjw17HediffVisible_Desc>Problem: Some mods set a 'visible' field on HediffStage, which neither 1.6 nor 1.7 has (only becomeVisible).
+This fix: removes it; behaviour unchanged.</GNH_LocalFixes_Toggle_xmlRjw17HediffVisible_Desc>
+  <GNH_LocalFixes_Toggle_xmlNmmStaleCompCleanup>【43】NMM stale comps after the 1.7 rewrite</GNH_LocalFixes_Toggle_xmlNmmStaleCompCleanup>
+  <GNH_LocalFixes_Toggle_xmlNmmStaleCompCleanup_Desc>Problem: NMM's 1.7 patch still appends 10 old-architecture comps to BasePawn, but those types no longer exist in the 1.7 dll.
+This fix: removes those 10 stale comps.</GNH_LocalFixes_Toggle_xmlNmmStaleCompCleanup_Desc>
+  <GNH_LocalFixes_Toggle_xmlHotwifeInverse>【45】Hotwife: 10 relation defs use a nonexistent field</GNH_LocalFixes_Toggle_xmlHotwifeInverse>
+  <GNH_LocalFixes_Toggle_xmlHotwifeInverse_Desc>Problem: All 10 PawnRelationDefs set &lt;inverse&gt;, which RimWorld's PawnRelationDef has never had (21 fields in both 1.6 and 1.7).
+This fix: removes those lines; reverse relations use the vanilla mechanism.</GNH_LocalFixes_Toggle_xmlHotwifeInverse_Desc>
+  <GNH_LocalFixes_Toggle_xmlHotwifeJobDriver>【46】Hotwife: a JobDef points at a missing class</GNH_LocalFixes_Toggle_xmlHotwifeJobDriver>
+  <GNH_LocalFixes_Toggle_xmlHotwifeJobDriver_Desc>Problem: FWQ_FamilyCheckIn's driverClass names a class that does not exist; the mod has only one real JobDriver.
+This fix: repoints it (def kept, saves stay safe).</GNH_LocalFixes_Toggle_xmlHotwifeJobDriver_Desc>
+  <GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder>【47】RJW Sex skill missing sort extension</GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder>
+  <GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder_Desc>Problem: The skill-order mod needs a SkillOrderExtension on every SkillDef; RJW's Sex skill lacks one, so it errors once per start.
+This fix: adds order=5 in that mod's own format.</GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder_Desc>
+  <GNH_LocalFixes_Toggle_logSpamFilter>【39】Three debug-output floods</GNH_LocalFixes_Toggle_logSpamFilter>
+  <GNH_LocalFixes_Toggle_logSpamFilter_Desc>Problem: A few high-frequency log calls flood the log and bury real errors.
+This fix: rewrites 4 target methods to collapse duplicates.</GNH_LocalFixes_Toggle_logSpamFilter_Desc>
+  <GNH_LocalFixes_Toggle_deepProfilerQuiet>DeepProfiler log &amp; memory drain (off by default)</GNH_LocalFixes_Toggle_deepProfilerQuiet>
+  <GNH_LocalFixes_Toggle_deepProfilerQuiet_Desc>Problem: With verbose logging on, Verse.DeepProfiler prints a full call tree for every LongEvent — 7,105 records in 14.5 hours.
+This fix: silences it (it targets the built-in profiler, not any mod bug).</GNH_LocalFixes_Toggle_deepProfilerQuiet_Desc>
+  <GNH_LocalFixes_Toggle_fixPawnScribeNull>【40】Hundreds of /fixPawn errors on load</GNH_LocalFixes_Toggle_fixPawnScribeNull>
+  <GNH_LocalFixes_Toggle_fixPawnScribeNull_Desc>Problem: NMM's Fixation comp reads fixPawn unconditionally, but those references no longer resolve after the 1.6→1.7 migration.
+This fix: skips that read when null; save format unchanged.</GNH_LocalFixes_Toggle_fixPawnScribeNull_Desc>
+    <GNH_LocalFixes_Toggle_assignableCompDupeGuard>【41】Two assignable comps on one building</GNH_LocalFixes_Toggle_assignableCompDupeGuard>
+    <GNH_LocalFixes_Toggle_assignableCompDupeGuard_Desc>Problem: Some saves have two CompAssignableToPawn comps on a bed/seat registering the same list, erroring on every load.
+This fix: lets it pass once during load; no comps removed.</GNH_LocalFixes_Toggle_assignableCompDupeGuard_Desc>
+  <GNH_LocalFixes_Toggle_ew2TranspilerProbe>Transpiler conflict survey (off by default)</GNH_LocalFixes_Toggle_ew2TranspilerProbe>
+  <GNH_LocalFixes_Toggle_ew2TranspilerProbe_Desc>Problem: When the game vanishes with an empty log, there is no way to tell which transpiler touched the same method.
+This fix: read-only survey listing every transpiler on the target and its order.</GNH_LocalFixes_Toggle_ew2TranspilerProbe_Desc>
+  <GNH_LocalFixes_Toggle_ew2DeathPathRepair>【42】ExtraWeapon2 kill-callback guard</GNH_LocalFixes_Toggle_ew2DeathPathRepair>
+  <GNH_LocalFixes_Toggle_ew2DeathPathRepair_Desc>Problem: Its kill callback walks extra weapons calling a vanilla method, which throws when pawn generation returned null.
+This fix: catches only that null reference; weapon logic unchanged.</GNH_LocalFixes_Toggle_ew2DeathPathRepair_Desc>
+  <GNH_LocalFixes_Toggle_xmlCumworksBadCompRef>【48】Cumworks: two tanks reference a missing comp</GNH_LocalFixes_Toggle_xmlCumworksBadCompRef>
+  <GNH_LocalFixes_Toggle_xmlCumworksBadCompRef_Desc>Problem: Two storage tanks name RJW_Menstruation_Fluids.CompProperties_CumGatherer, a type absent from all three ELT dlls.
+This fix: removes both lines (MayRequire checks the mod, not the type).</GNH_LocalFixes_Toggle_xmlCumworksBadCompRef_Desc>
+  <GNH_LocalFixes_Toggle_rjwPawnGenPostfixNull>【49】RJW generation failure amplified to worldgen crash</GNH_LocalFixes_Toggle_rjwPawnGenPostfixNull>
+  <GNH_LocalFixes_Toggle_rjwPawnGenPostfixNull_Desc>Problem: RJW's pawn-generation postfix is unguarded, so a null pawn from failed retries throws inside the faction worldgen step.
+This fix: catches it so one failed leader no longer aborts worldgen.</GNH_LocalFixes_Toggle_rjwPawnGenPostfixNull_Desc>
+  <GNH_LocalFixes_Toggle_mechanitorBandwidthGizmo>【50】Mechanitor bandwidth panel per-frame spam</GNH_LocalFixes_Toggle_mechanitorBandwidthGizmo>
+  <GNH_LocalFixes_Toggle_mechanitorBandwidthGizmo_Desc>Problem: The panel's layout loop divides by a zero cell size, runs 1000 iterations every frame, and burns the log budget.
+This fix: clamps cells to 1024 and reports the error once.</GNH_LocalFixes_Toggle_mechanitorBandwidthGizmo_Desc>
+  <GNH_LocalFixes_Toggle_xmlMiliraApparelPaths>【51】Duplicate entries in Milira's apparel texture table</GNH_LocalFixes_Toggle_xmlMiliraApparelPaths>
+  <GNH_LocalFixes_Toggle_xmlMiliraApparelPaths_Desc>Problem: BodyStrap and TribalA appear twice; the duplicate-key exception is swallowed and all that race's apparel textures fall back to human defaults.
+This fix: removes the extra entry only when actually duplicated.</GNH_LocalFixes_Toggle_xmlMiliraApparelPaths_Desc>
+  <GNH_LocalFixes_Toggle_xiuxianCopyBookGuard>【52】RimImmortal recipe patch crashes before DefOf ready</GNH_LocalFixes_Toggle_xiuxianCopyBookGuard>
+  <GNH_LocalFixes_Toggle_xiuxianCopyBookGuard_Desc>Problem: Its postfix tries to guard with try/catch but the finally block dereferences the same DefOf, still null at that stage.
+This fix: skips the whole postfix until the DefOf is ready.</GNH_LocalFixes_Toggle_xiuxianCopyBookGuard_Desc>
+
+  <GNH_LocalFixes_Toggle_pawnGenDeathProbe>Pawn-generation death forensics (off by default)</GNH_LocalFixes_Toggle_pawnGenDeathProbe>
+  <GNH_LocalFixes_Toggle_pawnGenDeathProbe_Desc>Problem: 'This faction's leader never generates' has no on-site data to work from.
+This fix: read-only, logs the pawn's race, faction, every Hediff and all five death checks — max 24 lines per process.</GNH_LocalFixes_Toggle_pawnGenDeathProbe_Desc>
+  <GNH_LocalFixes_Toggle_pawnGenRestorePartGuard>【53】False death while installing prosthetics at worldgen</GNH_LocalFixes_Toggle_pawnGenRestorePartGuard>
+  <GNH_LocalFixes_Toggle_pawnGenRestorePartGuard_Desc>Problem: Vanilla's prosthetic install runs a death check mid-assembly, so the pawn is declared dead and faction leaders fail 120 times.
+This fix: skips that check only while a pawn is being generated.</GNH_LocalFixes_Toggle_pawnGenRestorePartGuard_Desc>
+  <GNH_LocalFixes_Toggle_twilightGameComponentRebuild>【54】Chastity-tech core component never created</GNH_LocalFixes_Toggle_twilightGameComponentRebuild>
+  <GNH_LocalFixes_Toggle_twilightGameComponentRebuild_Desc>Problem: The component's constructor takes no arguments while the engine passes a Game object, so creation always fails and the system never runs.
+This fix: adds it via the parameterless constructor after the engine builds components (idempotent).</GNH_LocalFixes_Toggle_twilightGameComponentRebuild_Desc>
+  <GNH_LocalFixes_Toggle_ravenChooseImplantZeroWeight>【66】'total weight 0' during imperial title generation</GNH_LocalFixes_Toggle_ravenChooseImplantZeroWeight>
+  <GNH_LocalFixes_Toggle_ravenChooseImplantZeroWeight_Desc>Problem: The implant candidates can all end up with non-positive weight, so the weighted pick gets zero total and installs nothing.
+This fix: scans first and returns null quietly instead of logging an error.</GNH_LocalFixes_Toggle_ravenChooseImplantZeroWeight_Desc>
+  <GNH_LocalFixes_Toggle_tsindGarageDoorsQuiet>【67】Garage-door QA patch cannot find its target</GNH_LocalFixes_Toggle_tsindGarageDoorsQuiet>
+  <GNH_LocalFixes_Toggle_tsindGarageDoorsQuiet_Desc>Problem: Its two XPaths are unguarded, so with the garage-door mod absent it logs 4 'Failed to find a node' errors per start.
+This fix: silences those 4 and explains once on first suppression.</GNH_LocalFixes_Toggle_tsindGarageDoorsQuiet_Desc>
+  <GNH_LocalFixes_Toggle_descriptionWhitespaceTrim>【68】Translations leave leading/trailing whitespace</GNH_LocalFixes_Toggle_descriptionWhitespaceTrim>
+  <GNH_LocalFixes_Toggle_descriptionWhitespaceTrim_Desc>Problem: Some DefInjected descriptions end with a stray space or newline, so DevMode flags a config error on every load.
+This fix: trims surrounding whitespace after language injection and before validation.</GNH_LocalFixes_Toggle_descriptionWhitespaceTrim_Desc>
+  <GNH_LocalFixes_Toggle_nmmTabCustomRaceMissing>【69】Nudity tab missing on custom races</GNH_LocalFixes_Toggle_nmmTabCustomRaceMissing>
+  <GNH_LocalFixes_Toggle_nmmTabCustomRaceMissing_Desc>Problem: Some races hard-code their own 15-tab list instead of inheriting BasePawn, so a tab injected on BasePawn never reaches them.
+This fix: adds the tab to those hard-coded lists.</GNH_LocalFixes_Toggle_nmmTabCustomRaceMissing_Desc>
+
+  <GNH_LocalFixes_Toggle_rqpFactionLeaderGuard>【55】Collection-modified during imperial title generation</GNH_LocalFixes_Toggle_rqpFactionLeaderGuard>
+  <GNH_LocalFixes_Toggle_rqpFactionLeaderGuard_Desc>Problem: That mod mutates a collection while iterating it when fixing faction-leader backstories.
+This fix: catches only that exception and reports it once.</GNH_LocalFixes_Toggle_rqpFactionLeaderGuard_Desc>
+
+  <GNH_LocalFixes_Toggle_factionOfPlayerNoise>【56】720 'player faction not found' lines at worldgen</GNH_LocalFixes_Toggle_factionOfPlayerNoise>
+  <GNH_LocalFixes_Toggle_factionOfPlayerNoise_Desc>Problem: Faction.OfPlayer's getter logs an error when it finds none, which is the normal state before a colony map exists.
+This fix: uses the silent path before the map exists; the returned value is still null.</GNH_LocalFixes_Toggle_factionOfPlayerNoise_Desc>
+
+  <GNH_LocalFixes_Toggle_xmlVoeSushiMigration>【57】Sushi outpost still makes the 8 merged-away types</GNH_LocalFixes_Toggle_xmlVoeSushiMigration>
+  <GNH_LocalFixes_Toggle_xmlVoeSushiMigration_Desc>Problem: VCE - Sushi merged 8 sushi types into 4 and deleted the old names, but VOE's restaurant submodule hard-codes them — 8 errors on load and no output.
+This fix: maps the 8 onto 4 per the upstream merge, values unchanged.</GNH_LocalFixes_Toggle_xmlVoeSushiMigration_Desc>
+
+  <GNH_LocalFixes_Toggle_xmlNivarianStarfallBeaconTexPath>【58】Nivarian starfall beacon texture path missing a folder</GNH_LocalFixes_Toggle_xmlNivarianStarfallBeaconTexPath>
+  <GNH_LocalFixes_Toggle_xmlNivarianStarfallBeaconTexPath_Desc>Problem: The addon's texture path omits the StarfallBeacon subfolder, so the building shows as a magenta box.
+This fix: points at the real path (the same issue on 'Verdant Blessing' is fixed too).</GNH_LocalFixes_Toggle_xmlNivarianStarfallBeaconTexPath_Desc>
+
+  <GNH_LocalFixes_Toggle_xmlAncientThreatIntField>【59】Integer field written as a decimal — 38 lines per load</GNH_LocalFixes_Toggle_xmlAncientThreatIntField>
+  <GNH_LocalFixes_Toggle_xmlAncientThreatIntField_Desc>Problem: That mod adds a comp to every storyteller's parent class with a 0.5 value in an integer field, so each storyteller logs once.
+This fix: writes an explicit integer 0.</GNH_LocalFixes_Toggle_xmlAncientThreatIntField_Desc>
+
+  <GNH_LocalFixes_Toggle_jafwLethalDamageGenGuard>【60】Killed by 'Just A Flesh Wound' during worldgen</GNH_LocalFixes_Toggle_jafwLethalDamageGenGuard>
+  <GNH_LocalFixes_Toggle_jafwLethalDamageGenGuard_Desc>Problem: Installing prosthetics creates MissingBodyParts, and that mod converts them to lethal damage — full-conversion pawns die during worldgen.
+This fix: skips the recount only while a pawn is being generated.</GNH_LocalFixes_Toggle_jafwLethalDamageGenGuard_Desc>
+
+  <GNH_LocalFixes_Toggle_xmlSiloTubeIntField>【61】Silo tube size and cover animation truncated to 0</GNH_LocalFixes_Toggle_xmlSiloTubeIntField>
+  <GNH_LocalFixes_Toggle_xmlSiloTubeIntField_Desc>Problem: 141 values are written as decimals but are integers in IRBM.SiloTube (70 size, 71 coverMovementTicks), so the engine silently truncates them to 0.
+This fix: writes explicit integers.</GNH_LocalFixes_Toggle_xmlSiloTubeIntField_Desc>
+
+  <GNH_LocalFixes_Toggle_snowRabbitGraphicThread>【62】Snow Rabbit layered building upper layer turns purple</GNH_LocalFixes_Toggle_snowRabbitGraphicThread>
+  <GNH_LocalFixes_Toggle_snowRabbitGraphicThread_Desc>Problem: That mod loads textures on the save-loading thread, but Unity textures must load on the main thread, so it always fails.
+This fix: loads them on the main thread at first draw.</GNH_LocalFixes_Toggle_snowRabbitGraphicThread_Desc>
+
+  <GNH_LocalFixes_Toggle_ritualObligationId>【63】Ritual obligation ID collision on load</GNH_LocalFixes_Toggle_ritualObligationId>
+  <GNH_LocalFixes_Toggle_ritualObligationId_Desc>Problem: 'Cannot register RitualObligation (id=RitualObligation_0)' means the object's load id is 0 — the parameterless constructor never assigns one.
+This fix: gives any id-0 obligation a real unique id before cross-reference registration.</GNH_LocalFixes_Toggle_ritualObligationId_Desc>
+
+  <GNH_LocalFixes_Toggle_notifyNewLinkNoise>【64】'link is already here' warnings on load</GNH_LocalFixes_Toggle_notifyNewLinkNoise>
+  <GNH_LocalFixes_Toggle_notifyNewLinkNoise_Desc>Problem: Benches log 'Notify_NewLink was called but the link is already here.' — decompiling shows the original only logs and returns, so nothing is double-added.
+This fix: returns early and logs one informative line naming the mod.</GNH_LocalFixes_Toggle_notifyNewLinkNoise_Desc>
+
+  <GNH_LocalFixes_Toggle_debugSpamPrefix>【65】'Debug:____isCustomSite' lines on load</GNH_LocalFixes_Toggle_debugSpamPrefix>
+  <GNH_LocalFixes_Toggle_debugSpamPrefix_Desc>Problem: Ratkin Gene Expanded left three Log.Warning calls in CustomSiteComp.PostExposeData, one burst per load.
+This fix: adds a 13-character prefix filter on Log.Warning; everything else passes through.</GNH_LocalFixes_Toggle_debugSpamPrefix_Desc>
+
+  <GNH_LocalFixes_Toggle_rjwOrgasmPacing>【35】Fix RJW orgasm pacing</GNH_LocalFixes_Toggle_rjwOrgasmPacing>
+  <GNH_LocalFixes_Toggle_rjwOrgasmPacing_Desc>Problem: With Organic Sexuality taking over the calculation, zero encounters yields an unreachable threshold and high counts leave only a 12-tick round — locked at 0 or looping forever.
+This fix: recomputes both values afterwards, correcting only the two bugs (floor 0→1, ceiling cap).</GNH_LocalFixes_Toggle_rjwOrgasmPacing_Desc>
+  <GNH_LocalFixes_Toggle_rjwOrgasmProbe>RJW orgasm forensics (off by default)</GNH_LocalFixes_Toggle_rjwOrgasmProbe>
+  <GNH_LocalFixes_Toggle_rjwOrgasmProbe_Desc>Problem: When orgasm values go wrong there is no on-site data to tell which step miscalculated.
+This fix: read-only — samples three points on the chain and logs the values verbatim, without returning false or touching any field.</GNH_LocalFixes_Toggle_rjwOrgasmProbe_Desc>
+  <GNH_LocalFixes_Toggle_parsedIntLocator>Locate the file behind 'Parsed X as int' (off by default)</GNH_LocalFixes_Toggle_parsedIntLocator>
+  <GNH_LocalFixes_Toggle_parsedIntLocator_Desc>Problem: Those ~40 warnings name the field but not the source file, making them hard to trace.
+This fix: pure diagnostic — logs the XML file being parsed, without changing any load result.</GNH_LocalFixes_Toggle_parsedIntLocator_Desc>
+
+  <GNH_LocalFixes_Toggle_allDiagnostics>Enable all diagnostics (master switch, off by default)</GNH_LocalFixes_Toggle_allDiagnostics>
+  <GNH_LocalFixes_Toggle_allDiagnostics_Desc>Problem: During troubleshooting you usually need two or three of the four read-only tools at once.
+This fix: one switch for all — it does not replace the individual toggles, and their states survive turning it off.</GNH_LocalFixes_Toggle_allDiagnostics_Desc>
+  <GNH_LocalFixes_Toggle_backstoryTraitsNullGuard>【70】Backstory constructor null reference on open</GNH_LocalFixes_Toggle_backstoryTraitsNullGuard>
+  <GNH_LocalFixes_Toggle_backstoryTraitsNullGuard_Desc>Problem: Three defects stack up: the template constructor leaves both trait lists null and drawing calls Contains on them unguarded.
+This fix: fills null lists with empty ones after load and guards the draw path.</GNH_LocalFixes_Toggle_backstoryTraitsNullGuard_Desc>
+<GNH_LocalFixes_Toggle_rjwRacePartHediffNameFix>【71】RJW RacePartDef hediffName mistranslated</GNH_LocalFixes_Toggle_rjwRacePartHediffNameFix>
+<GNH_LocalFixes_Toggle_rjwRacePartHediffNameFix_Desc>Problem: An AI translation pack treated hediffName (a defName reference) as plain text, so RJW cannot find the HediffDef — 700 error lines.
+This fix: restores unresolvable hediffNames back to defNames at startup.</GNH_LocalFixes_Toggle_rjwRacePartHediffNameFix_Desc>
+  <GNH_LocalFixes_Toggle_graphicAppearancesNre>【72】1.7 wall/rock texture NRE drags TPS to zero</GNH_LocalFixes_Toggle_graphicAppearancesNre>
+  <GNH_LocalFixes_Toggle_graphicAppearancesNre_Desc>Problem: A mod's textures were converted to .dds, which Waylith cannot read, so subGraphics stay null and every render throws — 1,078 errors in 16 seconds, TPS 0.0.
+This fix: swallows that NRE so TPS recovers; the textures still show as magenta until upstream is fixed.</GNH_LocalFixes_Toggle_graphicAppearancesNre_Desc>
+  <GNH_LocalFixes_Toggle_subSoundGrainsQuiet>【73】Mouse-hover sound spam (silences logs only, no audio fix)</GNH_LocalFixes_Toggle_subSoundGrainsQuiet>
+  <GNH_LocalFixes_Toggle_subSoundGrainsQuiet_Desc>Problem: 1.7's Resources.LoadAll returns empty for packed audio, spamming 'No resolved grains' on every mouse hover.
+This fix: silences those broken sounds.</GNH_LocalFixes_Toggle_subSoundGrainsQuiet_Desc>
+  <GNH_LocalFixes_Toggle_optionsIconCacheWarm>【74】Options icon spam (clears Waylith's failed cache and warms icons)</GNH_LocalFixes_Toggle_optionsIconCacheWarm>
+  <GNH_LocalFixes_Toggle_optionsIconCacheWarm_Desc>Problem: Waylith permanently caches failed icon loads as null, spamming 'Could not load Texture2D' every frame.
+This fix: clears the cache and pre-warms 9 icons.</GNH_LocalFixes_Toggle_optionsIconCacheWarm_Desc>
+  <GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry>【75】Vanilla overlay textures turn magenta</GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry>
+  <GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry_Desc>Problem: Waylith reads the three vanilla overlay textures (darklight / fire / sanguophage meeting fire) before resources are ready, caches the failure, and they stay magenta forever.
+This fix: reloads those three after resources are ready.</GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry_Desc>
+  <GNH_LocalFixes_Toggle_texAtlasProbe>[Diag] Texture-atlas breakpoint probe (off by default)</GNH_LocalFixes_Toggle_texAtlasProbe>
+  <GNH_LocalFixes_Toggle_texAtlasProbe_Desc>Diagnostic only (off by default, read-only). Finds which link of the chain breaks when "one folder, many textures" graphics fail to load:
+dumps DataPath, the virtual-layer directories, what LoadAll / GetAllInFolder each return, and how many texture keys the contentList index holds.
+Runs once after resources are ready and changes nothing. Search the log for "[probe-atlas]".</GNH_LocalFixes_Toggle_texAtlasProbe_Desc>
+  <GNH_LocalFixes_Toggle_graphicCollectionFallback>[Atlas fallback] Multi-atlas textures missing (magenta squares)</GNH_LocalFixes_Toggle_graphicCollectionFallback>
+  <GNH_LocalFixes_Toggle_graphicCollectionFallback_Desc>Problem: on 1.7, graphics that live in "one folder, many textures" resolve to nothing and show as magenta squares.
+This fix: only steps in after vanilla has already failed - it reflects the real file names out of the virtual layer, fetches them one by one, and reassembles the atlas.
+Zero cost when vanilla succeeds; stands down automatically once upstream is fixed.</GNH_LocalFixes_Toggle_graphicCollectionFallback_Desc>
+  <GNH_LocalFixes_Toggle_graphicAppearancesFallback>[Walls &amp; doors] Every wall renders as red-purple diagonal stripes (any material)</GNH_LocalFixes_Toggle_graphicAppearancesFallback>
+  <GNH_LocalFixes_Toggle_graphicAppearancesFallback_Desc>Problem: every wall on the map shows red/purple diagonal stripes, whatever material it is made of -
+walls use Graphic_Appearances, a parallel class that the collection fallback cannot touch.
+This fix: rebuilds it by fetching each material appearance one by one; slot count is unchanged, and it does nothing when vanilla succeeds.</GNH_LocalFixes_Toggle_graphicAppearancesFallback_Desc>
+  <GNH_LocalFixes_Toggle_textureChainHeal>【76】Texture chain: clear Waylith's directory-resolution cache (root fix)</GNH_LocalFixes_Toggle_textureChainHeal>
+  <GNH_LocalFixes_Toggle_textureChainHeal_Desc>Problem: on 1.7 filth, sculptures, ruins and light overlays turn into magenta squares (181 "Collection cannot init" lines in one session).
+Cause: Waylith permanently caches a failed directory lookup as null, and the only place that clears it has already run by then.
+This fix: clear that cache once when the map loads, so vanilla can fetch the textures itself - a real fix, not a workaround.</GNH_LocalFixes_Toggle_textureChainHeal_Desc>
+</LanguageData>

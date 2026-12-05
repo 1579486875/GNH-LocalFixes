@@ -252,6 +252,9 @@
   <GNH_LocalFixes_Toggle_xmlSiloTubeIntField>【61】发射井的管子尺寸与开盖动画被截断成 0</GNH_LocalFixes_Toggle_xmlSiloTubeIntField>
   <GNH_LocalFixes_Toggle_xmlSiloTubeIntField_Desc>问题：该模组把 141 个值写成小数，而它们在 IRBM.SiloTube 里都是整数（size 70 处、coverMovementTicks 71 处），引擎悄悄截断成 0。
 本项：把这些值写成显式整数。</GNH_LocalFixes_Toggle_xmlSiloTubeIntField_Desc>
+  <GNH_LocalFixes_Toggle_xmlChangzhengDestroySound>【77】长征工业写错的破坏音效名</GNH_LocalFixes_Toggle_xmlChangzhengDestroySound>
+  <GNH_LocalFixes_Toggle_xmlChangzhengDestroySound_Desc>问题：长征工业合作社——电力系统（ChangzhengCoop.Power）的两栋建筑（聚变电站、核锅炉）把破坏音效写成了 BuildingDestroyed_Metal_Large，而原版只有 _Big / _Medium / _Small 三种，1.6 与 1.7 两版都是那 11 个，没有 _Large。于是每次加载刷 2 条「No SoundDef named BuildingDestroyed_Metal_Large」。
+本项：把 _Large 换成 _Big。语义仍是「大型金属建筑被摧毁时的音效」，只是用对了名字；不改数值、不删东西、不影响存档。</GNH_LocalFixes_Toggle_xmlChangzhengDestroySound_Desc>
 
   <GNH_LocalFixes_Toggle_snowRabbitGraphicThread>【62】雪兔的分层建筑上层显示成紫块</GNH_LocalFixes_Toggle_snowRabbitGraphicThread>
   <GNH_LocalFixes_Toggle_snowRabbitGraphicThread_Desc>问题：该模组在读档的异步线程上加载贴图，而 Unity 贴图必须在主线程加载，于是必然失败、上层永远是紫块。

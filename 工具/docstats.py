@@ -132,10 +132,16 @@ readme, readme_bom = read(README)
 #   只认旧的会导致 about_declared = None → 下面的对账被整段跳过 →
 #   工具报「✅ 一致」而实际上一个数字都没比（本轮实测踩到，full-regression 才暴露）。
 #   源码/DocStatsSelfCheck.cs 早就两种都认，这里必须同步。
-m = re.search(r"现在\s*(\d+)\s*条", about)
-if not m:
-    m = re.search(r"修复速览\s*[（(]\s*(\d+)\s*条", about)
-about_declared = int(m.group(1)) if m else None
+# 【2026-12-05 订正】两种措辞的口径**不一样**，必须分开比：
+#   「现在 N 条」        → 指的是**修复项数**（比 fix_count）
+#   「修复速览（N 条…」  → 指的是**编号上限**（比 max_num，即【1】…【N】）
+# 把它们塞进同一个 about_declared，就会出现「About 写 77、实际修复项 79」这种
+# 永远对不上的假警报 —— 而且报错文案还写成「现在 N 条」，让人去 About 里
+# 找一句根本不存在的话（这句措辞 2026-11-30 就停用了）。
+m_old = re.search(r"现在\s*(\d+)\s*条", about)
+m_new = re.search(r"修复速览\s*[（(]\s*(\d+)\s*条", about)
+about_declared = int(m_old.group(1)) if m_old else None
+about_survey = int(m_new.group(1)) if m_new else None
 print(f"\nAbout.xml 简介声明            : {about_declared}")
 
 # 2026-11-17 本轮加：编号体系的上限（【1】…【N】）。
@@ -187,6 +193,8 @@ if ab_ids and int(ab_ids.group(1)) != max_num:
 
 if about_declared is not None and about_declared != fix_count:
     problems.append(f"About.xml 写「现在 {about_declared} 条」，实际修复项 {fix_count}（总开关 {total}，其中 1 个是诊断工具）")
+if about_survey is not None and about_survey != max_num:
+    problems.append(f"About.xml 写「修复速览（{about_survey} 条）」，实际编号上限 {max_num}")
 if rm_total and int(rm_total.group(1)) != fix_count:
     problems.append(f"README 写「共 {rm_total.group(1)} 项修复」，实际修复项 {fix_count}（总开关 {total}）")
 if rm_switch and int(rm_switch.group(1)) != total:

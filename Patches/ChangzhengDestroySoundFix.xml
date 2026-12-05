@@ -1,0 +1,44 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+
+	<!--
+	  ChangzhengDestroySoundFix.xml —— 把写错的破坏音效名改对
+
+	  ── 症状 ──
+	  日志每次加载刷 2 条：
+	      No SoundDef named BuildingDestroyed_Metal_Large
+	      来源：「长征工业合作社——电力系统」（ChangzhengCoop.Power）的两栋建筑
+	            Defs\ThingDefs\Things_FusionReactor.xml
+	            Defs\ThingDefs\Things_NuclearBoiler.xml
+	      它们写着 <destroySound>BuildingDestroyed_Metal_Large</destroySound>
+
+	  ── 根因 ──
+	  原版的破坏音效命名用的是 Big / Medium / Small，**没有 Large**：
+	      BuildingDestroyed_Metal_Big / _Medium / _Small
+	      BuildingDestroyed_Stone_Big / _Medium / _Small
+	      BuildingDestroyed_Wood_Big  / _Medium / _Small
+	      BuildingDestroyed_Soft_Medium / _Small
+	  1.6 与 1.7 两版都是这 11 个（2026-12-05 逐版本核对过）。
+	  全库（Data + Mods + 工坊）搜 <defName>BuildingDestroyed_Metal_Large</defName> → 0 命中。
+	  ⇒ 作者把 Big 写成了 Large。
+
+	  ── 为什么这样修是保意图的 ──
+	  把 _Large 换成 _Big，语义是「大型金属建筑被摧毁时的音效」——
+	  作者想要的效果一模一样，只是用对了名字。
+	  不改任何数值、不删任何东西、不影响存档。
+
+	  ── 让路 ──
+	  xpath 精确限定 text()="BuildingDestroyed_Metal_Large"：
+	    · 模组没装 → 0 命中 → success=Always 让它安静跳过
+	    · 作者以后自己改对了 → 同样 0 命中 → 安静跳过
+	  两种情况下日志都干净，不会刷「Patch operation ... failed」。
+	-->
+	<Operation Class="PatchOperationReplace">
+		<success>Always</success>
+		<xpath>//ThingDef[destroySound="BuildingDestroyed_Metal_Large"]/destroySound</xpath>
+		<value>
+			<destroySound>BuildingDestroyed_Metal_Big</destroySound>
+		</value>
+	</Operation>
+
+</Patch>

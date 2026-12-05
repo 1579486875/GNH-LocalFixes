@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <!--
+    ═══════════════════════════════════════════════════════════════
+    模组设置界面 —— 简体中文
+    ═══════════════════════════════════════════════════════════════
+    这些键只在「选项 → 模组设置 → 本模组」这一个界面里用到。
+    C# 那边用 "键名".Translate() 取；取不到时会回退到 FixToggles.cs 里
+    写好的文本，所以即使这个文件丢了，界面也不会显示成键名。
+
+    ⚠ 新增一个开关时要同时改四处：FixToggles.cs + 简体 / 繁体 / 英文三份语言文件。
+    （清单在 FixToggles.cs 顶部；**繁中那份最容易漏**，以前就漏过一次。）
+  -->
+  <!-- ── 分组标题（设置界面里的五个小节名）─────────────────────────
+       这四行原先不存在：标题是硬编码在 FixToggles.cs 里的中文，
+       英文客户端里会出现「35 个开关都是英文、分组标题却是中文」的混搭。
+       2026-10-12 复审改正 —— 现在标题也走语言键，取不到才回退到 FixToggles.GroupFallback()。
+  -->
+  <GNH_LocalFixes_Group_Diagnostics>诊断工具（默认关闭）</GNH_LocalFixes_Group_Diagnostics>
+  <GNH_LocalFixes_Group_Crash>崩溃与卡死</GNH_LocalFixes_Group_Crash>
+  <GNH_LocalFixes_Group_Spam>日志刷屏</GNH_LocalFixes_Group_Spam>
+  <GNH_LocalFixes_Group_Compat>兼容与判定</GNH_LocalFixes_Group_Compat>
+  <GNH_LocalFixes_Group_Behaviour>行为与设置</GNH_LocalFixes_Group_Behaviour>
+  <GNH_LocalFixes_Group_Advanced>性能剖析（默认关闭）</GNH_LocalFixes_Group_Advanced>
+
+  <GNH_LocalFixes_SettingsCategory>多模组红字修复补丁</GNH_LocalFixes_SettingsCategory>
+  <GNH_LocalFixes_SettingsUnavailable>设置读取失败。本补丁按出厂默认值继续工作（只有「性能剖析」那一项默认是关的）。</GNH_LocalFixes_SettingsUnavailable>
+  <GNH_LocalFixes_EnableAll>全部开启</GNH_LocalFixes_EnableAll>
+  <GNH_LocalFixes_DisableAll>全部关闭</GNH_LocalFixes_DisableAll>
+  <GNH_LocalFixes_OnlyCrashes>只留「崩溃与卡死」</GNH_LocalFixes_OnlyCrashes>
+  <GNH_LocalFixes_OnlyCrashes_Tip>把「日志刷屏」「兼容与判定」「XML 补丁」三类关掉，只留下不修就会崩的那些。
+「行为与设置」两项不动 —— 那是你自己的偏好，不是故障修复。</GNH_LocalFixes_OnlyCrashes_Tip>
+  <GNH_LocalFixes_RestartHint>★ 改动要重启游戏才生效 —— 补丁一旦挂上就没法中途摘掉，这里决定的是「下次启动装哪几项」。</GNH_LocalFixes_RestartHint>
+  <GNH_LocalFixes_Toggle_harmonyPatchClassIsolate>【44】单个补丁失败不再连累整批</GNH_LocalFixes_Toggle_harmonyPatchClassIsolate>
+  <GNH_LocalFixes_Toggle_harmonyPatchClassIsolate_Desc>问题：Harmony 批量安装某个模组的补丁时，一个类找不到目标方法就整批中断，该模组其余功能全丢。
+本项：逐个隔离失败的补丁类，其余照常安装。</GNH_LocalFixes_Toggle_harmonyPatchClassIsolate_Desc>
+  <GNH_LocalFixes_Toggle_assemblyGetTypesFallback>【1】坏程序集不再拖垮整批</GNH_LocalFixes_Toggle_assemblyGetTypesFallback>
+  <GNH_LocalFixes_Toggle_assemblyGetTypesFallback_Desc>问题：某模组的 dll 引用了没有的程序集，游戏枚举类型会整体失败，后面所有模组都扫不到。
+本项：把失败降级为「少几个类，清单仍可用」。</GNH_LocalFixes_Toggle_assemblyGetTypesFallback_Desc>
+  <GNH_LocalFixes_Toggle_techHediffsZeroBudget>【10】植入体预算为 0 时崩溃</GNH_LocalFixes_Toggle_techHediffsZeroBudget>
+  <GNH_LocalFixes_Toggle_techHediffsZeroBudget_Desc>问题：原版在植入体预算恰好为 0 时以 0 权重抽到 null 并解引用，直接崩。
+本项：补空值保护。</GNH_LocalFixes_Toggle_techHediffsZeroBudget_Desc>
+  <GNH_LocalFixes_Toggle_musicManagerFadeout>【12】音乐淡出每帧报错</GNH_LocalFixes_Toggle_musicManagerFadeout>
+  <GNH_LocalFixes_Toggle_musicManagerFadeout_Desc>问题：「乐器」分组里混进非乐器对象时，淡出逻辑每帧抛 InvalidCastException。
+本项：在源头拦截，并加一层兜底。</GNH_LocalFixes_Toggle_musicManagerFadeout_Desc>
+  <GNH_LocalFixes_Toggle_nmmIdeoTrackerNull>【16】连开新局卡死在生成阶段</GNH_LocalFixes_Toggle_nmmIdeoTrackerNull>
+  <GNH_LocalFixes_Toggle_nmmIdeoTrackerNull_Desc>问题：NudityMattersMore 的 CoverBody.UpdateIdeo 会读到残留的同号记录并解引用空值，掀翻角色生成。
+本项：在它之前清掉残留。</GNH_LocalFixes_Toggle_nmmIdeoTrackerNull_Desc>
+  <GNH_LocalFixes_Toggle_alliesAreHelpfulCurJobNull>【20】Allies are Helpful 角色空引用</GNH_LocalFixes_Toggle_alliesAreHelpfulCurJobNull>
+  <GNH_LocalFixes_Toggle_alliesAreHelpfulCurJobNull_Desc>问题：该模组在「角色当前没有工作」时读空对象，中断 TickRare。
+本项：把读 Job 字段的几处改成 null 安全写法。</GNH_LocalFixes_Toggle_alliesAreHelpfulCurJobNull_Desc>
+  <GNH_LocalFixes_Toggle_srceLibConcurrency>【25】雪兔公共库并发崩溃</GNH_LocalFixes_Toggle_srceLibConcurrency>
+  <GNH_LocalFixes_Toggle_srceLibConcurrency_Desc>问题：SRCELib 的两个静态缓存没有锁，并行渲染时写坏集合，部分角色每次绘制都抛异常、不显示。
+本项：给它加锁。</GNH_LocalFixes_Toggle_srceLibConcurrency_Desc>
+  <GNH_LocalFixes_Toggle_gfmIdleCombatDeepCopy>【26】Guards For Me 行为树残缺</GNH_LocalFixes_Toggle_gfmIdleCombatDeepCopy>
+  <GNH_LocalFixes_Toggle_gfmIdleCombatDeepCopy_Desc>问题：该模组的 DeepCopy 从原版复制时忘了改强转目标，必然抛 InvalidCastException，三棵行为树没被复制。
+本项：只改那两条 IL 指令。</GNH_LocalFixes_Toggle_gfmIdleCombatDeepCopy_Desc>
+  <GNH_LocalFixes_Toggle_ccoeReflection>【9】CCOE 反射异常红字</GNH_LocalFixes_Toggle_ccoeReflection>
+  <GNH_LocalFixes_Toggle_ccoeReflection_Desc>问题：CCOE 有三个前缀方法在角色没有对应组件时抛 TargetException，月经结算失败并刷红字。
+本项：三处都改成安全写法。</GNH_LocalFixes_Toggle_ccoeReflection_Desc>
+  <GNH_LocalFixes_Toggle_fixVfeeInstrumentSpace>【5】VFE Empire「乐器空间」空引用</GNH_LocalFixes_Toggle_fixVfeeInstrumentSpace>
+  <GNH_LocalFixes_Toggle_fixVfeeInstrumentSpace_Desc>问题：该判断缺空值保护，九个用到「乐器空间」的爵位房间需求无法正常工作。
+本项：补上空值保护（自带探测，多数情况不必手动关）。</GNH_LocalFixes_Toggle_fixVfeeInstrumentSpace_Desc>
+  <GNH_LocalFixes_Toggle_crossPromotionUnpatch>【6】打开「模组」页面崩溃</GNH_LocalFixes_Toggle_crossPromotionUnpatch>
+  <GNH_LocalFixes_Toggle_crossPromotionUnpatch_Desc>问题：CrossPromotion 在模组页面调用 Steam 早已废弃的接口，一打开就崩。
+本项：摘掉那段前置处理。</GNH_LocalFixes_Toggle_crossPromotionUnpatch_Desc>
+  <GNH_LocalFixes_Toggle_steamWorkshopHook>【22】Steam 工坊信息崩溃（第二道保险）</GNH_LocalFixes_Toggle_steamWorkshopHook>
+  <GNH_LocalFixes_Toggle_steamWorkshopHook_Desc>问题：与【6】是同一场崩溃的另一条路径，取工坊信息的链路上有空值和异常。
+本项：把这条链路整体兜住。</GNH_LocalFixes_Toggle_steamWorkshopHook_Desc>
+  <GNH_LocalFixes_Toggle_baseGenMimicSpawnerQuiet>【17】古代神殿生成时警告刷屏</GNH_LocalFixes_Toggle_baseGenMimicSpawnerQuiet>
+  <GNH_LocalFixes_Toggle_baseGenMimicSpawnerQuiet_Desc>问题：生成古代神殿时每个小格子都刷一条「找不到 mimicSpawner 规则」，一次开局 34 条。
+本项：不再打这条警告，行为与原版完全等价。</GNH_LocalFixes_Toggle_baseGenMimicSpawnerQuiet_Desc>
+  <GNH_LocalFixes_Toggle_realtimeDrawNreSwallow>【38】逐帧绘制建筑的空引用刷屏</GNH_LocalFixes_Toggle_realtimeDrawNreSwallow>
+  <GNH_LocalFixes_Toggle_realtimeDrawNreSwallow_Desc>问题：RavenRace 的史莱姆覆盖层在逐帧绘制路径上读未判空的静态设置，取不到就每帧抛空引用，实测 8.5 小时刷 66 万条、日志 2 GB。
+本项：只吞这条空引用，并按 500 次合并成一条提示。</GNH_LocalFixes_Toggle_realtimeDrawNreSwallow_Desc>
+  <GNH_LocalFixes_Toggle_rjwGenesSpamQuiet>【21】RJW-Genes 调试刷屏</GNH_LocalFixes_Toggle_rjwGenesSpamQuiet>
+  <GNH_LocalFixes_Toggle_rjwGenesSpamQuiet_Desc>问题：开发者模式下每帧写一行 [RJW-Genes] multipreg checks，一局 3 万条、占日志 65%，把真问题埋掉。
+本项：只拦这一句，该模组的报错与警告照常输出。</GNH_LocalFixes_Toggle_rjwGenesSpamQuiet_Desc>
+  <GNH_LocalFixes_Toggle_vehicleFrameworkDebug>【23】Vehicle Framework 调试菜单报错</GNH_LocalFixes_Toggle_vehicleFrameworkDebug>
+  <GNH_LocalFixes_Toggle_vehicleFrameworkDebug_Desc>问题：打开开发者生成菜单后，该模组找不到对应 PawnKind 就报错。
+本项：改为查不到就静默跳过。</GNH_LocalFixes_Toggle_vehicleFrameworkDebug_Desc>
+  <GNH_LocalFixes_Toggle_filterRjwpeStaleDefs>【28】PE 模组的残留 def 报错</GNH_LocalFixes_Toggle_filterRjwpeStaleDefs>
+  <GNH_LocalFixes_Toggle_filterRjwpeStaleDefs_Desc>问题：RJW PE 的旧文件仍用已被改名的类型 rjwpe.SoundReplacementDef，加载时刷一行报错。
+本项：在装载 XML 时把这批过期 def 过滤掉。</GNH_LocalFixes_Toggle_filterRjwpeStaleDefs_Desc>
+  <GNH_LocalFixes_Toggle_riFurnitureRoyalCompatQuiet>【29】RI-Furniture 皇权自检刷屏</GNH_LocalFixes_Toggle_riFurnitureRoyalCompatQuiet>
+  <GNH_LocalFixes_Toggle_riFurnitureRoyalCompatQuiet_Desc>问题：每次启动刷 54 条「皇权房间要求补丁未生效」，成因是 disroom.mashiro 清空了爵位的房间要求，属预期冲突。
+本项：只静音这类自检结论。</GNH_LocalFixes_Toggle_riFurnitureRoyalCompatQuiet_Desc>
+  <GNH_LocalFixes_Toggle_patchVerbPropertiesAdjustedRange>【2】射程计算空引用</GNH_LocalFixes_Toggle_patchVerbPropertiesAdjustedRange>
+  <GNH_LocalFixes_Toggle_patchVerbPropertiesAdjustedRange_Desc>问题：原版算射程时有两处直接用「攻击者」却没先判空。
+本项：补上判空。</GNH_LocalFixes_Toggle_patchVerbPropertiesAdjustedRange_Desc>
+  <GNH_LocalFixes_Toggle_patchModListerHasActiveModWithName>【4】XML 补丁按名字判定 DLC 失效</GNH_LocalFixes_Toggle_patchModListerHasActiveModWithName>
+  <GNH_LocalFixes_Toggle_patchModListerHasActiveModWithName_Desc>问题：中文环境里 DLC 显示名被翻译（Royalty→皇权），补丁里写 &lt;li&gt;Royalty&lt;/li&gt; 的判定会静默失败、整块跳过且不打日志。
+本项：让英文短名与中文显示名都能匹配。</GNH_LocalFixes_Toggle_patchModListerHasActiveModWithName_Desc>
+  <GNH_LocalFixes_Toggle_xmlExtensionsFindMod>【14】XmlExtensions 的 FindMod 判定失效</GNH_LocalFixes_Toggle_xmlExtensionsFindMod>
+  <GNH_LocalFixes_Toggle_xmlExtensionsFindMod_Desc>问题：同样是「按名字判定 DLC」，但走 XmlExtensions 自己的代码路径，与【4】不重叠。
+本项：修它那两个判定点。</GNH_LocalFixes_Toggle_xmlExtensionsFindMod_Desc>
+  <GNH_LocalFixes_Toggle_patchGenTypesPreferTelanda>【34】RaceGeneDef 类型名解析到正确的一份</GNH_LocalFixes_Toggle_patchGenTypesPreferTelanda>
+  <GNH_LocalFixes_Toggle_patchGenTypesPreferTelanda_Desc>问题：telanda 动物遗传模组与 ElToro Patches 同时在场时，同一个类型名存在于两个程序集。
+本项：保证解析到 telanda 的那一份；telanda 不在场时不动。</GNH_LocalFixes_Toggle_patchGenTypesPreferTelanda_Desc>
+  <GNH_LocalFixes_Toggle_patchLoadModXMLFilterTelandaGenes>【24】ElToro Patches 与 telanda 抢 defName</GNH_LocalFixes_Toggle_patchLoadModXMLFilterTelandaGenes>
+  <GNH_LocalFixes_Toggle_patchLoadModXMLFilterTelandaGenes_Desc>问题：两个模组各定义一整套 RaceGeneDef，其中 25 个完全重名、互相覆盖。
+本项：让它们不再互抢；telanda 缺席时顺手摘掉无人使用的那批表。</GNH_LocalFixes_Toggle_patchLoadModXMLFilterTelandaGenes_Desc>
+  <GNH_LocalFixes_Toggle_patchListerThingsRejectMislabeledInstrument>【11】非乐器不许进「乐器」分组</GNH_LocalFixes_Toggle_patchListerThingsRejectMislabeledInstrument>
+  <GNH_LocalFixes_Toggle_patchListerThingsRejectMislabeledInstrument_Desc>问题：有对象自称是乐器、真实类型却不是，混进乐器分组后会让淡出逻辑每帧崩。
+本项：在登记进分组时挡回去，与【12】配套。</GNH_LocalFixes_Toggle_patchListerThingsRejectMislabeledInstrument_Desc>
+  <GNH_LocalFixes_Toggle_keepLeaderTitle>【15】保护自定义的领袖头衔</GNH_LocalFixes_Toggle_keepLeaderTitle>
+  <GNH_LocalFixes_Toggle_keepLeaderTitle_Desc>问题：你定好的领袖头衔（主席、教宗等）会被改模因或点「随机符号」时重新随机掉。
+本项：开启时保留你定的头衔；关闭则完全恢复原版行为。</GNH_LocalFixes_Toggle_keepLeaderTitle_Desc>
+  <GNH_LocalFixes_Toggle_cumpilationSettingsRestore>【27】抵消「月经体液」强制关闭 Cumpilation 设置</GNH_LocalFixes_Toggle_cumpilationSettingsRestore>
+  <GNH_LocalFixes_Toggle_cumpilationSettingsRestore_Desc>问题：RJW Menstruation Fluids 每次启动把 Cumpilation 的 9 个开关无条件写成关闭，且只改内存不写盘。
+本项：在它之后按你自己存过的值恢复，不写死任何开关。</GNH_LocalFixes_Toggle_cumpilationSettingsRestore_Desc>
+  <GNH_LocalFixes_Group_XmlPatches>XML 补丁（可单独关闭）</GNH_LocalFixes_Group_XmlPatches>
+  <GNH_LocalFixes_Toggle_xmlPatchGate>让 XML 补丁也能单独关闭</GNH_LocalFixes_Toggle_xmlPatchGate>
+  <GNH_LocalFixes_Toggle_xmlPatchGate_Desc>问题：XML 补丁原本没有独立开关，出问题只能整包关掉。
+本项：开时每个 XML 补丁各有一个开关；关时全部照常执行。本身不修任何问题。</GNH_LocalFixes_Toggle_xmlPatchGate_Desc>
+  <GNH_LocalFixes_Toggle_xmlConfigErrorCleanup>【33】配置自检噪音 + 字段级清理</GNH_LocalFixes_Toggle_xmlConfigErrorCleanup>
+  <GNH_LocalFixes_Toggle_xmlConfigErrorCleanup_Desc>问题：一个文件里装着 7 节彼此独立的小修复（A~G），各自处理一个模组的配置报错。
+本项：逐节清理那些无效字段与标签，每节都带自己的守卫。</GNH_LocalFixes_Toggle_xmlConfigErrorCleanup_Desc>
+  <GNH_LocalFixes_Toggle_xmlDamageDefPurificationBurn>【32】把 HediffDef 当 DamageDef 引用</GNH_LocalFixes_Toggle_xmlDamageDefPurificationBurn>
+  <GNH_LocalFixes_Toggle_xmlDamageDefPurificationBurn_Desc>问题：Fortification Industrial 在 damageMultipliers 里写了 PurificationBurn，而它是 HediffDef，每次加载报「No DamageDef named」。
+本项：摘掉这条从未生效的引用。</GNH_LocalFixes_Toggle_xmlDamageDefPurificationBurn_Desc>
+  <GNH_LocalFixes_Toggle_xmlElToroAnimsRottiRef>【7】通用动物动画指向已删的 Rotti</GNH_LocalFixes_Toggle_xmlElToroAnimsRottiRef>
+  <GNH_LocalFixes_Toggle_xmlElToroAnimsRottiRef_Desc>问题：动画定义里仍列着已被删除的 Rotti 种族，加载时刷悬空引用。
+本项：摘掉那条引用。</GNH_LocalFixes_Toggle_xmlElToroAnimsRottiRef_Desc>
+  <GNH_LocalFixes_Toggle_xmlTY2ValleyArtillery>【13】溪谷联邦炮塔引用已删类型</GNH_LocalFixes_Toggle_xmlTY2ValleyArtillery>
+  <GNH_LocalFixes_Toggle_xmlTY2ValleyArtillery_Desc>问题：该模组给炮塔塞了 VFE Security 1.6 已删除的 CompProperties_LongRangeArtillery，整个 Def 加载失败、炮塔消失。
+本项：摘掉这个节点。</GNH_LocalFixes_Toggle_xmlTY2ValleyArtillery_Desc>
+  <GNH_LocalFixes_Toggle_xmlIncestuosIssueRestore>【30】补回被删掉的戒律 issue</GNH_LocalFixes_Toggle_xmlIncestuosIssueRestore>
+  <GNH_LocalFixes_Toggle_xmlIncestuosIssueRestore_Desc>问题：「乱伦许可」删掉了 Incestuos_Disapproved_CloseOnly 的 issue 节点，打开文化界面一次刷 350 条空引用。
+本项：只把 issue 补回来，不复活被一并删掉的 comps。</GNH_LocalFixes_Toggle_xmlIncestuosIssueRestore_Desc>
+  <GNH_LocalFixes_Toggle_xmlMiliraNavigatorUniform>【31】米莉拉领航员制服的 layers / comps</GNH_LocalFixes_Toggle_xmlMiliraNavigatorUniform>
+  <GNH_LocalFixes_Toggle_xmlMiliraNavigatorUniform_Desc>问题：那件制服把父类的 apparel/layers 与 comps 写成含空白文本的空元素，每次染色报「Failed to get last layer」，还丢了「避免友伤」。
+本项：补齐这两处。</GNH_LocalFixes_Toggle_xmlMiliraNavigatorUniform_Desc>
+  <GNH_LocalFixes_Toggle_xmlOasfcTsarXenotype>【18】金鸢尾兰「不知名的沙皇」缺 xenotypeSet</GNH_LocalFixes_Toggle_xmlOasfcTsarXenotype>
+  <GNH_LocalFixes_Toggle_xmlOasfcTsarXenotype_Desc>问题：该模板没有 xenotypeSet，生成出来变成普通智人（没有鼠耳尾巴、脸还发黑）。
+本项：补一个固定的 Ratkin_OA（需金鸢尾兰本体 + Oberonia aurea 框架，缺一不动）。</GNH_LocalFixes_Toggle_xmlOasfcTsarXenotype_Desc>
+  <GNH_LocalFixes_Toggle_xmlSnowRabbitTattooIcon>【19】雪兔纹身图标大小写不符</GNH_LocalFixes_Toggle_xmlSnowRabbitTattooIcon>
+  <GNH_LocalFixes_Toggle_xmlSnowRabbitTattooIcon_Desc>问题：iconPath 与磁盘文件名大小写不一致，文化界面刷红字。
+本项：改回真实文件名。</GNH_LocalFixes_Toggle_xmlSnowRabbitTattooIcon_Desc>
+  <GNH_LocalFixes_Toggle_xmlVfeeRoyalTitleExt>【3】VFE Empire 爵位扩展被清空</GNH_LocalFixes_Toggle_xmlVfeeRoyalTitleExt>
+  <GNH_LocalFixes_Toggle_xmlVfeeRoyalTitleExt_Desc>问题：disroom.mashiro 把爵位的 modExtensions 整片换空，而 WorldComponent_Hierarchy 取扩展时不判空，会中断整轮世界组件初始化。
+本项：按实际生效的 def 逐个补回（必须排在 disroom.mashiro 之后）。</GNH_LocalFixes_Toggle_xmlVfeeRoyalTitleExt_Desc>
+  <GNH_LocalFixes_Toggle_xmlVfePianoFirepit>【8】VFE 钢琴/营火/石棺补丁没执行</GNH_LocalFixes_Toggle_xmlVfePianoFirepit>
+  <GNH_LocalFixes_Toggle_xmlVfePianoFirepit_Desc>问题：VFE 自己的 FindMod 比的是显示名，中文下 Royalty 被译成「皇权」而匹配不上，那 8 条操作从未执行。
+本项：补做这 8 条；若【4】开着，本项自动匹配 0 个节点。</GNH_LocalFixes_Toggle_xmlVfePianoFirepit_Desc>
+  <GNH_LocalFixes_Status_Disabled>已关闭</GNH_LocalFixes_Status_Disabled>
+  <GNH_LocalFixes_Status_TargetMissing>目标模组未启用</GNH_LocalFixes_Status_TargetMissing>
+  <GNH_LocalFixes_StatusSummary>本次启动：共 {0} 项 —— 已装载 {1} 项 · 已关闭 {2} 项 · 目标模组未启用 {3} 项</GNH_LocalFixes_StatusSummary>
+  <GNH_LocalFixes_StatusFailed> · 安装失败 {0} 项</GNH_LocalFixes_StatusFailed>
+  <GNH_LocalFixes_StatusNotRun> · 未运行 {0} 项</GNH_LocalFixes_StatusNotRun>
+  <GNH_LocalFixes_StatusCacheTip>12 个 XML 补丁项这次算作「已装载」，但本轮并没有重跑。
+原因：你装了 Def 加载缓存类模组（如 DefLoadCache），它命中了缓存，整个 XML 补丁阶段被跳过，Def 直接从上次「打完补丁」的快照载入。
+修复效果仍然在 —— 缓存里存的就是补丁执行后的结果。只要改动任何 Patches 文件或本模组的 dll，缓存会自动重建、补丁重新执行。</GNH_LocalFixes_StatusCacheTip>
+  <GNH_LocalFixes_Toggle_xmlRjw17SraeLibField>【36】1.7 下 SRAELib 字段缺失刷红字</GNH_LocalFixes_Toggle_xmlRjw17SraeLibField>
+  <GNH_LocalFixes_Toggle_xmlRjw17SraeLibField_Desc>问题：雪兔服装扩展的 1.6 目录里放了两个同名程序集，游戏加载到旧的那个，导致 ThoughtDef 字段不存在。
+本项：仅在 1.7 下摘掉那个失效字段（1.6 下该字段有效，不能删）。</GNH_LocalFixes_Toggle_xmlRjw17SraeLibField_Desc>
+  <GNH_LocalFixes_Toggle_xmlRjw17HediffVisible>【37】HediffStage.visible 字段不存在</GNH_LocalFixes_Toggle_xmlRjw17HediffVisible>
+  <GNH_LocalFixes_Toggle_xmlRjw17HediffVisible_Desc>问题：某些模组给 HediffStage 写了 visible 字段，而 1.6 与 1.7 都没有这个字段（只有 becomeVisible）。
+本项：摘掉它，不改任何行为。</GNH_LocalFixes_Toggle_xmlRjw17HediffVisible_Desc>
+  <GNH_LocalFixes_Toggle_xmlNmmStaleCompCleanup>【43】裸体评价 1.7 重构后的过期 comp</GNH_LocalFixes_Toggle_xmlNmmStaleCompCleanup>
+  <GNH_LocalFixes_Toggle_xmlNmmStaleCompCleanup_Desc>问题：NMM Combined Edition 的 1.7 patch 仍给 BasePawn 追加 10 个旧架构组件，而 1.7 的 dll 里那些类型全不存在。
+本项：摘掉这 10 个已失效的 comp。</GNH_LocalFixes_Toggle_xmlNmmStaleCompCleanup_Desc>
+  <GNH_LocalFixes_Toggle_xmlHotwifeInverse>【45】淫妻与公牛：10 个关系 def 写了不存在的字段</GNH_LocalFixes_Toggle_xmlHotwifeInverse>
+  <GNH_LocalFixes_Toggle_xmlHotwifeInverse_Desc>问题：10 个 PawnRelationDef 都写了 &lt;inverse&gt;，而 RimWorld 的 PawnRelationDef 从来没有这个字段（1.6/1.7 都是 21 个字段、无它）。
+本项：摘掉这 10 行，关系反向逻辑走原版机制。</GNH_LocalFixes_Toggle_xmlHotwifeInverse_Desc>
+  <GNH_LocalFixes_Toggle_xmlHotwifeJobDriver>【46】淫妻与公牛：一个 JobDef 指向不存在的类</GNH_LocalFixes_Toggle_xmlHotwifeJobDriver>
+  <GNH_LocalFixes_Toggle_xmlHotwifeJobDriver_Desc>问题：FWQ_FamilyCheckIn 的 driverClass 写成了一个不存在的类，而该模组真实存在的 JobDriver 只有一个。
+本项：改指向那个真实类（不删 def，存档安全）。</GNH_LocalFixes_Toggle_xmlHotwifeJobDriver_Desc>
+  <GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder>【47】RJW 的 Sex 技能缺排序扩展</GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder>
+  <GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder_Desc>问题：「角色编辑器 - 技能排序修复」要求每个 SkillDef 都带 SkillOrderExtension，RJW 的 Sex 技能没有，于是每次启动刷一条红字。
+本项：按它自己的格式补一条 order=5。</GNH_LocalFixes_Toggle_xmlRjwSkillSexOrder_Desc>
+  <GNH_LocalFixes_Toggle_logSpamFilter>【39】三处调试输出刷屏</GNH_LocalFixes_Toggle_logSpamFilter>
+  <GNH_LocalFixes_Toggle_logSpamFilter_Desc>问题：几处高频日志把整份日志淹没，真正的问题被埋掉。
+本项：改 4 个目标方法，把重复日志替换掉。</GNH_LocalFixes_Toggle_logSpamFilter_Desc>
+  <GNH_LocalFixes_Toggle_deepProfilerQuiet>DeepProfiler 拖日志与内存（默认关闭）</GNH_LocalFixes_Toggle_deepProfilerQuiet>
+  <GNH_LocalFixes_Toggle_deepProfilerQuiet_Desc>问题：开着「详细日志」时，Verse.DeepProfiler 每次 LongEvent 都打印整棵调用树，实测一局 14.5 小时产生 7,105 次调用记录。
+本项：静默它（关的是游戏自带剖析器，不修任何模组缺陷）。</GNH_LocalFixes_Toggle_deepProfilerQuiet_Desc>
+  <GNH_LocalFixes_Toggle_fixPawnScribeNull>【40】读档刷上百条 /fixPawn 报错</GNH_LocalFixes_Toggle_fixPawnScribeNull>
+  <GNH_LocalFixes_Toggle_fixPawnScribeNull_Desc>问题：「裸体评价」的 Fixation 组件无条件读 fixPawn，而 1.6→1.7 迁移后这些引用解析不出来，每次读档固定刷报错。
+本项：只在该值为 null 时跳过那次读取，存档格式不变。</GNH_LocalFixes_Toggle_fixPawnScribeNull_Desc>
+    <GNH_LocalFixes_Toggle_assignableCompDupeGuard>【41】同一台建筑挂了两个「可分配」组件</GNH_LocalFixes_Toggle_assignableCompDupeGuard>
+    <GNH_LocalFixes_Toggle_assignableCompDupeGuard_Desc>问题：有些存档里的床/座椅被塞进两个 CompAssignableToPawn 系组件，用同一个父对象登记同一份列表，读档时固定刷重复登记报错。
+本项：读档时一次性放行，不删任何组件。</GNH_LocalFixes_Toggle_assignableCompDupeGuard_Desc>
+  <GNH_LocalFixes_Toggle_ew2TranspilerProbe>详细错误勘探（默认关闭）</GNH_LocalFixes_Toggle_ew2TranspilerProbe>
+  <GNH_LocalFixes_Toggle_ew2TranspilerProbe_Desc>问题：游戏一闪就退、日志里一个字都没有时，无法判断是哪个 transpiler 改了同一个方法。
+本项：只读勘探，列出目标方法的全部 transpiler 及其顺序，不改任何行为。</GNH_LocalFixes_Toggle_ew2TranspilerProbe_Desc>
+  <GNH_LocalFixes_Toggle_ew2DeathPathRepair>【42】ExtraWeapon2 击杀回调兜底</GNH_LocalFixes_Toggle_ew2DeathPathRepair>
+  <GNH_LocalFixes_Toggle_ew2DeathPathRepair_Desc>问题：该模组在击杀回调里遍历额外武器并逐个调原版方法，而上游生成失败返回空角色时会抛空引用。
+本项：只拦这条空引用，武器逻辑不变。</GNH_LocalFixes_Toggle_ew2DeathPathRepair_Desc>
+  <GNH_LocalFixes_Toggle_xmlCumworksBadCompRef>【48】无限精液工坊：两个储液桶写了不存在的组件</GNH_LocalFixes_Toggle_xmlCumworksBadCompRef>
+  <GNH_LocalFixes_Toggle_xmlCumworksBadCompRef_Desc>问题：两个储液桶各写了一行指向 RJW_Menstruation_Fluids.CompProperties_CumGatherer 的类，而该类型在 ELT 的三个 dll 里都不存在。
+本项：摘掉这两行（MayRequire 只查模组不查类型）。</GNH_LocalFixes_Toggle_xmlCumworksBadCompRef_Desc>
+  <GNH_LocalFixes_Toggle_rjwPawnGenPostfixNull>【49】RJW 生成失败被放大成世界生成崩溃</GNH_LocalFixes_Toggle_rjwPawnGenPostfixNull>
+  <GNH_LocalFixes_Toggle_rjwPawnGenPostfixNull_Desc>问题：RJW 给「生成角色」挂的后处理没有判空，上游重试上百次后返回空角色时仍做后处理，当场抛空引用。
+本项：拦掉这条空引用，失败不再升级成世界生成中断。</GNH_LocalFixes_Toggle_rjwPawnGenPostfixNull_Desc>
+  <GNH_LocalFixes_Toggle_mechanitorBandwidthGizmo>【50】机械师带宽面板每帧刷屏</GNH_LocalFixes_Toggle_mechanitorBandwidthGizmo>
+  <GNH_LocalFixes_Toggle_mechanitorBandwidthGizmo_Desc>问题：带宽面板的排版循环有除零隐患，格子边长算成 0 后循环跑满 1000 次，每帧重来一次并烧日志额度。
+本项：把格子上限钳到 1024，每帧的 Log.Error 改成只报一次。</GNH_LocalFixes_Toggle_mechanitorBandwidthGizmo_Desc>
+  <GNH_LocalFixes_Toggle_xmlMiliraApparelPaths>【51】米莉拉服装贴图表里有重复条目</GNH_LocalFixes_Toggle_xmlMiliraApparelPaths>
+  <GNH_LocalFixes_Toggle_xmlMiliraApparelPaths_Desc>问题：BodyStrap 与 TribalA 在贴图表里各出现两次，游戏往字典塞第二条时抛重复键异常并被吞掉，整套服装贴图退回人类默认。
+本项：只在真的重复时删掉多余那条。</GNH_LocalFixes_Toggle_xmlMiliraApparelPaths_Desc>
+  <GNH_LocalFixes_Toggle_xiuxianCopyBookGuard>【52】边缘仙路配方补丁在 DefOf 就绪前必崩</GNH_LocalFixes_Toggle_xiuxianCopyBookGuard>
+  <GNH_LocalFixes_Toggle_xiuxianCopyBookGuard_Desc>问题：该模组的 postfix 用 try/catch 包住逻辑，但 finally 里又去解引用同一个 DefOf 字段，而那时它还是 null。
+本项：DefOf 未就绪时整段跳过，不再中断 play-data 加载。</GNH_LocalFixes_Toggle_xiuxianCopyBookGuard_Desc>
+
+  <GNH_LocalFixes_Toggle_pawnGenDeathProbe>世界生成期死亡取证（默认关闭）</GNH_LocalFixes_Toggle_pawnGenDeathProbe>
+  <GNH_LocalFixes_Toggle_pawnGenDeathProbe_Desc>问题：「某个派系的领袖怎么都生不出来」这类疑难没有现场数据。
+本项：只读勘探，把该角色的种族、派系、每条 Hediff 与五项死亡判据结果写进日志，每进程最多 24 条。</GNH_LocalFixes_Toggle_pawnGenDeathProbe_Desc>
+  <GNH_LocalFixes_Toggle_pawnGenRestorePartGuard>【53】世界生成期装义体被误判死亡</GNH_LocalFixes_Toggle_pawnGenRestorePartGuard>
+  <GNH_LocalFixes_Toggle_pawnGenRestorePartGuard_Desc>问题：原版装义体时会顺手做一次死亡判定，可装配还没做完，角色当场被判死，派系领袖连生 120 次全败。
+本项：只在「角色正在生成」时关掉那次多余判定。</GNH_LocalFixes_Toggle_pawnGenRestorePartGuard_Desc>
+  <GNH_LocalFixes_Toggle_twilightGameComponentRebuild>【54】贞操科技的核心组件从来没被创建</GNH_LocalFixes_Toggle_twilightGameComponentRebuild>
+  <GNH_LocalFixes_Toggle_twilightGameComponentRebuild_Desc>问题：该组件把构造函数写成无参形式，引擎按「传一个 Game 对象」创建，参数对不上就创建失败，整套系统功能全不工作。
+本项：引擎建完组件后用无参构造补进去（幂等）。</GNH_LocalFixes_Toggle_twilightGameComponentRebuild_Desc>
+  <GNH_LocalFixes_Toggle_ravenChooseImplantZeroWeight>【66】帝国头衔生成时刷「总权重 0」</GNH_LocalFixes_Toggle_ravenChooseImplantZeroWeight>
+  <GNH_LocalFixes_Toggle_ravenChooseImplantZeroWeight_Desc>问题：挑植入体时候选集可能一个「市值为正」的都不剩，调用原版按权重随机时总权重为 0，那只角色一个植入体都不装。
+本项：先看一遍候选，全为 0 就安静返回 null，不打 ERROR。</GNH_LocalFixes_Toggle_ravenChooseImplantZeroWeight_Desc>
+  <GNH_LocalFixes_Toggle_tsindGarageDoorsQuiet>【67】车库门的可选增强找不到目标 def</GNH_LocalFixes_Toggle_tsindGarageDoorsQuiet>
+  <GNH_LocalFixes_Toggle_tsindGarageDoorsQuiet_Desc>问题：该 QA 补丁的两条 XPath 没有守卫，车库门本体没装时每次启动刷 4 条「Failed to find a node」。
+本项：静音这 4 条，首次静默时打一行说明。</GNH_LocalFixes_Toggle_tsindGarageDoorsQuiet_Desc>
+  <GNH_LocalFixes_Toggle_descriptionWhitespaceTrim>【68】翻译给描述多带了首尾空白</GNH_LocalFixes_Toggle_descriptionWhitespaceTrim>
+  <GNH_LocalFixes_Toggle_descriptionWhitespaceTrim_Desc>问题：有些模组的 DefInjected 翻译在 description 结尾多留了空格或换行，DevMode 下每次加载都刷 config error。
+本项：在语言注入后、校验前裁掉首尾空白，只动纯空白。</GNH_LocalFixes_Toggle_descriptionWhitespaceTrim_Desc>
+  <GNH_LocalFixes_Toggle_nmmTabCustomRaceMissing>【69】人工种族的「裸体评价」页签不出现</GNH_LocalFixes_Toggle_nmmTabCustomRaceMissing>
+  <GNH_LocalFixes_Toggle_nmmTabCustomRaceMissing_Desc>问题：有些种族自己抄了一份 15 项页签列表、不继承 BasePawn，而本页签是靠补丁挂到 BasePawn 上的，这类种族天然拿不到。
+本项：给这些硬编码页签列表的种族补上该页签。</GNH_LocalFixes_Toggle_nmmTabCustomRaceMissing_Desc>
+
+  <GNH_LocalFixes_Toggle_rqpFactionLeaderGuard>【55】帝国头衔生成时的集合改动异常</GNH_LocalFixes_Toggle_rqpFactionLeaderGuard>
+  <GNH_LocalFixes_Toggle_rqpFactionLeaderGuard_Desc>问题：该模组校正派系领袖背景故事时，在遍历集合的过程中改动它，抛「Collection was modified」。
+本项：只把这一种异常单独摘掉并合并成一条。</GNH_LocalFixes_Toggle_rqpFactionLeaderGuard_Desc>
+
+  <GNH_LocalFixes_Toggle_factionOfPlayerNoise>【56】世界生成期刷 720 条「找不到玩家派系」</GNH_LocalFixes_Toggle_factionOfPlayerNoise>
+  <GNH_LocalFixes_Toggle_factionOfPlayerNoise_Desc>问题：Faction.OfPlayer 的 getter 找不到玩家派系就打一条 Error，而世界生成时玩家派系本来就还没建立。
+本项：在「还没进地图」时改走静默版本，返回值与原版一样是 null。</GNH_LocalFixes_Toggle_factionOfPlayerNoise_Desc>
+
+  <GNH_LocalFixes_Toggle_xmlVoeSushiMigration>【57】餐厅前哨还在产已被合并的 8 种寿司</GNH_LocalFixes_Toggle_xmlVoeSushiMigration>
+  <GNH_LocalFixes_Toggle_xmlVoeSushiMigration_Desc>问题：VCE - Sushi 把 8 种寿司合并成 4 种、旧名全删，而 VOE 餐厅子模块写死了那 8 个旧名，加载期连打 8 条错误且产出失效。
+本项：按上游合并关系把 8 条换成 4 条，数值照旧。</GNH_LocalFixes_Toggle_xmlVoeSushiMigration_Desc>
+
+  <GNH_LocalFixes_Toggle_xmlNivarianStarfallBeaconTexPath>【58】涅瓦莲星陨信标贴图路径少一层目录</GNH_LocalFixes_Toggle_xmlNivarianStarfallBeaconTexPath>
+  <GNH_LocalFixes_Toggle_xmlNivarianStarfallBeaconTexPath_Desc>问题：附加包给「星陨信标」写的贴图路径少了 StarfallBeacon 这一层，图其实就在同族主包里，游戏里显示成紫白方块。
+本项：把路径补全（「翠绿祝福」的 lotus 同样问题一并修好）。</GNH_LocalFixes_Toggle_xmlNivarianStarfallBeaconTexPath_Desc>
+
+  <GNH_LocalFixes_Toggle_xmlAncientThreatIntField>【59】一个整数字段被写成小数，每次加载刷 38 条</GNH_LocalFixes_Toggle_xmlAncientThreatIntField>
+  <GNH_LocalFixes_Toggle_xmlAncientThreatIntField_Desc>问题：「Ancient amorphous threat」往所有叙事者父类里加组件，其中「第几天触发」写成 0.5，而它是整数字段，每个叙事者各报一次。
+本项：把那几处改成显式整数 0。</GNH_LocalFixes_Toggle_xmlAncientThreatIntField_Desc>
+
+  <GNH_LocalFixes_Toggle_jafwLethalDamageGenGuard>【60】世界生成期被「Just A Flesh Wound」判死</GNH_LocalFixes_Toggle_jafwLethalDamageGenGuard>
+  <GNH_LocalFixes_Toggle_jafwLethalDamageGenGuard_Desc>问题：装义体本身会产生一批 MissingBodyPart，而该模组按部位最大生命值折算伤害并判死，全身义体化打手在世界生成时就死了。
+本项：只在「角色正在生成」时跳过这次折算，游戏内受伤行为不变。</GNH_LocalFixes_Toggle_jafwLethalDamageGenGuard_Desc>
+
+  <GNH_LocalFixes_Toggle_xmlSiloTubeIntField>【61】发射井的管子尺寸与开盖动画被截断成 0</GNH_LocalFixes_Toggle_xmlSiloTubeIntField>
+  <GNH_LocalFixes_Toggle_xmlSiloTubeIntField_Desc>问题：该模组把 141 个值写成小数，而它们在 IRBM.SiloTube 里都是整数（size 70 处、coverMovementTicks 71 处），引擎悄悄截断成 0。
+本项：把这些值写成显式整数。</GNH_LocalFixes_Toggle_xmlSiloTubeIntField_Desc>
+
+  <GNH_LocalFixes_Toggle_snowRabbitGraphicThread>【62】雪兔的分层建筑上层显示成紫块</GNH_LocalFixes_Toggle_snowRabbitGraphicThread>
+  <GNH_LocalFixes_Toggle_snowRabbitGraphicThread_Desc>问题：该模组在读档的异步线程上加载贴图，而 Unity 贴图必须在主线程加载，于是必然失败、上层永远是紫块。
+本项：把加载挪到主线程首次绘制时。</GNH_LocalFixes_Toggle_snowRabbitGraphicThread_Desc>
+
+  <GNH_LocalFixes_Toggle_ritualObligationId>【63】读档时「仪式义务」的 ID 撞车</GNH_LocalFixes_Toggle_ritualObligationId>
+  <GNH_LocalFixes_Toggle_ritualObligationId_Desc>问题：读档刷「Cannot register RitualObligation (id=RitualObligation_0)」—— 说明那个对象的 load id 是 0，而无参构造函数从不分配 ID。
+本项：在登记交叉引用前给 ID 为 0 的对象补一个真实唯一 ID。</GNH_LocalFixes_Toggle_ritualObligationId_Desc>
+
+  <GNH_LocalFixes_Toggle_notifyNewLinkNoise>【64】读档时「同一条设施链接被重复登记」的告警</GNH_LocalFixes_Toggle_notifyNewLinkNoise>
+  <GNH_LocalFixes_Toggle_notifyNewLinkNoise_Desc>问题：读档刷「Notify_NewLink was called but the link is already here.」，全在工作台。反编译确认重复时原方法只会报错返回，不会重复添加。
+本项：在重复时提前返回，并打一条带名字的提示便于定位。</GNH_LocalFixes_Toggle_notifyNewLinkNoise_Desc>
+
+  <GNH_LocalFixes_Toggle_debugSpamPrefix>【65】读档刷「Debug:____isCustomSite」等调试输出</GNH_LocalFixes_Toggle_debugSpamPrefix>
+  <GNH_LocalFixes_Toggle_debugSpamPrefix_Desc>问题：鼠族基因扩展在 CustomSiteComp.PostExposeData 里留了三条 Log.Warning，每次读档刷一次。
+本项：给 Log.Warning 挂一个 13 字符的极窄前缀过滤，其余一律放行。</GNH_LocalFixes_Toggle_debugSpamPrefix_Desc>
+
+  <GNH_LocalFixes_Toggle_rjwOrgasmPacing>【35】修复 RJW 高潮节奏被弄乱</GNH_LocalFixes_Toggle_rjwOrgasmPacing>
+  <GNH_LocalFixes_Toggle_rjwOrgasmPacing_Desc>问题：「更自然的性欲」接管 RJW 高潮计算后，性交次数为 0 时给一个永远达不到的阈值，次数刷高后又只剩 12 tick 一轮，表现为锁 0 或无限循环。
+本项：在它之后重算这两个数，只修下限 0→1 与上限封顶两个 bug。</GNH_LocalFixes_Toggle_rjwOrgasmPacing_Desc>
+  <GNH_LocalFixes_Toggle_rjwOrgasmProbe>RJW 高潮取证（默认关闭）</GNH_LocalFixes_Toggle_rjwOrgasmProbe>
+  <GNH_LocalFixes_Toggle_rjwOrgasmProbe_Desc>问题：高潮数值异常时没有现场数据，无法判断是哪个环节算错。
+本项：只读勘探，在链路三处各挂一个取样点，把当时的值原样打进日志，不 return false、不改任何字段。</GNH_LocalFixes_Toggle_rjwOrgasmProbe_Desc>
+  <GNH_LocalFixes_Toggle_parsedIntLocator>定位「Parsed X as int」的来源文件（默认关闭）</GNH_LocalFixes_Toggle_parsedIntLocator>
+  <GNH_LocalFixes_Toggle_parsedIntLocator_Desc>问题：约 40 条 Parsed 警告只知道字段名、不知道来自哪个文件，难定位。
+本项：纯诊断，在小数解析时把「当前解析的 XML 文件」一起打出来，不改变任何加载结果。</GNH_LocalFixes_Toggle_parsedIntLocator_Desc>
+
+  <GNH_LocalFixes_Toggle_allDiagnostics>全部诊断一起开（总控，默认关闭）</GNH_LocalFixes_Toggle_allDiagnostics>
+  <GNH_LocalFixes_Toggle_allDiagnostics_Desc>问题：四个只读取证工具排查时常常要同时开两三个，逐个点麻烦。
+本项：一键全开或全关；不替代各自开关，关掉它原来的勾选状态不变。</GNH_LocalFixes_Toggle_allDiagnostics_Desc>
+  <GNH_LocalFixes_Toggle_backstoryTraitsNullGuard>【70】背景故事创建器一打开就报空引用</GNH_LocalFixes_Toggle_backstoryTraitsNullGuard>
+  <GNH_LocalFixes_Toggle_backstoryTraitsNullGuard_Desc>问题：该模组三个缺陷叠在一起，编辑器一打开就抛空引用，「禁用特性」「绑定特性」两栏画不出来。
+本项：读盘后把仍是 null 的列表补成空列表，绘制前再兜一层。</GNH_LocalFixes_Toggle_backstoryTraitsNullGuard_Desc>
+<GNH_LocalFixes_Toggle_rjwRacePartHediffNameFix>【71】RJW 的 RacePartDef 译名被汉化包翻错</GNH_LocalFixes_Toggle_rjwRacePartHediffNameFix>
+<GNH_LocalFixes_Toggle_rjwRacePartHediffNameFix_Desc>问题：某个 AI 汉化包把 hediffName（本应是 defName 引用）当成普通文本翻译了，RJW 因此找不到 HediffDef，刷 700 条红字。
+本项：启动时把查不到的 hediffName 还原成 defName。</GNH_LocalFixes_Toggle_rjwRacePartHediffNameFix_Desc>
+  <GNH_LocalFixes_Toggle_graphicAppearancesNre>【72】1.7 墙/岩贴图空引用把 TPS 拖到 0</GNH_LocalFixes_Toggle_graphicAppearancesNre>
+  <GNH_LocalFixes_Toggle_graphicAppearancesNre_Desc>问题：某个模组的贴图转成 .dds 后 Waylith 读不出，subGraphics 全为 null，每次渲染抛 NRE —— 实测 16 秒 1,078 条、TPS 0.0。
+本项：只吞这个 NRE，让 TPS 恢复到正常；贴图仍显示为洋红方块，等官方修好自动失效。</GNH_LocalFixes_Toggle_graphicAppearancesNre_Desc>
+  <GNH_LocalFixes_Toggle_subSoundGrainsQuiet>【73】鼠标悬停音效刷红字（只静默日志，不恢复声音）</GNH_LocalFixes_Toggle_subSoundGrainsQuiet>
+  <GNH_LocalFixes_Toggle_subSoundGrainsQuiet_Desc>问题：1.7 的 Resources.LoadAll 对打包音频返回空，每次鼠标悬停都刷「No resolved grains」。
+本项：静默这些无效音效。</GNH_LocalFixes_Toggle_subSoundGrainsQuiet_Desc>
+  <GNH_LocalFixes_Toggle_optionsIconCacheWarm>【74】设置界面图标刷红字（清 Waylith 失败缓存并预热）</GNH_LocalFixes_Toggle_optionsIconCacheWarm>
+  <GNH_LocalFixes_Toggle_optionsIconCacheWarm_Desc>问题：Waylith 把首次加载失败的图标永久缓存为 null，设置界面每帧刷「Could not load Texture2D」。
+本项：清缓存并预热 9 个图标。</GNH_LocalFixes_Toggle_optionsIconCacheWarm_Desc>
+  <GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry>【75】原版光效覆盖层贴图变洋红</GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry>
+  <GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry_Desc>问题：Waylith 把原版「暗光/火焰/血族集会红焰」三种覆盖层的贴图在资源就绪前就去读，读不到又照样缓存，于是永久显示成洋红方块。
+本项：等资源就绪后重新加载这三张。</GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry_Desc>
+  <GNH_LocalFixes_Toggle_texAtlasProbe>【诊断】贴图图集断点探针（默认关闭）</GNH_LocalFixes_Toggle_texAtlasProbe>
+  <GNH_LocalFixes_Toggle_texAtlasProbe_Desc>纯诊断（默认关闭，只读）。查「多图集贴图取不到」到底断在哪一环：
+把 DataPath、虚拟层目录、LoadAll 与 GetAllInFolder 的返回数、contentList 索引量一次打进日志。
+只在资源就绪后跑一次，不改任何东西。要看结果就搜「【探针-图集】」。</GNH_LocalFixes_Toggle_texAtlasProbe_Desc>
+  <GNH_LocalFixes_Toggle_graphicCollectionFallback>【图集兜底】多图集贴图取不到（洋红方块）</GNH_LocalFixes_Toggle_graphicCollectionFallback>
+  <GNH_LocalFixes_Toggle_graphicCollectionFallback_Desc>问题：1.7 上「一目录多贴图」的图形取不到图，显示成洋红方块。
+本项：原版失败时才介入 —— 反射枚举虚拟层里的文件名，逐个单张直取再组装回去。
+原版成功时零开销；上游修好后自动让路。</GNH_LocalFixes_Toggle_graphicCollectionFallback_Desc>
+  <GNH_LocalFixes_Toggle_graphicAppearancesFallback>【墙与门】所有墙显示成红紫斜条纹（任何材质都一样）</GNH_LocalFixes_Toggle_graphicAppearancesFallback>
+  <GNH_LocalFixes_Toggle_graphicAppearancesFallback_Desc>问题：地图上所有墙（换什么材质都一样）显示成红紫斜条纹 ——
+墙用的是 Graphic_Appearances，跟「图集兜底」处理的是两个平行的类。
+本项：按每个材质的名字逐张直取重建，不改变槽位数量；原版成功时什么都不做。</GNH_LocalFixes_Toggle_graphicAppearancesFallback_Desc>
+  <GNH_LocalFixes_Toggle_textureChainHeal>【76】贴图断链：清 Waylith 的目录解析缓存（治本）</GNH_LocalFixes_Toggle_textureChainHeal>
+  <GNH_LocalFixes_Toggle_textureChainHeal_Desc>问题：1.7 上污渍、雕塑、废墟、光效会变成洋红方块（实测一局 181 条「Collection cannot init」）。
+根因：Waylith 把「目录解析失败」的 null 永久缓存，而清它的时机早过了，之后再也不会清。
+本项：进地图时清一次那个缓存，让原版自己取到图 —— 治本，不是兜底。</GNH_LocalFixes_Toggle_textureChainHeal_Desc>
+</LanguageData>

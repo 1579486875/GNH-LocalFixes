@@ -1272,6 +1272,20 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
                 + "所以作者哪天自己改成整数，本项自动让路，不需要额外判据。"
                 + "\n\n★ 一条 xpath 能改全部（反编译确认 `PatchOperationReplace.ApplyWorker` 会遍历所有匹配节点）。",
                 xmlPatchFile: "SiloTubeIntFieldFix.xml"),
+            new Entry("xmlChangzhengDestroySound", GroupXmlPatches,
+                "【77】长征工业写错的破坏音效名",
+                "「长征工业合作社——电力系统」（ChangzhengCoop.Power）的两栋建筑"
+                + "（聚变电站 / 核锅炉）把破坏音效写成了 `BuildingDestroyed_Metal_Large`，"
+                + "而原版只有 `_Big` / `_Medium` / `_Small` —— 1.6 与 1.7 两版都是那 11 个，"
+                + "没有 `_Large`。于是每次加载刷 2 条「No SoundDef named BuildingDestroyed_Metal_Large」。"
+                + "\n\n★ 全库（Data + Mods + 工坊）搜 `<defName>BuildingDestroyed_Metal_Large</defName>`"
+                + " → 0 命中，确认不是「某个模组该提供却没提供」，就是作者把 Big 写成了 Large。"
+                + "\n\n★ 修法保意图：把 `_Large` 换成 `_Big`，语义仍是「大型金属建筑被摧毁时的音效」，"
+                + "只是用对了名字。不改数值、不删东西、不影响存档。"
+                + "\n\n★ xpath 精确限定 `[destroySound=\"BuildingDestroyed_Metal_Large\"]`，"
+                + "作者哪天自己改对，本项自动让路。",
+                xmlPatchFile: "ChangzhengDestroySoundFix.xml"),
+
 
             new Entry("xmlPatchGate", GroupXmlPatches,
                 "让 XML 补丁也能单独关闭",
@@ -1455,6 +1469,8 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
             { "jafwLethalDamageGenGuard", "kittahkhan.justafleshwound" },
             // 【61】改的是 LDR（边缘弹道导弹:【地球科技】）自己写错的小数
             { "xmlSiloTubeIntField", "nekotee.irbmldr" },
+            // 【77】改的是「长征工业合作社——电力系统」自己写错的音效名
+            { "xmlChangzhengDestroySound", "ChangzhengCoop.Power" },
 
             { "xmlAncientThreatIntField", "XMB.AncientThreat.MO" },
             // 【62】改的是 SnowRabbit 的贴图加载时机

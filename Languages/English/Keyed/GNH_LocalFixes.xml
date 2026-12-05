@@ -253,6 +253,9 @@ This fix: skips the recount only while a pawn is being generated.</GNH_LocalFixe
   <GNH_LocalFixes_Toggle_xmlSiloTubeIntField>【61】Silo tube size and cover animation truncated to 0</GNH_LocalFixes_Toggle_xmlSiloTubeIntField>
   <GNH_LocalFixes_Toggle_xmlSiloTubeIntField_Desc>Problem: 141 values are written as decimals but are integers in IRBM.SiloTube (70 size, 71 coverMovementTicks), so the engine silently truncates them to 0.
 This fix: writes explicit integers.</GNH_LocalFixes_Toggle_xmlSiloTubeIntField_Desc>
+  <GNH_LocalFixes_Toggle_xmlChangzhengDestroySound>[77] Changzheng Power: wrong destruction sound name</GNH_LocalFixes_Toggle_xmlChangzhengDestroySound>
+  <GNH_LocalFixes_Toggle_xmlChangzhengDestroySound_Desc>Problem: two buildings in ChangzhengCoop.Power (fusion reactor, nuclear boiler) point their destroySound at BuildingDestroyed_Metal_Large, but vanilla only ships _Big / _Medium / _Small - and that is true for both 1.6 and 1.7 (the same eleven sounds, no _Large). Result: two "No SoundDef named BuildingDestroyed_Metal_Large" lines on every load.
+What this does: rewrites _Large to _Big. Same intent (the destruction sound of a large metal building), just the right name. No values changed, nothing deleted, saves unaffected.</GNH_LocalFixes_Toggle_xmlChangzhengDestroySound_Desc>
 
   <GNH_LocalFixes_Toggle_snowRabbitGraphicThread>【62】Snow Rabbit layered building upper layer turns purple</GNH_LocalFixes_Toggle_snowRabbitGraphicThread>
   <GNH_LocalFixes_Toggle_snowRabbitGraphicThread_Desc>Problem: That mod loads textures on the save-loading thread, but Unity textures must load on the main thread, so it always fails.
