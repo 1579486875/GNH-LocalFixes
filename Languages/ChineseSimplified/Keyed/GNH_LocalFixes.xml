@@ -313,6 +313,16 @@
   <GNH_LocalFixes_Toggle_texAtlasProbe_Desc>纯诊断（默认关闭，只读）。查「多图集贴图取不到」到底断在哪一环：
 把 DataPath、虚拟层目录、LoadAll 与 GetAllInFolder 的返回数、contentList 索引量一次打进日志。
 只在资源就绪后跑一次，不改任何东西。要看结果就搜「【探针-图集】」。</GNH_LocalFixes_Toggle_texAtlasProbe_Desc>
+  <GNH_LocalFixes_Toggle_apparelLayerProbe>【衣物层探针】记录「不能一起穿」判定时的运行时数据</GNH_LocalFixes_Toggle_apparelLayerProbe>
+  <GNH_LocalFixes_Toggle_apparelLayerProbe_Desc>日志里出现一批「generated with apparel that cannot be worn together」时用的探针。
+
+现象：报的全是「围裙 + 短裙」，但磁盘上 VAE_Apparel_Apron 的 layers 是 Middle、VAE_Apparel_Skirt 是 OnSkin。而 CanWearTogether 的第一关是「找共同层」，找不到就直接放行 —— 按代码根本不该报。
+
+★ 本项只在判定为「不能一起穿」时输出一条，把两件衣服的 defName、layers、bodyPartGroups、interfering 全打出来。
+
+★ 与其他诊断项不同，本项默认开启：它只在罕见事件时输出，而那个事件只在一次性生成大量派系领袖时出现，没开就错过现场了。
+
+★ 纯只读：不改任何字段，只多打几行日志。</GNH_LocalFixes_Toggle_apparelLayerProbe_Desc>
   <GNH_LocalFixes_Toggle_graphicCollectionFallback>【图集兜底】多图集贴图取不到（洋红方块）</GNH_LocalFixes_Toggle_graphicCollectionFallback>
   <GNH_LocalFixes_Toggle_graphicCollectionFallback_Desc>问题：1.7 上「一目录多贴图」的图形取不到图，显示成洋红方块。
 本项：原版失败时才介入 —— 反射枚举虚拟层里的文件名，逐个单张直取再组装回去。

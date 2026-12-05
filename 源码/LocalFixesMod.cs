@@ -951,6 +951,10 @@ namespace GNH.LocalFixes
             // 但 GetTypes() 整体失败时会静默漏装 —— 必须登记。
             "GNH.LocalFixes.Patch_Map_FinalizeInit_HealTextureChain",
             "GNH.LocalFixes.Patch_MapDrawer_RegenerateEverythingNow_HealTextureChain",
+            // 【衣物层探针】只在 CanWearTogether 判 false 时打运行时数据。
+            // 与上面几个同理：漏登记不影响正常路径（按特性扫得到），
+            // 但 GetTypes() 整体失败时会静默漏装 —— 而那时恰恰最需要探针。
+            "GNH.LocalFixes.Patch_ApparelUtility_CanWearTogether_Probe",
         };
 
         // 按 `KnownPatchClassNames` 白名单逐个 `GetType`；**单个类取不到就跳过，不连累整批**。

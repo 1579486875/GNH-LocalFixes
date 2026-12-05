@@ -117,6 +117,9 @@
     },
     "xmlMihoRemoteRepairerPart": {
       "reason": "【78】改的是**原版** Biotech 的 HediffDef「RemoteRepairerImplant」（给它补 defaultInstallPart=Brain）。触发它的是「美狐族背景故事把原版植入物塞进 forcedHediffs」这个组合，但补的字段是原版的、修法对所有这么干的模组都通用 —— 所以没有单一目标模组可登记。xpath 带 [not(defaultInstallPart)] 守卫，原版哪天自己补了这个字段本项自动让路。"
+    },
+    "apparelLayerProbe": {
+      "reason": "【衣物层探针】纯诊断（默认关闭、只读）：挂在 ApparelUtility.CanWearTogether 的 Postfix 上，只在判定「不能一起穿」时打一条运行时数据。它不针对任何模组 —— 要查的正是「到底是哪个模组把 layers 改了」，所以在定位出来之前不可能有单一目标。"
     }
   }
 }

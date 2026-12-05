@@ -314,6 +314,16 @@
   <GNH_LocalFixes_Toggle_texAtlasProbe_Desc>純診斷（默認關閉，只讀）。查「多圖集貼圖取不到」到底斷在哪一環：
 把 DataPath、虛擬層目錄、LoadAll 與 GetAllInFolder 的返回數、contentList 索引量一次打進日誌。
 只在資源就緒後跑一次，不改任何東西。要看結果就搜「【探針-圖集】」。</GNH_LocalFixes_Toggle_texAtlasProbe_Desc>
+  <GNH_LocalFixes_Toggle_apparelLayerProbe>【衣物層探針】記錄「不能一起穿」判定時的執行時資料</GNH_LocalFixes_Toggle_apparelLayerProbe>
+  <GNH_LocalFixes_Toggle_apparelLayerProbe_Desc>日誌裡出現一批「generated with apparel that cannot be worn together」時用的探針。
+
+現象：報的全是「圍裙 + 短裙」，但磁碟上 VAE_Apparel_Apron 的 layers 是 Middle、VAE_Apparel_Skirt 是 OnSkin。而 CanWearTogether 的第一關是「找共同層」，找不到就直接放行 —— 按程式碼根本不該報。
+
+★ 本項只在判定為「不能一起穿」時輸出一條，把兩件衣服的 defName、layers、bodyPartGroups、interfering 全打出來。
+
+★ 與其他診斷項不同，本項預設開啟：它只在罕見事件時輸出，而那個事件只在一次性生成大量派系領袖時出現，沒開就錯過現場了。
+
+★ 純唯讀：不改任何欄位，只多打幾行日誌。</GNH_LocalFixes_Toggle_apparelLayerProbe_Desc>
   <GNH_LocalFixes_Toggle_graphicCollectionFallback>【圖集兜底】多圖集貼圖取不到（洋紅方塊）</GNH_LocalFixes_Toggle_graphicCollectionFallback>
   <GNH_LocalFixes_Toggle_graphicCollectionFallback_Desc>問題：1.7 上「一目錄多貼圖」的圖形取不到圖，顯示成洋紅方塊。
 本項：原版失敗時才介入 —— 反射枚舉虛擬層裡的檔案名，逐個單張直取再組裝回去。

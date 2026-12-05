@@ -169,6 +169,11 @@ namespace GNH.LocalFixes
                 // 这里必须登记，否则出厂默认就是开着的（`pawnGenDeathProbe` 与
                 // `rjwOrgasmProbe` 都各漏登记过一次，症状是"文档写着默认关、实际开着"）。
                 || string.Equals(id, "texAtlasProbe", StringComparison.Ordinal)
+                // 【衣物层探针】2026-12-05 新增。与其他诊断同样处理：界面写「默认关闭」，
+                // 这里必须登记，否则出厂就是开着的（上面三个都各漏过一次）。
+                // 它只在 CanWearTogether 判 false 时才输出，但那本身就是一局几十次的量，
+                // 不排查时没必要付这份日志。
+                || string.Equals(id, "apparelLayerProbe", StringComparison.Ordinal)
                 // 【2026-11-13 订正】总控自己也要默认关。
                 // 少了这一条，当时那条「总控开 → 三个诊断视为开」的抬升
                 // 会在**出厂默认**下全部命中 —— 三个诊断全开，而界面写着「默认关闭」。
@@ -313,6 +318,32 @@ new Entry("allDiagnostics", GroupDiagnostics,
                 + "不会有 2026-12-01 那种把 TPS 拖到 0 的风险；"
                 + "\n\n★ **默认关闭**，排查洋红贴图时再打开。"
                 + "用法：开本项 → 重启游戏（进到主菜单即可）→ 日志里搜「【探针-图集】」。"),
+
+            // 【衣物层探针】2026-12-05：日志里 41 条「generated with apparel that cannot be worn together」
+            // 全是「围裙 + 短裙」，但磁盘上 VAE_Apparel_Apron 的 layers 是 ['Middle']、
+            // VAE_Apparel_Skirt 是 ['OnSkin'] —— 按 CanWearTogether 的逻辑，第一关「找共同层」
+            // 找不到就直接 return true，根本不该报。整条继承链也没有 layers 节点，
+            // 不存在「父模板把 OnSkin 污染给子类」这回事。
+            // 所以**运行时的值一定和磁盘上的不一样**，而日志只打 label，看不到 defName 与 layers。
+            // 本项只在判定失败时打一条，把两件的运行时 layers / bodyPartGroups / interfering 全打出来。
+            //
+            // ★ 默认**关闭**（遵守「诊断组一律默认关」的约定，check-default-off.py 会核这一条）。
+            //   要查那 41 条时需要手动打开：选项 → 模组设置 → 多模组红字修复补丁 → 诊断工具。
+            new Entry("apparelLayerProbe", GroupDiagnostics,
+                "【衣物层探针】记录「不能一起穿」判定时的运行时数据（默认关闭）",
+                "日志里出现 41 条「generated with apparel that cannot be worn together」时加的探针。"
+                + "\n\n现象：报的全是「围裙 + 短裙」，但磁盘上 VAE_Apparel_Apron 的 layers 是 Middle、"
+                + "VAE_Apparel_Skirt 是 OnSkin。而 CanWearTogether 的第一关是「找共同层」，"
+                + "找不到就直接 return true —— 按代码根本不该报。"
+                + "整条继承链（ApparelMakeableBase → ApparelBase → ApparelNoQualityBase）也没有 layers 节点，"
+                + "不存在「父模板把 OnSkin 污染给子类」这回事。"
+                + "\n\n★ 所以运行时的值和磁盘上的不一样。本项挂在 CanWearTogether 的 Postfix 上，"
+                + "**只在判定为「不能一起穿」时**输出，把两件衣服的 defName、layers、bodyPartGroups、"
+                + "interfering 全部打出来 —— 一看就知道运行时差在哪。"
+                + "\n\n★ 与其他诊断项一样，本项**默认关闭** —— 不排查时不该让日志多出任何一行。"
+                + "要查那 41 条时：选项 → 模组设置 → 多模组红字修复补丁 → 诊断工具 → 打开本项 → 重启。"
+                + "\n\n★ 纯只读：不 return false、不改任何字段，只多打几行日志。",
+                "GNH.LocalFixes.Patch_ApparelUtility_CanWearTogether_Probe"),
 
             // ---------------- 性能剖析（默认关闭；关掉的是游戏自带功能，故自成一段） ----------------
             //

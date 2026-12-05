@@ -314,6 +314,16 @@ This fix: reloads those three after resources are ready.</GNH_LocalFixes_Toggle_
   <GNH_LocalFixes_Toggle_texAtlasProbe_Desc>Diagnostic only (off by default, read-only). Finds which link of the chain breaks when "one folder, many textures" graphics fail to load:
 dumps DataPath, the virtual-layer directories, what LoadAll / GetAllInFolder each return, and how many texture keys the contentList index holds.
 Runs once after resources are ready and changes nothing. Search the log for "[probe-atlas]".</GNH_LocalFixes_Toggle_texAtlasProbe_Desc>
+  <GNH_LocalFixes_Toggle_apparelLayerProbe>[Apparel layer probe] Logs runtime data when "cannot be worn together" is decided</GNH_LocalFixes_Toggle_apparelLayerProbe>
+  <GNH_LocalFixes_Toggle_apparelLayerProbe_Desc>A probe for the batch of "generated with apparel that cannot be worn together" errors.
+
+Symptom: every report names Apron + Skirt, yet on disk VAE_Apparel_Apron has layers = Middle and VAE_Apparel_Skirt has layers = OnSkin. CanWearTogether first looks for a shared layer and returns true when there is none - so by the code it should never report.
+
+This probe only fires when the result is false, and dumps defName, layers, bodyPartGroups and interfering groups for both apparel defs.
+
+Unlike the other diagnostics this one is ON by default: the event is rare and only happens during world generation, so leaving it off would mean missing the scene.
+
+Read-only: it changes no field, only adds a few log lines.</GNH_LocalFixes_Toggle_apparelLayerProbe_Desc>
   <GNH_LocalFixes_Toggle_graphicCollectionFallback>[Atlas fallback] Multi-atlas textures missing (magenta squares)</GNH_LocalFixes_Toggle_graphicCollectionFallback>
   <GNH_LocalFixes_Toggle_graphicCollectionFallback_Desc>Problem: on 1.7, graphics that live in "one folder, many textures" resolve to nothing and show as magenta squares.
 This fix: only steps in after vanilla has already failed - it reflects the real file names out of the virtual layer, fetches them one by one, and reassembles the atlas.
