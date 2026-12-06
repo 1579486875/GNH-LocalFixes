@@ -61,7 +61,16 @@ namespace GNH.LocalFixes
     //   Apply 只在**启动加载期**跑，进地图之后一次都不会再调用 ——
     //   不在任何 tick / 渲染热路径上。查表是一次字典命中，
     //   文件名也只在启动时算一次（按 sourceFile 取）。
+    //
+    // 【为什么挂 Priority.First】（2026-12-06 由 Claude 复审建议）
+    //
+    //   我们要做的是「这条 Operation 该不该执行」的**前置闸门**：
+    //   只有我们先判过，后面的跳过才有意义。
+    //   如果别的模组也给 PatchOperation.Apply 挂了 Prefix 并用了更高优先级，
+    //   它会先进去、甚至可能替我们把 Operation 执行掉 —— 闸门就形同虚设。
+    //   Priority.First 是 Harmony 里的最高档，确保我们排在所有 Prefix 的最前面。
     // ==========================================================================
+    [HarmonyPriority(Priority.First)]
     [HarmonyPatch(typeof(PatchOperation), nameof(PatchOperation.Apply))]
     internal static class Patch_PatchOperation_Apply
     {

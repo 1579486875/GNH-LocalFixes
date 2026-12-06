@@ -14,7 +14,7 @@ using Verse;
 namespace GNH.LocalFixes
 {
     /// <summary>
-    /// 【90】压制「假冲突」的服装报错 —— 两件衣服层相同、但干扰部位互不相交。
+    /// 【79】压制「假冲突」的服装报错 —— 两件衣服层相同、但干扰部位互不相交。
     ///
     /// <para>
     /// ① 症状：日志里刷
@@ -56,11 +56,24 @@ namespace GNH.LocalFixes
     /// </para>
     ///
     /// <para>
-    /// ④ 自动让路：
+    /// ④ <b>三段式：先预算、后提交（2026-12-06 由 GPT 复审指出后重写）</b>：
+    /// 早先的版本把「穿衣」放在前面、把「冲突分类」放在后面，
+    /// 一旦后者抛异常就 <c>return true</c> 让原版重跑 —— 但那时衣服已经穿上了，
+    /// 原版会再 <c>MakeThing</c> + <c>Wear</c> 一遍，小人身上就多出一批。
+    /// 现在把「所有可能抛的」都挪到穿衣之前：
     /// <list type="bullet">
-    /// <item>找不到 <c>PossibleApparelSet</c> / <c>GiveToPawn</c> / <c>aps</c> 字段 → 不装；</item>
+    /// <item>预算阶段抛 → <c>return true</c>（此刻还没做任何事，安全）；</item>
+    /// <item>提交阶段抛 → <c>return false</c>（绝不能让原版重跑，否则重复着装）。</item>
+    /// </list>
+    /// </para>
+    ///
+    /// <para>
+    /// ⑤ 自动让路：
+    /// <list type="bullet">
+    /// <item>找不到 <c>PossibleApparelSet</c> / <c>GiveToPawn(Pawn)</c> / <c>aps</c> 字段 → 不装；</item>
     /// <item>开关 <c>apparelFalseConflictQuiet</c> 关掉 → 直接 return true，走原版；</item>
-    /// <item>Prefix 里出任何异常 → 打印一行后 return true，走原版。</item>
+    /// <item>预算阶段出异常 → 打印一行后 return true，走原版（安全）；</item>
+    /// <item>提交阶段出异常 → 打印一行后 return false（不重跑，避免重复着装）。</item>
     /// </list>
     /// </para>
     /// </summary>
@@ -74,34 +87,46 @@ namespace GNH.LocalFixes
         /// <summary>本次启动累计压掉了多少条假冲突日志（只在第一次打一行 INFO 自证）。</summary>
         private static int swallowed;
 
+        /// <summary>
+        /// 把补丁挂到 <c>PossibleApparelSet.GiveToPawn(Pawn)</c> 上。
+        /// <para>
+        /// ★ 用显式签名（<c>new[] { typeof(Pawn) }</c>）而不是两参数的模糊查找：
+        ///   一旦某个版本给 <c>GiveToPawn</c> 加了同名重载，<c>AccessTools.Method(t, "GiveToPawn")</c>
+        ///   会抛 <c>AmbiguousMatchException</c>，那时连 Prepare 自己都崩了，谈不上「安静让路」。
+        ///   2026-12-06 由 GPT 复审指出。
+        /// </para>
+        /// </summary>
+        private static MethodBase TargetMethod()
+        {
+            System.Type t = AccessTools.TypeByName("RimWorld.PawnApparelGenerator+PossibleApparelSet");
+            if (t == null)
+            {
+                return null;
+            }
+            return AccessTools.Method(t, "GiveToPawn", new[] { typeof(Pawn) }, null);
+        }
+
         /// <summary>拿不到目标就整组让路。</summary>
         private static bool Prepare()
         {
             System.Type t = AccessTools.TypeByName("RimWorld.PawnApparelGenerator+PossibleApparelSet");
             if (t == null)
             {
-                LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【90】让路：找不到 PossibleApparelSet 类型。");
+                LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【79】让路：找不到 PossibleApparelSet 类型。");
                 return false;
             }
-            if (AccessTools.Method(t, "GiveToPawn") == null)
+            if (AccessTools.Method(t, "GiveToPawn", new[] { typeof(Pawn) }, null) == null)
             {
-                LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【90】让路：找不到 PossibleApparelSet.GiveToPawn。");
+                LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【79】让路：找不到 PossibleApparelSet.GiveToPawn(Pawn)。");
                 return false;
             }
             apsField = AccessTools.Field(t, "aps");
             if (apsField == null)
             {
-                LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【90】让路：找不到 PossibleApparelSet.aps 字段。");
+                LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【79】让路：找不到 PossibleApparelSet.aps 字段。");
                 return false;
             }
             return true;
-        }
-
-        /// <summary>把补丁挂到 PossibleApparelSet.GiveToPawn 上；类型解析不到就返回 null（等于不装）。</summary>
-        private static MethodBase TargetMethod()
-        {
-            System.Type t = AccessTools.TypeByName("RimWorld.PawnApparelGenerator+PossibleApparelSet");
-            return t == null ? null : AccessTools.Method(t, "GiveToPawn");
         }
 
         /// <summary>
@@ -166,7 +191,7 @@ namespace GNH.LocalFixes
             }
             catch (System.Exception ex)
             {
-                LocalFixesMod.SafeLogWarning("[GNH LocalFixes] 【90】读 aps 失败，走原版：" + ex.GetType().Name);
+                LocalFixesMod.SafeLogWarning("[GNH LocalFixes] 【79】读 aps 失败，走原版：" + ex.GetType().Name);
                 return true;
             }
             if (aps == null)
@@ -174,22 +199,26 @@ namespace GNH.LocalFixes
                 return true;
             }
 
+            // ══════════════════════════════════════════════════════════════════
+            // 三段式：先预算、后提交
+            //
+            // 【为什么必须拆】早先的写法把「穿衣」放前面、「冲突分类」放后面，
+            //   后段一抛就 return true 让原版重跑 —— 但那时衣服已经穿上了，
+            //   原版会再 MakeThing + Wear 一遍，小人身上就多出一批。
+            //   这是「非事务式回退」，2026-12-06 由 GPT 复审指出。
+            // ══════════════════════════════════════════════════════════════════
+
+            BodyDef body = pawn.RaceProps == null ? null : pawn.RaceProps.body;
+
+            // ── ① 预算：算出第一个真冲突的下标对（**无副作用**）─────────────
+            //    这里会反射调 GetInterferingBodyPartGroups，可能抛 ——
+            //    但此刻还没做任何事，退回原版是安全的。
+            int conflictJ = -1;
+            int conflictK = -1;
             try
             {
-                // ── ① 穿衣：逐行照抄原版 ──────────────────────────────
-                for (int i = 0; i < aps.Count; i++)
-                {
-                    Apparel apparel = (Apparel)ThingMaker.MakeThing(aps[i].thing, aps[i].stuff);
-                    PawnGenerator.PostProcessGeneratedGear(apparel, pawn);
-                    if (ApparelUtility.HasPartsToWear(pawn, apparel.def))
-                    {
-                        pawn.apparel.Wear(apparel, dropReplacedApparel: false);
-                    }
-                }
-
-                // ── ② 事后检查：只报真冲突 ────────────────────────────
-                BodyDef body = pawn.RaceProps == null ? null : pawn.RaceProps.body;
-                for (int j = 0; j < aps.Count; j++)
+                bool found = false;
+                for (int j = 0; j < aps.Count && !found; j++)
                 {
                     for (int k = 0; k < aps.Count; k++)
                     {
@@ -203,31 +232,77 @@ namespace GNH.LocalFixes
                         }
                         if (IsFalseConflict(aps[j], aps[k], body))
                         {
-                            // ★ 假冲突：不报，继续查下一对
-                            swallowed++;
-                            if (swallowed == 1)
-                            {
-                                LocalFixesMod.SafeLogMessage(
-                                    "[GNH LocalFixes] 【79】已开始压制「假冲突」服装报错（两件同层、但干扰部位无交集）。"
-                                    + "首次样例：" + aps[j].thing.defName + " vs " + aps[k].thing.defName
-                                    + "。真冲突（两边干扰部位有交集）仍照常报。");
-                            }
-                            continue;
+                            continue;       // 假冲突：不算冲突
                         }
-                        // 真冲突：照原版报一次并停止
-                        Log.Error(pawn + " generated with apparel that cannot be worn together: "
-                                  + aps[j] + ", " + aps[k]);
-                        return false;
+                        conflictJ = j;
+                        conflictK = k;
+                        found = true;
+                        break;
                     }
                 }
-                return false;           // 全部是假冲突（或压根没冲突）→ 静默结束
             }
             catch (System.Exception ex)
             {
-                LocalFixesMod.SafeLogWarning("[GNH LocalFixes] 【90】执行出错，已回退让原版接管："
-                                             + ex.GetType().Name);
-                return true;            // 出岔子 → 退回原版（宁可多报，不可漏报）
+                // 此刻还没穿衣，退回原版是安全的
+                LocalFixesMod.SafeLogWarning(
+                    "[GNH LocalFixes] 【79】冲突预算失败，交回原版（尚未穿衣，安全）：" + ex.GetType().Name);
+                return true;
             }
+
+            // ── ② 提交：穿衣（逐行照抄原版；此处出错**绝不能让原版重跑**）────
+            try
+            {
+                for (int i = 0; i < aps.Count; i++)
+                {
+                    Apparel apparel = (Apparel)ThingMaker.MakeThing(aps[i].thing, aps[i].stuff);
+                    PawnGenerator.PostProcessGeneratedGear(apparel, pawn);
+                    if (ApparelUtility.HasPartsToWear(pawn, apparel.def))
+                    {
+                        pawn.apparel.Wear(apparel, dropReplacedApparel: false);
+                    }
+                }
+            }
+            catch (System.Exception ex)
+            {
+                // 已经改过 pawn.apparel 了。这时 return true 会让原版再穿一遍，
+                // 结果是重复的衣物 —— 所以一律 return false，并把异常记下来。
+                LocalFixesMod.SafeLogWarning(
+                    "[GNH LocalFixes] 【79】穿衣阶段异常，已中止（不重跑原版以免重复着装）：" + ex.GetType().Name);
+                return false;
+            }
+
+            // ── ③ 按预算结果收尾（**不抛**）────────────────────────────────
+            if (conflictJ >= 0)
+            {
+                // 真冲突：照原版报一次
+                try
+                {
+                    Log.Error(pawn + " generated with apparel that cannot be worn together: "
+                              + aps[conflictJ] + ", " + aps[conflictK]);
+                }
+                catch (System.Exception)
+                {
+                    // 日志自己坏了也只能算了
+                }
+                return false;
+            }
+
+            // 全部是假冲突（或压根没冲突）：静默结束
+            try
+            {
+                swallowed++;
+                if (swallowed == 1)
+                {
+                    LocalFixesMod.SafeLogMessage(
+                        "[GNH LocalFixes] 【79】已开始压制「假冲突」服装报错（两件同层、但干扰部位无交集）。"
+                        + "首批样例共 " + aps.Count + " 件。真冲突（两边干扰部位有交集）仍照常报。");
+                }
+            }
+            catch (System.Exception)
+            {
+                // 统计与日志失败不影响结果
+            }
+            return false;
         }
     }
 }

@@ -311,6 +311,36 @@ namespace GNH.LocalFixes
         //     （只对前若干个不同的 PawnKind 记，免得刷屏。）
         //   · Harmony 约定：Finalizer 返回 null 表示「已处理，按默认值返回」；
         //     该方法返回 void，所以就是「安静地结束这次调用」。
+        //
+        // ★★ 2026-12-06 收紧（由 GPT 复审指出）★★
+        //
+        // 【原先的问题】Finalizer 只看异常**类型**，于是 GenerateTechHediffsFor
+        //   方法体内**任何位置**的 NRE 都会被吞掉 —— 不只是「总权重 0」这一条路径。
+        //   那个方法里还有必装植入体的安装、候选筛选、Pawn/Def 访问等等；
+        //   这些位置的真 NRE 一旦发生，就会被伪装成「总权重 0」，真故障被藏起来。
+        //
+        // 【现在的判据】用 Exception.TargetSite 精确定位崩溃发生的方法：
+        //   · TargetSite 指向 PawnTechHediffsGenerator.GenerateTechHediffsFor
+        //     → 正是我们要兜的那条路径（`partsMoney -= thingDef.BaseMarketValue`
+        //       就在这个方法体内），吞掉；
+        //   · TargetSite 指向**别的方法** → 是无关的 NRE，原样往上报；
+        //   · TargetSite 拿不到（Release 下偶尔为 null，或 P/Invoke 内部抛出）
+        //     → 无法判断位置，**仍然吞掉**（保住原来的修复效果），
+        //       但在日志里明确写「无法定位」，不假装它一定是那条路径。
+        //
+        //   为什么 TargetSite 会是 GenerateTechHediffsFor 而不是 RandomElementByWeight：
+        //   崩的是**下一行**的解引用（`thingDef.BaseMarketValue`），那一行属于
+        //   GenerateTechHediffsFor 的方法体，所以 TargetSite 就是这个方法本身。
+        /// <summary>要兜的那个方法所在类型的完整名（Exception.TargetSite.DeclaringType.FullName 比它）。</summary>
+        private const string KnownTargetTypeFullName = "RimWorld.PawnTechHediffsGenerator";
+
+        /// <summary>要兜的那个方法名（Exception.TargetSite.Name 比它）。</summary>
+        private const string KnownTargetMethodName = "GenerateTechHediffsFor";
+
+        /// <summary>
+        /// 收尾器：只在「崩溃点确实是 GenerateTechHediffsFor 这个方法体」时吞掉空引用。
+        /// 详见上方【安全边界】与 2026-12-06 的收紧说明。
+        /// </summary>
         public static Exception Finalizer(Exception __exception, Pawn pawn)
         {
             if (__exception == null)
@@ -320,8 +350,30 @@ namespace GNH.LocalFixes
 
             if (__exception is NullReferenceException)
             {
-                ReportSwallowed(pawn);
-                return null;      // 吞掉，不让它掀翻整条 Pawn 生成流程
+                MethodBase site = __exception.TargetSite;
+                if (site == null)
+                {
+                    // 拿不到抛出点：无法判断是不是那条路径。
+                    // 为了不让修复失效，仍然吞掉，但把「无法定位」这件事记下来。
+                    ReportSwallowed(pawn, "无法定位抛出点（TargetSite 为 null）");
+                    return null;
+                }
+
+                System.Type declType = site.DeclaringType;
+                bool isTargetSite =
+                    declType != null
+                    && declType.FullName == KnownTargetTypeFullName
+                    && site.Name == KnownTargetMethodName;
+
+                if (isTargetSite)
+                {
+                    ReportSwallowed(pawn, null);
+                    return null;      // 吞掉，不让它掀翻整条 Pawn 生成流程
+                }
+
+                // 崩在别的方法里 —— 那是另一个 NRE，不是我们要兜的那条路径。
+                // 原样往上报，让真故障显形。
+                return __exception;
             }
 
             return __exception;   // 其它异常照旧往上报
@@ -341,7 +393,10 @@ namespace GNH.LocalFixes
 
         // 报一条 Warning，说明「这里本来会崩，被我们兜住了」。
         // 同一个 PawnKind 只报一次；最多报 8 个不同的 PawnKind，之后只记数不刷屏。
-        private static void ReportSwallowed(Pawn pawn)
+        //
+        // reason 非 null 时，说明这一次是「无法确定抛出点」的兜底，
+        // 日志里会明确写出来 —— 不能假装它就一定是那条已知路径。
+        private static void ReportSwallowed(Pawn pawn, string reason)
         {
             try
             {
@@ -365,6 +420,17 @@ namespace GNH.LocalFixes
                     return;   // 报过了 / 报够了，只记数
                 }
                 reportedKinds.Add(kindName);
+
+                if (reason != null)
+                {
+                    Log.Warning("[GNH LocalFixes] 兜住了一个位置无法确定的 GenerateTechHediffsFor 空引用"
+                        + "（PawnKind=" + kindName + "，原因：" + reason + "）。"
+                        + "它可能是已知的「总权重 0」边界缺陷，也可能是别的空引用 —— "
+                        + "无法定位时我们选择不让它掀翻整条 Pawn 生成流程。"
+                        + "如果你是来查红字的，请把这条连同上下文一起报给作者。"
+                        + "累计已兜住 " + swallowedCount + " 次。");
+                    return;
+                }
 
                 Log.Warning("[GNH LocalFixes] 已兜住 PawnTechHediffsGenerator 的「总权重 0」空引用"
                     + "（PawnKind=" + kindName + "）。"

@@ -189,13 +189,15 @@ namespace GNH.LocalFixes
         }
 
         /// <summary>
-        /// 兜底主体：原版 `Init` 跑完之后，如果 `subGraphics` **全是 null**，
+        /// 兜底主体：原版 `Init` 跑完之后，只要 `subGraphics` **存在 null 槽位**（哪怕只有一个），
         /// 就按每个 `StuffAppearanceDef.defName` 用「单张直取」重建一遍。
         ///
         /// <para>
         /// ⚠ 判据与【图集兜底】不同：`Graphic_Collection` 失败时 `subGraphics` 是 `[BadGraphic]`（长度 1），
-        /// 而 `Graphic_Appearances` 失败时是**全 null**（长度 = `StuffAppearanceDef` 数量）。
-        /// 所以这里不能用「长度 != 1」判，必须逐个看是不是 null。
+        /// 而 `Graphic_Appearances` 失败时会出现 **null 槽位**（长度 = `StuffAppearanceDef` 数量），
+        /// 既可能是**全 null**，也可能是「Smooth 有值、Planks/Bricks 是 null」这种**部分失败**。
+        /// 所以这里不能用「长度 != 1」判，必须逐个看是不是 null；
+        /// 而且**只要有一个是 null 就要介入**（见下方 ① 的 2026-12-03 修正说明）。
         /// </para>
         ///
         /// <para>
@@ -339,7 +341,7 @@ namespace GNH.LocalFixes
                 {
                     Log.Message(LogTag + "已用「单张直取」兜回 " + req.path
                         + "（appearance " + apps.Count + " 个，匹配到 " + matched + " 个）。"
-                        + "原版 GetAllInFolder 返回空 → subGraphics 全 null → MatSingle 空引用；"
+                        + "原版 GetAllInFolder 返回空 → subGraphics 出现 null 槽位 → MatSingle 空引用；"
                         + "本项按 appearance 的 defName 逐张取名重建。");
 
                     // 【诊断 2026-12-03 加】把「兜底之后」的形态也打出来。
