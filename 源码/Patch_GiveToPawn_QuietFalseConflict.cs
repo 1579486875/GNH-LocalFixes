@@ -71,6 +71,9 @@ namespace GNH.LocalFixes
 
         private static FieldInfo apsField;
 
+        /// <summary>本次启动累计压掉了多少条假冲突日志（只在第一次打一行 INFO 自证）。</summary>
+        private static int swallowed;
+
         /// <summary>拿不到目标就整组让路。</summary>
         private static bool Prepare()
         {
@@ -200,7 +203,16 @@ namespace GNH.LocalFixes
                         }
                         if (IsFalseConflict(aps[j], aps[k], body))
                         {
-                            continue;   // ★ 假冲突：不报，继续查下一对
+                            // ★ 假冲突：不报，继续查下一对
+                            swallowed++;
+                            if (swallowed == 1)
+                            {
+                                LocalFixesMod.SafeLogMessage(
+                                    "[GNH LocalFixes] 【79】已开始压制「假冲突」服装报错（两件同层、但干扰部位无交集）。"
+                                    + "首次样例：" + aps[j].thing.defName + " vs " + aps[k].thing.defName
+                                    + "。真冲突（两边干扰部位有交集）仍照常报。");
+                            }
+                            continue;
                         }
                         // 真冲突：照原版报一次并停止
                         Log.Error(pawn + " generated with apparel that cannot be worn together: "
