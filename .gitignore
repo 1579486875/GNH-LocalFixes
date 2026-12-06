@@ -66,3 +66,5 @@ _l10n_dump.json
 *.bak2-*
 *.bak_*
 *_bak_*
+# SDK 风格构建产物（2026-12-06 R151 补，R97 已在 LocalBranches 加过）
+*.deps.json
