@@ -920,6 +920,22 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "探针实测：加载完成后这 9 个图标全部能读出（64×64）。"),
 
 
+            new Entry("apparelFalseConflictQuiet", GroupSpam,
+                "【79】服装「假冲突」报错（两件同层但干扰部位不相交）",
+                "2026-12-06 实测：日志里刷「某某 generated with apparel that cannot be worn together: "
+                + "短裙 …, 围裙 …」，一局 43 条。反编译 + 运行时探针查明，这是原版**两套判据不等价**：\n"
+                + "· 生成阶段 PairOverlapsAnything 比的是「两边 interfering 有没有交集」→ 无交集就放行；\n"
+                + "· 穿完后 GiveToPawn 用 CanWearTogether，比的是「A 的 bodyPartGroups 有没有落在 B 的 "
+                + "interfering 里」→ 同一对衣服却被判冲突。\n"
+                + "探针实测 ChSkirt(Middle, interfering=[Legs,Gonads]) 与 VAE_Apparel_Apron"
+                + "(Middle, interfering=[Torso,Neck,Feet,Chest,Genitals,Anus]) —— 两边 interfering 无交集，"
+                + "但 Feet 同时出现在 ChSkirt 的 bodyPartGroups 和 Apron 的 interfering 里，于是报错。\n"
+                + "而 GiveToPawn 只 Log.Error、不回滚，衣服早穿在身上了 —— 所以这行日志纯属噪音。\n"
+                + "\n★ 本项只少报这一类日志：穿衣逻辑逐行照抄原版，数值一分不改；"
+                + "真冲突（两边 interfering 有交集，如头巾 vs 皇冠、手套 vs 骑士护手）照常报，一条不藏。"
+                + "出任何异常都会自动退回原版。",
+                "GNH.LocalFixes.Patch_GiveToPawn_QuietFalseConflict"),
+
             // ---------------- 兼容与判定 ----------------
             new Entry("patchVerbPropertiesAdjustedRange", GroupCompat,
                 "【2】射程计算空引用",

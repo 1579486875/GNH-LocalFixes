@@ -336,4 +336,9 @@ This fix: rebuilds it by fetching each material appearance one by one; slot coun
   <GNH_LocalFixes_Toggle_textureChainHeal_Desc>Problem: on 1.7 filth, sculptures, ruins and light overlays turn into magenta squares (181 "Collection cannot init" lines in one session).
 Cause: Waylith permanently caches a failed directory lookup as null, and the only place that clears it has already run by then.
 This fix: clear that cache once when the map loads, so vanilla can fetch the textures itself - a real fix, not a workaround.</GNH_LocalFixes_Toggle_textureChainHeal_Desc>
+  <GNH_LocalFixes_Toggle_apparelFalseConflictQuiet>[79] Quiet false apparel conflicts (same layer, non-overlapping interfering parts)</GNH_LocalFixes_Toggle_apparelFalseConflictQuiet>
+  <GNH_LocalFixes_Toggle_apparelFalseConflictQuiet_Desc>Problem: the log is spammed with "generated with apparel that cannot be worn together: skirt ..., apron ..." (43 lines in one run).
+Cause: vanilla uses two non-equivalent tests. The generation step checks whether the two interfering-part sets intersect (no intersection -> allowed); the post-check in GiveToPawn instead checks whether A's part groups fall inside B's interfering set, so the same pair is judged as a conflict.
+GiveToPawn only logs and never rolls back - the apparel is already worn, so the line is pure noise.
+This fix: suppresses only that class of message. The dressing logic is copied line by line from vanilla and no value is changed; genuine conflicts (interfering sets do intersect, e.g. headscarf vs crown, gloves vs gauntlets) are still reported.</GNH_LocalFixes_Toggle_apparelFalseConflictQuiet_Desc>
 </LanguageData>

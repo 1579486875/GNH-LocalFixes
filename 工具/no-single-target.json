@@ -120,6 +120,9 @@
     },
     "apparelLayerProbe": {
       "reason": "【衣物层探针】纯诊断（默认关闭、只读）：挂在 ApparelUtility.CanWearTogether 的 Postfix 上，只在判定「不能一起穿」时打一条运行时数据。它不针对任何模组 —— 要查的正是「到底是哪个模组把 layers 改了」，所以在定位出来之前不可能有单一目标。"
+    },
+    "apparelFalseConflictQuiet": {
+      "reason": "护栏类：接管 PossibleApparelSet.GiveToPawn，只少报「两件同层但 interfering 无交集」的假冲突；穿衣逻辑逐行照抄原版，真冲突照报。不针对任何单一模组，对所有生成路径生效。"
     }
   }
 }

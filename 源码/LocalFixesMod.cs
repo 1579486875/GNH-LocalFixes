@@ -955,6 +955,10 @@ namespace GNH.LocalFixes
             // 与上面几个同理：漏登记不影响正常路径（按特性扫得到），
             // 但 GetTypes() 整体失败时会静默漏装 —— 而那时恰恰最需要探针。
             "GNH.LocalFixes.Patch_ApparelUtility_CanWearTogether_Probe",
+            // 【79】服装「假冲突」压制：接管 GiveToPawn，只少报「两边 interfering 无交集」的那一类。
+            // 与上面几个同理：漏登记不影响正常路径（按特性扫得到），
+            // 但 GetTypes() 整体失败时会静默漏装 —— 必须登记。
+            "GNH.LocalFixes.Patch_GiveToPawn_QuietFalseConflict",
         };
 
         // 按 `KnownPatchClassNames` 白名单逐个 `GetType`；**单个类取不到就跳过，不连累整批**。

@@ -336,4 +336,11 @@
   <GNH_LocalFixes_Toggle_textureChainHeal_Desc>問題：1.7 上污漬、雕塑、廢墟、光效會變成洋紅方塊（實測一局 181 條「Collection cannot init」）。
 根因：Waylith 把「目錄解析失敗」的 null 永久緩存，而清它的時機早過了，之後再也不會清。
 本項：進地圖時清一次那個緩存，讓原版自己取到圖 —— 治本，不是兜底。</GNH_LocalFixes_Toggle_textureChainHeal_Desc>
+  <GNH_LocalFixes_Toggle_apparelFalseConflictQuiet>【79】服裝「假衝突」報錯（兩件同層但干擾部位不相交）</GNH_LocalFixes_Toggle_apparelFalseConflictQuiet>
+  <GNH_LocalFixes_Toggle_apparelFalseConflictQuiet_Desc>問題：日誌裡刷「某某 generated with apparel that cannot be worn together: 短裙 …, 圍裙 …」，一局 43 條。
+根因：原版有兩套不等價的判據 —— 生成階段比「兩邊干擾部位有沒有交集」（無交集就放行）；
+穿完後卻比「A 的部位有沒有落在 B 的干擾部位裡」，同一對衣服反過來被判衝突。
+而 GiveToPawn 只報錯、不回滾，衣服早穿在身上了 —— 這行日誌純屬噪音。
+本項：只少報這一類。穿衣邏輯逐行照抄原版，數值一分不改；
+真衝突（兩邊干擾部位有交集，如頭巾 vs 皇冠、手套 vs 騎士護手）照常報，一條不藏。</GNH_LocalFixes_Toggle_apparelFalseConflictQuiet_Desc>
 </LanguageData>
