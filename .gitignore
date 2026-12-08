@@ -68,3 +68,14 @@ _l10n_dump.json
 *_bak_*
 # SDK 风格构建产物（2026-12-06 R151 补，R97 已在 LocalBranches 加过）
 *.deps.json
+
+# ── 凭据类文件：绝不许入库（AGENTS.md 硬性要求）──
+keystore.local
+*.jks
+*.p12
+*.pfx
+*.keystore
+*.pem
+.env
+.env.*
+!.env.example
