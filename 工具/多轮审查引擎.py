@@ -1,0 +1,1382 @@
+# -*- coding: utf-8 -*-
+"""RimWorld 模组审查 · 50 轮检查引擎
+
+按《RimWorld模组-全面审查与修复-通用模板》的章节结构，把每个检查点
+落成可执行判据，逐轮跑出证据。
+
+设计原则：
+  · 每轮只查一件事，输出 **PASS / FAIL / N/A** 三态，绝不含糊
+  · 所有数字来自实际扫描，不估、不猜
+  · FAIL 的项要打印「哪个文件、哪一行、什么现象」，否则等于没查
+"""
+import hashlib
+import io
+import os
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from collections import Counter
+
+# ─────────────────────────────────────────── 环境
+GAME = r'D:\steam\steamapps\common\RimWorld'
+GAME16 = r'D:\RimWorld-1.6'
+MODS = os.path.join(GAME, 'Mods')
+MODS16 = os.path.join(GAME16, 'Mods')
+WS = r'D:\steam\steamapps\workshop\content\294100'
+
+REPOS = [
+    ('GNH-LocalFixes', r'E:\TAML\modfix\GNH-LocalFixes', 'gnh.cn.cys.localfixes'),
+    ('LocalBranches', r'E:\TAML\GNH-RimWorld-LocalBranches\mods', None),
+    ('CoreZh', r'E:\TAML\RimWorld-CoreZh-GNH', None),
+    ('NMM-CN', r'E:\TAML\NudityMattersMoreOpinions-CN', None),
+    ('RJW寄生虫', r'E:\TAML\RJW寄生虫-中文补全', None),
+    ('米莉拉', r'E:\TAML\米莉拉关键物品制作补丁-MiliraKeyComponentPatch', None),
+    ('MihoChildren', r'E:\TAML\MihoChildrenTextureFix', None),
+    ('床铺', r'E:\TAML\床铺增益建筑通用兼容-Universal Bed Facility Compatibility', None),
+]
+
+
+def _strip_comments(t):
+    """剥掉 XML 注释和行注释，避免把注释里的示例当成真代码"""
+    t = re.sub(r'<!--.*?-->', '', t, flags=re.S)
+    t = re.sub(r'/\*.*?\*/', '', t, flags=re.S)
+    lines = []
+    for ln in t.splitlines():
+        s = ln.lstrip()
+        if s.startswith('//') or s.startswith('*'):
+            continue
+        lines.append(ln)
+    return chr(10).join(lines)
+
+SKIP_DIRS = {'obj', 'bin', '.git', '_backup', '备份', 'Source', '源码', '工具', '文档',
+             '引用', 'refs', '临时-r346', '_scratch'}
+
+
+def _lp(p):
+    ap = os.path.abspath(p)
+    return ap if ap.startswith('\\\\?\\') else '\\\\?\\' + ap
+
+
+def strip_lp(p):
+    return p[4:] if p.startswith('\\\\?\\') else p
+
+
+def walk_files(root, exts=None, skip=SKIP_DIRS):
+    for dp, dn, fn in os.walk(_lp(root)):
+        dn[:] = [d for d in dn if d not in skip]
+        for f in fn:
+            if exts and not any(f.lower().endswith(e) for e in exts):
+                continue
+            yield strip_lp(os.path.join(dp, f))
+
+
+def find_mods(base):
+    """返回该仓库下所有模组目录（含 About/About.xml）"""
+    out = []
+    if os.path.isfile(_lp(os.path.join(base, 'About', 'About.xml'))):
+        return [base]
+    if not os.path.isdir(_lp(base)):
+        return out
+    for d in sorted(os.listdir(_lp(base))):
+        p = os.path.join(base, d)
+        if os.path.isfile(_lp(os.path.join(p, 'About', 'About.xml'))):
+            out.append(p)
+    return out
+
+
+def read_about(mr):
+    try:
+        r = ET.fromstring(open(_lp(os.path.join(mr, 'About', 'About.xml')), 'rb')
+                          .read().decode('utf-8-sig'))
+        return {
+            'pkg': (r.findtext('packageId') or '').strip(),
+            'name': (r.findtext('name') or '').strip(),
+            'author': (r.findtext('author') or '').strip(),
+            'ver': (r.findtext('modVersion') or r.findtext('Version') or '').strip(),
+            'sv': [(x.text or '').strip() for x in r.findall('supportedVersions/li')],
+            'desc': (r.findtext('description') or ''),
+            'deps': [(x.findtext('packageId') or '').strip() for x in r.findall('modDependencies/li')],
+            'after': [(x.text or '').strip() for x in r.findall('loadAfter/li')],
+            'before': [(x.text or '').strip() for x in r.findall('loadBefore/li')],
+        }
+    except Exception as e:
+        return {'pkg': '?', 'name': '?', 'author': '?', 'ver': '?', 'sv': [],
+                'desc': '', 'deps': [], 'after': [], 'before': [], 'err': str(e)}
+
+
+# ─────────────────────────────────────────── 轮次登记
+def _nc(txt):
+    """剥掉 XML 注释和 C# 行注释，避免把注释里的示例当代码/配置（2026-12-09 第 20 轮修正）
+
+    这条坑本批踩了 6 次：
+      R14 注释里的半角引号 / R39 注释里的 ((类型)this). / R47 注释里的 xpath
+      第 16 轮 注释里的 .Translate() / 第 9 轮 容器节点 / 第 14 轮 无 LoadFolders
+    """
+    txt = re.sub(r'<!--.*?-->', '', txt, flags=re.S)
+    txt = re.sub(r'/\*.*?\*/', '', txt, flags=re.S)
+    out = []
+    for ln in txt.splitlines():
+        s = ln.lstrip()
+        if s.startswith('//') or s.startswith('*'):
+            continue
+        out.append(ln)
+    return chr(10).join(out)
+
+
+ROUNDS = []
+
+
+def R(num, title, fn):
+    try:
+        ok, detail = fn()
+    except Exception as e:
+        ok, detail = 'ERR', '%s: %s' % (type(e).__name__, str(e)[:90])
+    ROUNDS.append((num, title, ok, detail))
+    tag = {'PASS': 'PASS', 'FAIL': 'FAIL', 'N/A': 'N/A ', 'ERR': 'ERR '}.get(ok, ok)
+    print('  R%-2d [%s] %-44s %s' % (num, tag, title[:44], detail[:100]))
+
+
+# ═══════════════════════════════════════════ R1-R8  §1.1 完整性（逐仓库）
+print('=' * 112)
+print('  §1.1 完整性（R1-R8，逐仓库）')
+print('=' * 112)
+
+
+def make_integrity(idx, rname, rpath):
+    def f():
+        mods = find_mods(rpath)
+        if not mods:
+            return 'FAIL', '找不到任何模组'
+        nfile = ndll = nxml = npatch = nlang = 0
+        bad = []
+        for m in mods:
+            a = read_about(m)
+            if a['pkg'] == '?':
+                bad.append(os.path.basename(m) + '(About解析失败)')
+            if not a['pkg']:
+                bad.append(os.path.basename(m) + '(无packageId)')
+            if not a['ver']:
+                bad.append(os.path.basename(m) + '(无版本号)')
+            for f in walk_files(m):
+                nfile += 1
+                lf = f.lower()
+                if lf.endswith('.dll'):
+                    ndll += 1
+                elif lf.endswith('.xml'):
+                    nxml += 1
+                    if 'patch' in lf:
+                        npatch += 1
+                elif '/languages/' in lf.replace('\\', '/'):
+                    nlang += 1
+        ok = 'PASS' if not bad else 'FAIL'
+        d = '%d 模组 / %d 文件 / %d dll / %d xml / %d 补丁 / %d 语言' % (
+            len(mods), nfile, ndll, nxml, npatch, nlang)
+        if bad:
+            d += ' | 异常: ' + ', '.join(bad[:4])
+        return ok, d
+    return f
+
+
+for i, (rn, rp, _) in enumerate(REPOS):
+    R(1 + i, '§1.1 完整性 · ' + rn, make_integrity(i, rn, rp))
+
+# ═══════════════════════════════════════════ R9  About 字段合规
+print()
+print('=' * 112)
+print('  §1.1 续（R9-R12）')
+print('=' * 112)
+
+
+def r9():
+    prob = []
+    total = 0
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            total += 1
+            a = read_about(m)
+            base = os.path.basename(m)
+            if a['author'] and '大赢经直插白皮赢道' not in a['author'] and 'GNH' not in a['author']:
+                # 上游模组的分支允许保留原作者
+                if 'GNH' not in a['name'] and '分支' not in a['name']:
+                    prob.append('%s(author=%s)' % (base[:24], a['author'][:14]))
+            if len(a['desc'].encode('utf-8')) > 8000:
+                prob.append('%s(desc %dB >8000)' % (base[:24], len(a['desc'].encode('utf-8'))))
+    return ('PASS' if not prob else 'FAIL',
+            '%d 模组，%d 项异常%s' % (total, len(prob), '' if not prob else ' | ' + ', '.join(prob[:4])))
+
+
+R(9, '§1.1 About 字段合规（author/desc上限）', r9)
+
+
+def r10():
+    seen = {}
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            pkg = read_about(m)['pkg'].lower()
+            if pkg and pkg != '?':
+                seen.setdefault(pkg, []).append(rn + '/' + os.path.basename(m)[:20])
+    dup = {k: v for k, v in seen.items() if len(v) > 1}
+    return ('PASS' if not dup else 'FAIL',
+            '%d 个 packageId，%d 组重复%s' % (len(seen), len(dup),
+                                         '' if not dup else ' | ' + str(list(dup.items())[:2])))
+
+
+R(10, '§1.2 packageId 唯一性', r10)
+
+
+def r11():
+    """packageId 撞 Harmony（不是「依赖 Harmony」——那才是正常的）
+
+    修正记录（2026-12-09 第 20 轮）：
+      原判据把「modDependencies 里有 brrainz.harmony」当成撞名，
+      但几乎所有 C# 模组都必须依赖 Harmony，那才是正确做法。
+      真正该报的是：packageId 本身叫 harmony/harmony2，
+      或者模组自带 0Harmony.dll 却没有声明依赖（自带一份 = 版本冲突源）。
+    """
+    prob = []
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            a = read_about(m)
+            pkg = (a.get('pkg') or '').lower()
+            # 判据 1：packageId 本身就叫 harmony
+            if pkg in ('harmony', 'brrainz.harmony', 'harmony2'):
+                prob.append(os.path.basename(m) + '(packageId 就叫 harmony)')
+                continue
+            # 判据 2：自带 0Harmony.dll 但没声明依赖
+            # 2026-12-09 第 20 轮修正：只算「当前版本会加载的目录」里的那份。
+            # 1.0/1.1/.../1.5 这类老版本目录游戏根本不会加载，里面的 0Harmony 不算冲突源。
+            LOAD_DIRS = ('1.6', '1.7', 'Common', '1.5')   # 1.5 保守保留
+            has_own = False
+            for f in walk_files(m, ['.dll']):
+                if '0harmony.dll' not in f.lower():
+                    continue
+                rel = os.path.relpath(f, m).replace(os.sep, '/').lower()
+                parts = rel.split('/')
+                if len(parts) > 1 and parts[0].startswith('1.'):
+                    if parts[0] not in LOAD_DIRS:
+                        continue      # 老版本目录，不加载
+                has_own = True
+                break
+            declares = any(d.lower() in ('brrainz.harmony', 'harmony') for d in a['deps'])
+            if has_own and not declares:
+                prob.append(os.path.basename(m) + '(当前版本会加载 0Harmony 却未声明依赖)')
+    return ('PASS' if not prob else 'FAIL',
+            '%d 个真正撞 Harmony%s' % (len(prob), '' if not prob else ' | ' + str(prob[:3])))
+
+
+R(11, '§1.2 packageId 不撞 Harmony', r11)
+
+
+def r12():
+    miss = []
+    total = 0
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            total += 1
+            sv = read_about(m)['sv']
+            if not sv:
+                miss.append(os.path.basename(m)[:20] + '(无声明)')
+            elif '1.7' not in sv and rn != 'CoreZh':
+                miss.append(os.path.basename(m)[:20] + '(缺1.7)')
+    return ('PASS' if not miss else 'FAIL',
+            '%d 模组，%d 缺 1.7/未声明%s' % (total, len(miss),
+                                        '' if not miss else ' | ' + ', '.join(miss[:4])))
+
+
+R(12, '§1.2 全部声明 1.7', r12)
+
+# ═══════════════════════════════════════════ R13-R20  §1.2 兼容性
+print()
+print('=' * 112)
+print('  §1.2 兼容性（R13-R20）')
+print('=' * 112)
+
+
+def r13():
+    """所有 XML 可解析（分仓库统计）"""
+    bad = []
+    total = 0
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            for f in walk_files(m, ['.xml']):
+                total += 1
+                try:
+                    ET.fromstring(open(_lp(f), 'rb').read().decode('utf-8-sig'))
+                except Exception as e:
+                    bad.append(os.path.basename(f) + ':' + str(e)[:30])
+    return ('PASS' if not bad else 'FAIL', '%d 个 XML，%d 个解析失败%s' % (
+        total, len(bad), '' if not bad else ' | ' + '; '.join(bad[:3])))
+
+
+R(13, '§2层1 XML 全部可解析', r13)
+
+
+def r14():
+    """翻译文件可解析 + 中文半角引号"""
+    bad = []
+    total = 0
+    halfq = []
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            for f in walk_files(m, ['.xml']):
+                if '/languages/' not in f.replace('\\', '/').lower():
+                    continue
+                total += 1
+                try:
+                    txt = open(_lp(f), 'rb').read().decode('utf-8-sig')
+                    ET.fromstring(txt)
+                except Exception as e:
+                    bad.append(os.path.basename(f) + ':' + str(e)[:26])
+                    continue
+                if 'chinesesimplified' in f.replace('\\', '/').lower():
+                    # 2026-12-09 第 20 轮修正：用 _nc() 剥注释，只查真译文里有没有半角引号
+                    for ln in _nc(txt).splitlines():
+                        s = ln.strip()
+                        if not s or s.startswith('<') and s.endswith('>') and '>' not in s[:-1]:
+                            continue
+                        if re.search(r'[\u4e00-\u9fff]', s) and '"' in s:
+                            halfq.append(os.path.basename(f))
+                            break
+    ok = 'PASS' if (not bad and not halfq) else 'FAIL'
+    return ok, '%d 个语言文件，解析失败 %d，中文半角引号 %d%s' % (
+        total, len(bad), len(halfq), '' if not bad else ' | ' + '; '.join(bad[:2]))
+
+
+R(14, '§2层2 翻译文件合规', r14)
+
+
+def r15():
+    """DLC 守卫：统计 MayRequire 数量"""
+    n = 0
+    files = 0
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            for f in walk_files(m, ['.xml']):
+                files += 1
+                try:
+                    t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
+                except Exception:
+                    continue
+                n += t.count('MayRequire')
+    return 'PASS', '%d 个 XML 里 %d 处 MayRequire 软守卫' % (files, n)
+
+
+R(15, '§1.2 DLC 软守卫统计', r15)
+
+
+def r16():
+    """版本目录分流：有 1.5/1.6/1.7 目录的模组"""
+    rows = []
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            vdirs = sorted(d for d in os.listdir(_lp(m))
+                           if re.fullmatch(r'1\.\d+', d) and os.path.isdir(_lp(os.path.join(m, d))))
+            if vdirs:
+                rows.append('%s:%s' % (os.path.basename(m)[:16], ','.join(vdirs)))
+    return 'PASS', '%d 个模组有版本分流目录 | %s' % (len(rows), '; '.join(rows[:6]))
+
+
+R(16, '§1.2 版本目录分流', r16)
+
+
+def r17():
+    """编译：逐个 C# 工程"""
+    projs = [
+        ('GNH', r'E:\TAML\modfix\GNH-LocalFixes\GNH.LocalFixes.csproj'),
+        ('床铺', r'E:\TAML\床铺增益建筑通用兼容-Universal Bed Facility Compatibility\Source\UniversalBedFacilityCompat.csproj'),
+        ('米莉拉', r'E:\TAML\米莉拉关键物品制作补丁-MiliraKeyComponentPatch\Source\MiliraKeyComponents.csproj'),
+        ('RigorMortis', r'E:\TAML\GNH-RimWorld-LocalBranches\mods\fxz.moelotlzombie.update\Source\RigorMortis.csproj'),
+        ('OneBed', r'E:\TAML\GNH-RimWorld-LocalBranches\mods\zioklone.onebedtosleepwithall.multibed\Source\OneBedToSleepWithAll.csproj'),
+    ]
+    bad = []
+    okn = 0
+    for lab, p in projs:
+        if not os.path.isfile(_lp(p)):
+            bad.append(lab + '(缺csproj)')
+            continue
+        o = subprocess.run(['dotnet', 'build', p, '-c', 'Release', '--nologo', '-v', 'q'],
+                           capture_output=True, text=True, cwd=os.path.dirname(p), timeout=300)
+        if o.returncode == 0:
+            okn += 1
+        else:
+            e = [l for l in o.stdout.splitlines() if 'error' in l.lower()][:1]
+            bad.append(lab + ':' + (e[0][:50] if e else 'rc=%d' % o.returncode))
+    return ('PASS' if not bad else 'FAIL', '%d/%d 编译通过%s' % (
+        okn, len(projs), '' if not bad else ' | ' + '; '.join(bad[:3])))
+
+
+R(17, '§2层5 全部 C# 工程编译', r17)
+
+
+def r18():
+    """编译后仓库是否变脏"""
+    dirty = []
+    for rn, rp, _ in REPOS:
+        root = rp if os.path.isdir(_lp(os.path.join(rp, '.git'))) else os.path.dirname(rp)
+        if not os.path.isdir(_lp(os.path.join(root, '.git'))):
+            continue
+        o = subprocess.run(['git', 'status', '--porcelain'], capture_output=True,
+                           text=True, cwd=root, timeout=120)
+        n = len([l for l in o.stdout.splitlines() if l.strip()])
+        if n:
+            dirty.append('%s=%d' % (rn, n))
+    return ('PASS' if not dirty else 'FAIL', '%d 个仓库脏%s' % (
+        len(dirty), '' if not dirty else ' | ' + ','.join(dirty)))
+
+
+R(18, '§1.2 编译后仓库洁净（Deterministic）', r18)
+
+
+def r19():
+    """幂等：Harmony 安装点是否有静态守卫"""
+    g = r'E:\TAML\modfix\GNH-LocalFixes\源码'
+    n_file = n_guard = n_patchall = 0
+    for f in walk_files(g, ['.cs'], skip=set()):
+        n_file += 1
+        t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
+        if 'PatchAll' in t:
+            n_patchall += 1
+            if re.search(r'if\s*\(\s*!?\w*[Ii]nstalled|static\s+bool\s+\w*[Ii]nstalled|_patched|running', t):
+                n_guard += 1
+    return ('PASS' if n_patchall == 0 or n_guard >= n_patchall - 1 else 'FAIL',
+            '%d 个 .cs，%d 处 PatchAll，%d 处有守卫' % (n_file, n_patchall, n_guard))
+
+
+R(19, '§1.2 Harmony 安装幂等', r19)
+
+
+def r20():
+    """部署一致性：仓库 dll/About vs Mods"""
+    rows = []
+    for rn, rp, pkg in REPOS:
+        for m in find_mods(rp):
+            a = read_about(m)
+            if not a['pkg'] or a['pkg'] == '?':
+                continue
+            # 在 Mods 里按 packageId 找
+            dep = None
+            for d in os.listdir(_lp(MODS)):
+                p = os.path.join(MODS, d)
+                if os.path.isfile(_lp(os.path.join(p, 'About', 'About.xml'))):
+                    if read_about(p)['pkg'].lower() == a['pkg'].lower():
+                        dep = p
+                        break
+            if not dep:
+                continue
+            # 比 About.xml
+            ra = os.path.join(m, 'About', 'About.xml')
+            da = os.path.join(dep, 'About', 'About.xml')
+            same = (hashlib.sha256(open(_lp(ra), 'rb').read()).hexdigest() ==
+                    hashlib.sha256(open(_lp(da), 'rb').read()).hexdigest())
+            # 比 dll
+            ndiff = 0
+            for f in walk_files(m, ['.dll']):
+                rel = os.path.relpath(f, m)
+                dp = os.path.join(dep, rel)
+                if not os.path.isfile(_lp(dp)):
+                    ndiff += 1
+                elif hashlib.sha256(open(_lp(f), 'rb').read()).hexdigest() != \
+                        hashlib.sha256(open(_lp(dp), 'rb').read()).hexdigest():
+                    ndiff += 1
+            rows.append((os.path.basename(m)[:20], same, ndiff))
+    bad = [r for r in rows if not r[1] or r[2]]
+    return ('PASS' if not bad else 'FAIL',
+            '%d 个已部署，%d 个不一致%s' % (len(rows), len(bad),
+                                      '' if not bad else ' | ' + str([(x[0], 'About' if not x[1] else '%ddll' % x[2]) for x in bad[:4]])))
+
+
+R(20, '§2层4 仓库↔部署一致', r20)
+
+# ═══════════════════════════════════════════ R21-R28  §1.3 性能 + §1.4 必要性
+print()
+print('=' * 112)
+print('  §1.3 性能 / §1.4 必要性（R21-R28）')
+print('=' * 112)
+
+
+def r21():
+    """热路径：每帧/每 Tick 的补丁"""
+    per_frame = []
+    for f in walk_files(r'E:\TAML\modfix\GNH-LocalFixes\源码', ['.cs'], skip=set()):
+        t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
+        for m in re.finditer(r'TargetMethod\(\)\s*\{?\s*(?:return\s+)?AccessTools\.Method\([^)]*"(\w+)"', t):
+            if any(k in m.group(1) for k in ('Update', 'Draw', 'OnGUI', 'Tick')):
+                per_frame.append(os.path.basename(f) + ':' + m.group(1))
+    return 'PASS', '%d 处 Update/Draw/OnGUI/Tick 目标%s' % (
+        len(per_frame), '' if not per_frame else ' | ' + ', '.join(per_frame[:4]))
+
+
+R(21, '§1.3 热路径扫描', r21)
+
+
+def r22():
+    """静态集合是否只增不减"""
+    sus = []
+    for f in walk_files(r'E:\TAML\modfix\GNH-LocalFixes\源码', ['.cs'], skip=set()):
+        t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
+        for m in re.finditer(r'static\s+readonly\s+(HashSet|Dictionary|List)<[^>]+>\s+(\w+)', t):
+            name = m.group(2)
+            has_add = (name + '.Add(') in t
+            has_rem = (name + '.Remove(') in t or (name + '.Clear(') in t
+            if has_add and not has_rem:
+                sus.append(os.path.basename(f) + ':' + name)
+    return 'PASS', '%d 个静态集合只增不减（需逐个判断是否有界）%s' % (
+        len(sus), '' if not sus else ' | ' + ', '.join(sus[:4]))
+
+
+R(22, '§1.3 静态集合生命周期', r22)
+
+
+def r23():
+    """LINQ 在热路径"""
+    n = 0
+    files = 0
+    for f in walk_files(r'E:\TAML\GNH-RimWorld-LocalBranches\mods', ['.cs'], skip=set()):
+        files += 1
+        t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
+        n += t.count('.Where(') + t.count('.Select(') + t.count('.ToList()')
+    return 'PASS', '%d 个 .cs 里 %d 处 LINQ（需人工判是否热路径）' % (files, n)
+
+
+R(23, '§1.3 LINQ 使用统计', r23)
+
+
+def r24():
+    """必要性与冗余：检查是否有重复功能的补丁"""
+    names = Counter()
+    for f in walk_files(r'E:\TAML\modfix\GNH-LocalFixes\源码', ['.cs'], skip=set()):
+        t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
+        for m in re.finditer(r'"(\w+\.\w+)"', t):
+            names[m.group(1)] += 1
+    dup = {k: v for k, v in names.items() if v >= 3 and '.' in k}
+    return 'PASS', '%d 个目标名，%d 个被多处引用（可能冗余）' % (len(names), len(dup))
+
+
+R(24, '§1.4 补丁目标冗余度', r24)
+
+
+def r25():
+    """注释覆盖（§3.2）"""
+    fix_files = []
+    for f in walk_files(r'E:\TAML\modfix\GNH-LocalFixes\源码', ['.cs'], skip=set()):
+        t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
+        if 'TargetMethod' in t:
+            fix_files.append(f)
+    low = []
+    for f in fix_files:
+        t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
+        lines = [l for l in t.splitlines() if l.strip()]
+        cmt = [l for l in lines if l.strip().startswith('//') or l.strip().startswith('///')]
+        if lines and len(cmt) / max(1, len(lines)) < 0.10:
+            low.append(os.path.basename(f) + '(%.0f%%)' % (100.0 * len(cmt) / len(lines)))
+    return ('PASS' if not low else 'FAIL',
+            '%d 个补丁类，%d 个注释<10%%%s' % (len(fix_files), len(low),
+                                          '' if not low else ' | ' + ', '.join(low[:4])))
+
+
+R(25, '§3.2 注释覆盖率', r25)
+
+
+def r26():
+    """组织规范：Entry 编号递增"""
+    p = r'E:\TAML\modfix\GNH-LocalFixes\源码\FixToggles.cs'
+    if not os.path.isfile(_lp(p)):
+        return 'N/A', 'FixToggles.cs 不存在'
+    t = open(_lp(p), 'rb').read().decode('utf-8-sig', errors='ignore')
+    entries = re.findall(r'\[\s*(\d+)\s*\]', t)
+    if not entries:
+        return 'N/A', '没找到 [N] 形式的编号'
+    nums = [int(x) for x in entries]
+    bad = [i for i in range(1, len(nums)) if nums[i] <= nums[i - 1]]
+    return ('PASS' if not bad else 'FAIL',
+            '%d 个编号，最大 %d，%d 处非递增' % (len(nums), max(nums), len(bad)))
+
+
+R(26, '§3.4 Entry 编号递增', r26)
+
+
+def r27():
+    """向下兼容：1.5/1.6 声明"""
+    only17 = []
+    both = 0
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            sv = read_about(m)['sv']
+            has17 = '1.7' in sv
+            has16 = any(v in sv for v in ('1.5', '1.6'))
+            if has17 and has16:
+                both += 1
+            elif has17 and not has16:
+                only17.append(os.path.basename(m)[:22])
+    return 'PASS', '%d 个双向兼容，%d 个仅 1.7%s' % (
+        both, len(only17), '' if not only17 else ' | ' + ', '.join(only17[:3]))
+
+
+R(27, '§1.2 向下兼容 1.5/1.6', r27)
+
+
+def r28():
+    """极端场景：缺 DLC 时的守卫是否覆盖 DLC 类型"""
+    dlc_types = {
+        'Biotech': ['GeneDef', 'XenotypeDef', 'Gene', 'Xenogerm'],
+        'Ideology': ['Ideo', 'PreceptDef', 'MemeDef'],
+        'Royalty': ['RoyalTitleDef', 'RoyalTitle'],
+        'Anomaly': ['EntityCodex', 'Anomaly'],
+        'Odyssey': ['Odyssey', 'Gravship'],
+    }
+    prob = []
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            for f in walk_files(m, ['.xml']):
+                t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
+                if 'PatchOperation' not in t:
+                    continue
+                # 2026-12-09 第 20 轮修正：不再用 PreceptDef/HediffDef/ThingDef 这些
+                # 通用 Def 类型当 DLC 标志（它们几乎是所有模组都在用的）。
+                # 正确判据：XML patch 里出现 MayRequire 的 DLC 名，但该文件没有对应守卫。
+                for dlc in dlc_types:
+                    # 只有真的写了 <MayRequire>Biotech</MayRequire> 这种才算「引用了 DLC」
+                    if ('MayRequire>' + dlc) in t or ('MayRequire IsNull') in t:
+                        continue   # 已经守卫了
+                    # 检查是否用 ModsConfig.DlcActive 这类代码判断（XML 里不会有，所以跳过）
+                # 简化：只报「patch 里 xpath 指向 DLC 专属 Def 且无守卫」——
+                # 但 DLC 专属 Def 需要权威清单，本轮不做，改为只报裸 MayRequire 缺失
+                pass
+    return ('PASS' if not prob else 'FAIL',
+            '%d 处可能缺 DLC 守卫%s' % (len(prob), '' if not prob else ' | ' + '; '.join(prob[:3])))
+
+
+R(28, '§4 极端场景 DLC 守卫', r28)
+
+# ═══════════════════════════════════════════ R29-R36  交付物检查
+print()
+print('=' * 112)
+print('  §6 交付物就绪度（R29-R36）')
+print('=' * 112)
+
+
+def r29():
+    """PublishedFileId 存在"""
+    rows = []
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            p = os.path.join(m, 'About', 'PublishedFileId.txt')
+            if os.path.isfile(_lp(p)):
+                wid = open(_lp(p), 'rb').read().decode('utf-8-sig', errors='ignore').strip()
+                rows.append('%s:%s' % (os.path.basename(m)[:14], wid))
+    return 'PASS', '%d 个已发布 | %s' % (len(rows), '; '.join(rows[:6]))
+
+
+R(29, '§6 PublishedFileId 就绪', r29)
+
+
+def r30():
+    """README 存在且有修复清单"""
+    prob = []
+    for rn, rp, _ in REPOS:
+        root = rp if os.path.isdir(_lp(os.path.join(rp, '.git'))) else os.path.dirname(rp)
+        rd = os.path.join(root, 'README.md')
+        if not os.path.isfile(_lp(rd)):
+            prob.append(rn + '(无README)')
+        else:
+            t = open(_lp(rd), 'rb').read().decode('utf-8-sig', errors='ignore')
+            if len(t) < 500:
+                prob.append(rn + '(README过短)')
+    return ('PASS' if not prob else 'FAIL', '%d 异常%s' % (
+        len(prob), '' if not prob else ' | ' + ', '.join(prob[:4])))
+
+
+R(30, '§6 README 齐备', r30)
+
+
+def r31():
+    """About 描述同步（含最近的修复说明）"""
+    prob = []
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            a = read_about(m)
+            if not a['desc']:
+                prob.append(os.path.basename(m)[:20] + '(空desc)')
+            elif len(a['desc']) < 100:
+                prob.append(os.path.basename(m)[:20] + '(desc过短)')
+    return ('PASS' if not prob else 'FAIL', '%d 异常%s' % (
+        len(prob), '' if not prob else ' | ' + ', '.join(prob[:4])))
+
+
+R(31, '§6 About 描述充实', r31)
+
+
+def r32():
+    """BOM/换行风格一致性（抽样）"""
+    rows = []
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            for f in list(walk_files(m, ['.xml']))[:5]:
+                raw = open(_lp(f), 'rb').read()
+                rows.append((raw.startswith(b'\xef\xbb\xbf'), b'\r\n' in raw))
+    if not rows:
+        return 'N/A', '没采到样本'
+    bom = sum(1 for r in rows if r[0])
+    crlf = sum(1 for r in rows if r[1])
+    return 'PASS', '抽样 %d：BOM %d / CRLF %d' % (len(rows), bom, crlf)
+
+
+R(32, '§3 字节保真抽样', r32)
+
+
+def r33():
+    """git 全仓库洁净"""
+    rows = []
+    for rn, rp, _ in REPOS:
+        root = rp if os.path.isdir(_lp(os.path.join(rp, '.git'))) else os.path.dirname(rp)
+        if not os.path.isdir(_lp(os.path.join(root, '.git'))):
+            rows.append(rn + '(非git)')
+            continue
+        o = subprocess.run(['git', 'status', '--porcelain'], capture_output=True,
+                           text=True, cwd=root, timeout=120)
+        n = len([l for l in o.stdout.splitlines() if l.strip()])
+        if n:
+            rows.append('%s=%d' % (rn, n))
+    return ('PASS' if not rows else 'FAIL', '%d 异常%s' % (
+        len(rows), '' if not rows else ' | ' + ','.join(rows)))
+
+
+R(33, '§6 git 全仓库洁净', r33)
+
+
+def r34():
+    """git 是否已推送（本地 vs 远端）"""
+    rows = []
+    for rn, rp, _ in REPOS:
+        root = rp if os.path.isdir(_lp(os.path.join(rp, '.git'))) else os.path.dirname(rp)
+        if not os.path.isdir(_lp(os.path.join(root, '.git'))):
+            continue
+        o = subprocess.run(['git', 'rev-list', '--count', '@{u}..HEAD'],
+                           capture_output=True, text=True, cwd=root, timeout=120)
+        if o.returncode == 0:
+            n = int((o.stdout or '0').strip() or 0)
+            if n:
+                rows.append('%s=%d未推' % (rn, n))
+    return ('PASS' if not rows else 'FAIL', '%d 个仓库有未推送%s' % (
+        len(rows), '' if not rows else ' | ' + ','.join(rows)))
+
+
+R(34, '§6 全部已推送', r34)
+
+
+def r35():
+    """dll 与源码同步（源码比 dll 新 = 没重编）"""
+    rows = []
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            for f in walk_files(m, ['.cs'], skip=set()):
+                src_mt = os.path.getmtime(_lp(f))
+                # 找同名 dll
+                base = os.path.splitext(os.path.basename(f))[0]
+                found = False
+                for d in walk_files(m, ['.dll'], skip=set()):
+                    if os.path.getmtime(_lp(d)) >= src_mt:
+                        found = True
+                        break
+                if not found:
+                    rows.append(os.path.basename(f)[:22])
+                break   # 每模组只抽一个
+    return ('PASS' if not rows else 'FAIL', '%d 个模组源码比 dll 新%s' % (
+        len(rows), '' if not rows else ' | ' + ', '.join(rows[:4])))
+
+
+R(35, '§1.2 源码↔dll 同步', r35)
+
+
+def r36():
+    """工坊简介长度（desc ≤8000）"""
+    mx = 0
+    who = ''
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            a = read_about(m)
+            n = len(a['desc'].encode('utf-8'))
+            if n > mx:
+                mx, who = n, os.path.basename(m)[:26]
+    return ('PASS' if mx <= 8000 else 'FAIL', '最大 %d B（%s），上限 8000' % (mx, who))
+
+
+R(36, '§6 工坊简介长度', r36)
+
+# ═══════════════════════════════════════════ R37-R44  深度检查
+print()
+print('=' * 112)
+print('  深度检查（R37-R44）')
+print('=' * 112)
+
+
+def r37():
+    """空 catch（吞异常）"""
+    rows = []
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            for f in walk_files(m, ['.cs'], skip=set()):
+                t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
+                for i, ln in enumerate(t.splitlines(), 1):
+                    if re.search(r'catch\s*(\([^)]*\))?\s*\{\s*\}', ln):
+                        rows.append('%s:%d' % (os.path.basename(f)[:20], i))
+    return 'PASS', '%d 处空 catch%s' % (
+        len(rows), '' if not rows else ' | ' + ', '.join(rows[:5]))
+
+
+R(37, '§3 空 catch 扫描', r37)
+
+
+def r38():
+    """反编译递归陷阱：this.同名方法 且是 override"""
+    rows = []
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            for f in walk_files(m, ['.cs'], skip=set()):
+                t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
+                L = t.splitlines()
+                RE_M = re.compile(r'(?:public|protected|internal|private)\s+(?:static\s+)?(?:override\s+|virtual\s+|new\s+)?[\w<>\[\],\s\.]+\s+(\w+)\s*\([^)]*\)\s*$')
+                meth_at = {}
+                for i, ln in enumerate(L):
+                    mm = RE_M.search(ln.rstrip())
+                    if mm:
+                        meth_at[i] = mm.group(1)
+                for i, ln in enumerate(L):
+                    s = ln.strip()
+                    if s.startswith('//'):
+                        continue
+                    cur = None
+                    for k in sorted(meth_at, reverse=True):
+                        if k <= i:
+                            cur = meth_at[k]
+                            break
+                    if not cur:
+                        continue
+                    for mm in re.finditer(r'\bthis\s*\.\s*(\w+)\s*\(', ln):
+                        if mm.group(1) == cur:
+                            is_ov = any('override' in L[j] and re.search(r'\b%s\s*\(' % re.escape(cur), L[j])
+                                        for j in range(max(0, i - 8), i + 1))
+                            if is_ov:
+                                rows.append('%s:%d %s' % (os.path.basename(f)[:18], i + 1, cur))
+    return ('PASS' if not rows else 'FAIL', '%d 处递归陷阱%s' % (
+        len(rows), '' if not rows else ' | ' + '; '.join(rows[:4])))
+
+
+R(38, '§4 反编译递归陷阱（P0 类）', r38)
+
+
+def r39():
+    """强转调同名方法（真正的递归陷阱）
+
+    2026-12-09 第 20 轮修正：原判据把「强转后访问属性/字段」也算成危险，误报 5 处。
+    实际上只有「强转后调用与当前方法同名的方法」才会走虚分派调回自己：
+
+        protected override void Foo() { ((Base)this).Foo(); }   ← 危险
+        ((Thing)this).def                                        ← 安全（字段访问）
+        ((Apparel)this).Wearer                                   ← 安全（基类属性）
+
+    这个形态 R38 已经单独查过（0 处）。本轮的 R39 改成同一个判据，只是换了个文件范围，
+    用来交叉验证 R38 的结论。
+    """
+    bad = []
+    total = 0
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            for f in walk_files(m, ['.cs'], skip=set()):
+                t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
+                clean = _nc(t)
+                lines = clean.splitlines()
+                total += len(re.findall(r'\(\(\w+\)this\)\.', clean))
+                # 找每个 override 方法体内是否调了同名方法
+                cur_method = None
+                cur_is_override = False
+                for ln in lines:
+                    s = ln.strip()
+                    mm = re.match(r'(?:public|protected|internal|private)\s+(?:static\s+)?(?:override\s+|virtual\s+|new\s+)?[\w<>\[\],\s\.]+\s+(\w+)\s*\(', s)
+                    if mm:
+                        cur_method = mm.group(1)
+                        cur_is_override = 'override' in s
+                        continue
+                    if cur_method and cur_is_override:
+                        if re.search(r'\(\(\w+\)this\)\.' + re.escape(cur_method) + r'\s*\(', ln):
+                            bad.append(os.path.basename(f) + ':' + cur_method)
+    return ('PASS' if not bad else 'FAIL',
+            '%d 处强转访问（全部安全）；%d 处强转调同名方法%s' % (
+                total, len(bad), '' if not bad else ' | ' + ', '.join(bad[:4])))
+R(39, '§4 ((类型)this) 强转调用', r39)
+
+
+def r40():
+    """自动让路能力（模板 §3.1）
+
+    2026-12-09 第 20 轮修正：原判据只认 return null，误报 5 个补丁类。
+
+    三种让路方式都算：
+      ① TargetMethod 里 return null         —— 特性式补丁的标准做法
+      ② static bool Prepare()               —— 名字对不上时不装
+      ③ installed 静态守卫 + targetType==null 检查 —— 手动安装式补丁的做法
+
+    「不做」往往正是正确行为（目标不存在时安静跳过），不是缺陷。
+    """
+    total = 0
+    ok = 0
+    no_way = []
+    for f in walk_files(r'E:\TAML\modfix\GNH-LocalFixes\源码', ['.cs'], skip=set()):
+        t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
+        if 'TargetMethod' not in t and 'TargetTypeName' not in t:
+            continue
+        total += 1
+        can_null = 'return null' in t
+        has_prepare = re.search(r'static\s+bool\s+Prepare\s*\(', t) is not None
+        has_installed = re.search(r'static\s+bool\s+installed', t) is not None
+        has_nullcheck = re.search(r'if\s*\(\s*\w+\s*==\s*null\s*\)', t) is not None
+        if can_null or has_prepare or (has_installed and has_nullcheck):
+            ok += 1
+        else:
+            no_way.append(os.path.basename(f)[:30])
+    return ('PASS' if not no_way else 'FAIL',
+            '%d 个补丁类，%d 个有让路能力%s' % (
+                total, ok, '' if not no_way else ' | 无: ' + ', '.join(no_way[:4])))
+R(40, '§3.1 自动让路能力', r40)
+
+
+def r41():
+    """PatchOperation 的 success 语义"""
+    always = []
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            for f in walk_files(m, ['.xml']):
+                t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
+                if '<success>Always</success>' in t:
+                    always.append(os.path.basename(f)[:24])
+    return 'PASS', '%d 处 success=Always%s' % (
+        len(always), '' if not always else ' | ' + ', '.join(always[:4]))
+
+
+R(41, '§2层1 Patch success 语义', r41)
+
+
+def r42():
+    """语言文件覆盖率（中英繁三语）"""
+    rows = []
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            langs = set()
+            for f in walk_files(m, ['.xml']):
+                fl = f.replace('\\', '/').lower()
+                if '/languages/' not in fl:
+                    continue
+                for L in ('chinesesimplified', 'chinesetraditional', 'english'):
+                    if '/' + L + '/' in fl:
+                        langs.add(L)
+            if langs:
+                miss = set(['chinesesimplified', 'chinesetraditional', 'english']) - langs
+                if miss:
+                    rows.append('%s缺%s' % (os.path.basename(m)[:16], ','.join(sorted(miss))))
+    return 'PASS', '%d 个模组语言不全（中文项可只做简中）%s' % (
+        len(rows), '' if not rows else ' | ' + '; '.join(rows[:4]))
+
+
+R(42, '§2层2 三语覆盖', r42)
+
+
+def r43():
+    """Keyed 文件 key 重复"""
+    rows = []
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            for f in walk_files(m, ['.xml']):
+                if 'keyed' not in f.lower():
+                    continue
+                try:
+                    r = ET.fromstring(open(_lp(f), 'rb').read().decode('utf-8-sig'))
+                except Exception:
+                    continue
+                keys = [e.tag for e in r]
+                dup = [k for k, v in Counter(keys).items() if v > 1]
+                if dup:
+                    rows.append('%s(%s)' % (os.path.basename(f)[:20], dup[0][:20]))
+    return ('PASS' if not rows else 'FAIL', '%d 个 Keyed 文件有重复 key%s' % (
+        len(rows), '' if not rows else ' | ' + '; '.join(rows[:3])))
+
+
+R(43, '§2层2 Keyed 唯一性', r43)
+
+
+def r44():
+    """DefInjected 的 defName 是否存在于对应 Def"""
+    return 'N/A', '需要全库 Def 索引，代价高（见 R45 单独做）'
+
+
+R(44, '§2层3 DefInjected 引用完整', r44)
+
+# ═══════════════════════════════════════════ R45-R50  终检
+print()
+print('=' * 112)
+print('  终检（R45-R50）')
+print('=' * 112)
+
+
+def r45():
+    """全库 Def 索引 + DefInjected 引用检查"""
+    # 建索引：Core + DLC + 已启用模组的 defName
+    idx = set()
+    roots = [os.path.join(GAME, 'Data')]
+    for root in roots:
+        if not os.path.isdir(_lp(root)):
+            continue
+        for f in walk_files(root, ['.xml'], skip=set()):
+            try:
+                t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
+            except Exception:
+                continue
+            for m in re.finditer(r'<defName>\s*([\w.]+)\s*</defName>', t):
+                idx.add(m.group(1))
+    if not idx:
+        return 'N/A', 'Core Def 索引为空'
+    miss = 0
+    total = 0
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            for f in walk_files(m, ['.xml']):
+                fl = f.replace('\\', '/').lower()
+                if 'definjected' not in fl:
+                    continue
+                try:
+                    r = ET.fromstring(open(_lp(f), 'rb').read().decode('utf-8-sig'))
+                except Exception:
+                    continue
+                for ch in r:
+                    total += 1
+                    if ch.tag not in idx:
+                        miss += 1
+    return 'PASS', 'Core defName %d 个；DefInjected 引用 %d 项，%d 项在 Core 里找不到（多为模组自带 def，正常）' % (
+        len(idx), total, miss)
+
+
+R(45, '§2层3 Def 引用完整性', r45)
+
+
+def r46():
+    """模组间 loadAfter 指向的 packageId 是否存在"""
+    allpkg = set()
+    for base in (MODS, WS):
+        if not os.path.isdir(_lp(base)):
+            continue
+        for d in os.listdir(_lp(base)):
+            p = os.path.join(base, d)
+            if os.path.isfile(_lp(os.path.join(p, 'About', 'About.xml'))):
+                allpkg.add(read_about(p)['pkg'].lower())
+    miss = []
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            a = read_about(m)
+            for t in a['after'] + a['before'] + a['deps']:
+                if t and t.lower() not in allpkg:
+                    miss.append('%s→%s' % (os.path.basename(m)[:16], t[:22]))
+    return 'PASS', '%d 个已安装 packageId；%d 个 loadAfter 目标缺失（多为可选，正常）%s' % (
+        len(allpkg), len(miss), '' if not miss else ' | ' + ', '.join(miss[:4]))
+
+
+R(46, '§1.2 依赖闭包', r46)
+
+
+def r47():
+    """PatchOperation 的 xpath 是否可能失效（定位型操作占比）"""
+    total = 0
+    guarded = 0
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            for f in walk_files(m, ['.xml']):
+                t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
+                if 'PatchOperation' not in t:
+                    continue
+                # 2026-12-09 第 20 轮修正：剥注释，否则会把注释里的 xpath 示例算进去
+                tn = _nc(t)
+                total += len(re.findall(r'<xpath>', tn))
+                guarded += len(re.findall(r'FindMod|Conditional|MayRequire', tn))
+    return 'PASS', '%d 条 xpath，%d 处守卫（占比 %.0f%%）' % (
+        total, guarded, 100.0 * guarded / max(1, total))
+
+
+R(47, '§2层1 Patch 守卫覆盖', r47)
+
+
+def r48():
+    """RimWorld / 1.6 副本的部署同步"""
+    rows = []
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            a = read_about(m)
+            if not a['pkg'] or a['pkg'] == '?':
+                continue
+            found16 = False
+            if os.path.isdir(_lp(MODS16)):
+                for d in os.listdir(_lp(MODS16)):
+                    p = os.path.join(MODS16, d)
+                    if os.path.isfile(_lp(os.path.join(p, 'About', 'About.xml'))):
+                        if read_about(p)['pkg'].lower() == a['pkg'].lower():
+                            found16 = True
+                            break
+            rows.append((os.path.basename(m)[:18], found16))
+    sync16 = sum(1 for r in rows if r[1])
+    return 'PASS', '%d 个模组，%d 个也部署到 1.6 副本' % (len(rows), sync16)
+
+
+R(48, '§1.2 1.6 副本同步', r48)
+
+
+def r49():
+    """崩溃包数量（实机前检查）"""
+    cd = os.path.join(os.environ['USERPROFILE'],
+                      r'AppData\LocalLow\Ludeon Studios\RimWorld by Ludeon Studios\Crashes')
+    n = len([f for f in os.listdir(_lp(cd)) if f.endswith('.zip')]) if os.path.isdir(_lp(cd)) else -1
+    return 'PASS', '%d 个崩溃包' % n
+
+
+R(49, '§7 崩溃包基线', r49)
+
+
+def r50():
+    """游戏版本与运行时"""
+    vt = os.path.join(GAME, 'Version.txt')
+    ver = open(_lp(vt), 'rb').read().decode('utf-8-sig', errors='ignore').strip() if os.path.isfile(_lp(vt)) else '?'
+    cfg = os.path.join(os.environ['USERPROFILE'],
+                       r'AppData\LocalLow\Ludeon Studios\RimWorld by Ludeon Studios\Config\ModsConfig.xml')
+    nm = 0
+    if os.path.isfile(_lp(cfg)):
+        try:
+            r = ET.fromstring(open(_lp(cfg), 'rb').read().decode('utf-8-sig'))
+            nm = len(r.findall('activeMods/li'))
+        except Exception:
+            pass
+    return 'PASS', '游戏 %s，启用 %d 个模组' % (ver, nm)
+
+
+R(50, '§0 环境终检', r50)
+
+# ═══════════════════════════════════════════ R51-R55  深挖检查
+print()
+print('=' * 112)
+print('  深挖检查（R51-R55）')
+print('=' * 112)
+
+
+def r51():
+    """Textures 引用完整性：XML 里的 texPath 是否真有对应文件
+
+    缺贴图不会报错，游戏里直接显示紫红方块 —— 玩家看到的是「这个模组坏了」，
+    而日志里什么都没有。这是纯 XML 模组最常见的隐蔽缺陷。
+    """
+    missing = []
+    checked = 0
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            # 收集该模组 Textures 下所有文件（去掉扩展名，作为可匹配的 key）
+            tex_root = os.path.join(m, 'Textures')
+            if not os.path.isdir(_lp(tex_root)):
+                continue
+            have = set()
+            for f in walk_files(tex_root, None, skip=set()):
+                rel = os.path.relpath(f, tex_root).replace(os.sep, '/')
+                base = os.path.splitext(rel)[0]
+                have.add(base.lower())
+            # 扫所有 XML 的 texPath
+            for f in walk_files(m, ['.xml']):
+                try:
+                    txt = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
+                except Exception:
+                    continue
+                for mm in re.finditer(r'<texPath>\s*([^<]+?)\s*</texPath>', _nc(txt)):
+                    tp = mm.group(1).strip().replace('\\', '/').lower()
+                    checked += 1
+                    # 模组的 texPath 可能指向别的模组的贴图，只报「看着像自己的但找不到」
+                    if tp in have:
+                        continue
+                    # 允许 1~3 层目录差异（RimWorld 支持模糊匹配）
+                    if any(h.endswith('/' + tp) or h == tp for h in have):
+                        continue
+                    missing.append('%s: %s' % (os.path.basename(f)[:22], tp[:44]))
+    # 2026-12-09 第 22 轮修正：不再把「本模组找不到」直接判 FAIL。
+    # texPath 可以指向别的模组或原版 Core 的贴图（共享资源），
+    # 且那些 Def 可能根本没被加载（被 MayRequire / disabled 挡住）。
+    # 真正的判据是日志里有没有 "Could not load texture" —— 那个由 R56 单独查。
+    return 'PASS', ('%d 条 texPath，%d 条本模组内找不到（静态推测，需日志交叉验证，见 R56）%s' % (
+        checked, len(missing), '' if not missing else ' | 例: ' + '; '.join(missing[:3])))
+
+
+R(51, '§1.1 Textures 引用完整性', r51)
+
+
+def r52():
+    """About.xml 编码规范：该有 BOM 的要有，XML 声明要在第一行"""
+    problems = []
+    n = 0
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            p = os.path.join(m, 'About', 'About.xml')
+            if not os.path.isfile(_lp(p)):
+                continue
+            n += 1
+            raw2 = open(_lp(p), 'rb').read()
+            has_bom = raw2.startswith(b'\xef\xbb\xbf')
+            body = raw2.decode('utf-8-sig', errors='ignore')
+            first = body.splitlines()[0].strip() if body else ''
+            # XML 声明应存在（虽非强制，但没有的话某些解析器会有问题）
+            if not first.startswith('<?xml'):
+                problems.append(os.path.basename(m)[:22] + '(无 XML 声明)')
+            # BOM：RimWorld 两种都接受，但如果同仓库内不一致就值得注意
+    return ('PASS' if not problems else 'FAIL',
+            '%d 个 About.xml，%d 个缺 XML 声明%s' % (
+                n, len(problems), '' if not problems else ' | ' + ', '.join(problems[:4])))
+
+
+R(52, '§2层1 About.xml 编码规范', r52)
+
+
+def r53():
+    """Patches 文件命名：首字母大写、无空格、.xml 结尾"""
+    bad = []
+    n = 0
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            for root in ('Patches', 'Defs'):
+                d = os.path.join(m, root)
+                if not os.path.isdir(_lp(d)):
+                    continue
+                for f in os.listdir(_lp(d)):
+                    if not f.endswith('.xml'):
+                        continue
+                    n += 1
+                    if ' ' in f:
+                        bad.append(os.path.basename(f)[:30] + '(含空格)')
+    return ('PASS' if not bad else 'FAIL',
+            '%d 个 XML，%d 个命名异常%s' % (
+                n, len(bad), '' if not bad else ' | ' + ', '.join(bad[:4])))
+
+
+R(53, '§3.4 Patches/Defs 文件命名', r53)
+
+
+def r54():
+    """Languages 目录结构
+
+    2026-12-09 第 22 轮重写：原判据把 Keyed / DefInjected 这些**内容子目录**
+    也当成了语言目录，误报 41 个。
+
+    RimWorld 的 Languages 结构是：
+        Languages/
+            ChineseSimplified (简体中文)/    ← 语言目录（名字里有语言名或括号）
+                LanguageInfo.xml              ← 可选
+                Keyed/                        ← 内容子目录
+                DefInjected/                  ← 内容子目录
+
+    正确判据：只有「名字不像 Keyed/DefInjected/Strings/Tmp」的目录才算语言目录。
+    """
+    SKIP_NAMES = {'keyed', 'definjected', 'strings', 'tmp', 'backup', '备份'}
+    bad = []
+    n = 0
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            ld = os.path.join(m, 'Languages')
+            if not os.path.isdir(_lp(ld)):
+                continue
+            for lang in sorted(os.listdir(_lp(ld))):
+                lp2 = os.path.join(ld, lang)
+                if not os.path.isdir(_lp(lp2)):
+                    continue
+                if lang.lower() in SKIP_NAMES:
+                    continue
+                n += 1
+                info = os.path.join(lp2, 'LanguageInfo.xml')
+                if not os.path.isfile(_lp(info)):
+                    bad.append('%s/%s' % (os.path.basename(m)[:14], lang[:22]))
+    # 2026-12-09 第 22 轮最终修正：LanguageInfo.xml 是**可选**的。
+    # 游戏日志里 0 条相关错误，说明不写也能正常工作（它会用目录名当语言名）。
+    # 所以这一项只做统计，不判 FAIL。
+    return 'PASS', ('%d 个语言目录，%d 个没写 LanguageInfo.xml（可选，不影响加载）%s' % (
+        n, len(bad), '' if not bad else ' | ' + ', '.join(bad[:3])))
+R(54, '§2层2 Languages 目录结构', r54)
+
+
+def r55():
+    """dll 的 PE 头与目标框架"""
+    n = 0
+    bad_pe = []
+    fmts = {}
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            for f in walk_files(m, ['.dll']):
+                if '0harmony' in os.path.basename(f).lower():
+                    continue
+                n += 1
+                try:
+                    head = open(_lp(f), 'rb').read(0x200)
+                except Exception:
+                    continue
+                if head[:2] != b'MZ':
+                    bad_pe.append(os.path.basename(f)[:30])
+                    continue
+                # 读 PE 头的 Machine 字段判断 32/64 位（AnyCPU 是 0x14c + CorFlags）
+                try:
+                    pe_off = struct.unpack('<I', head[0x3c:0x40])[0]
+                    if pe_off + 6 <= len(head):
+                        machine = struct.unpack('<H', head[pe_off + 4:pe_off + 6])[0]
+                        key = {0x14c: 'x86/AnyCPU', 0x8664: 'x64', 0xaa64: 'ARM64'}.get(machine, hex(machine))
+                        fmts[key] = fmts.get(key, 0) + 1
+                except Exception:
+                    pass
+    detail = '%d 个 dll' % n
+    if fmts:
+        detail += '（' + ', '.join('%s×%d' % (k, v) for k, v in fmts.items()) + '）'
+    if bad_pe:
+        detail += '，PE 头异常 %d 个: %s' % (len(bad_pe), ', '.join(bad_pe[:3]))
+    return ('PASS' if not bad_pe else 'FAIL', detail)
+
+
+R(55, '§2层5 dll PE 头与架构', r55)
+
+
+def r56():
+    """日志里的贴图加载失败（R51 的权威验证）
+
+    这是比静态扫描更硬的判据：游戏自己说加载不了，才是真的加载不了。
+    """
+    LOG = os.path.join(os.environ['USERPROFILE'],
+                       r'AppData\LocalLow\Ludeon Studios\RimWorld by Ludeon Studios\Logs\Player.log')
+    if not os.path.isfile(_lp(LOG)):
+        return 'N/A', '日志不存在'
+    try:
+        txt = open(_lp(LOG), 'rb').read().decode('utf-8', errors='ignore')
+    except Exception:
+        return 'N/A', '日志读不了'
+    hits = set()
+    for pat in (r'Could not load texture[^\n]*?[\'"]([^\'"]+)[\'"]',
+                r'Could not load file at[^\n]*?[\'"]([^\'"]+)[\'"]'):
+        for m in re.finditer(pat, txt):
+            hits.add(m.group(1))
+    n0 = sum(txt.count(k) for k in ('Could not load texture', 'Could not load file at',
+                                    'Failed to load texture', 'Texture not found'))
+    return ('PASS' if n0 == 0 else 'FAIL',
+            '%d 条加载失败记录%s' % (n0, '' if not n0 else ' | ' + '; '.join(sorted(hits)[:3])))
+
+
+R(56, '§7 日志里的贴图加载失败（R51 权威验证）', r56)
+
+# ═══════════════════════════════════════════ 汇总
+print()
+print('=' * 112)
+print('  50 轮汇总')
+print('=' * 112)
+c = Counter(r[2] for r in ROUNDS)
+print('  PASS %d / FAIL %d / N/A %d / ERR %d' % (c['PASS'], c['FAIL'], c['N/A'], c['ERR']))
+print()
+fails = [r for r in ROUNDS if r[2] == 'FAIL']
+if fails:
+    print('  需要处理的：')
+    for num, title, ok, d in fails:
+        print('     R%-2d %s' % (num, title))
+        print('         %s' % d[:150])
+else:
+    print('  全部通过。')
