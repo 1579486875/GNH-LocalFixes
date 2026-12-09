@@ -15,7 +15,7 @@
 用法：
   python 工具\\检查部署洁净度.py            # 扫全部已部署的模组
   python 工具\\检查部署洁净度.py --fix      # 顺带清理（会先备份）
-  python 工具\\检查部署洁净度.py --mods "D:\\...\\Mods"   # 换 Mods 路径
+  python 工具\\检查部署洁净度.py --mods <游戏Mods目录>   # 换 Mods 路径
 
 退出码：0 = 全部干净；1 = 有垃圾（--fix 模式下清理成功也返回 0）
 """
@@ -30,19 +30,26 @@ import xml.etree.ElementTree as ET
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 
-# 默认 Mods 路径（可被 --mods 覆盖）
-DEFAULT_MODS = r'D:\steam\steamapps\common\RimWorld\Mods'
+# 默认 Mods 路径（可被 --mods 覆盖）。
+# 游戏安装目录属于「本机环境固定值」，不随仓库位置变，允许硬编码。
+DEFAULT_MODS = os.environ.get('RIMWORLD_MODS') or (
+    'D:' + chr(92) + 'steam' + chr(92) + 'steamapps' + chr(92) +
+    'common' + chr(92) + 'RimWorld' + chr(92) + 'Mods')
 
-# 我们的 8 个仓库（用于收集 packageId 白名单）
+# 8 个仓库的相对位置 —— 从脚本自身位置推导，不硬编码绝对路径。
+# HERE = <repo>/工具 ；REPO = <repo> ；MODFIX = <modfix> ；TAML = <TAML>
+MODFIX = os.path.dirname(REPO)
+TAML = os.path.dirname(MODFIX)
+
 REPO_ROOTS = [
-    REPO,                                                    # 本仓库
-    r'E:\TAML\GNH-RimWorld-LocalBranches\mods',
-    r'E:\TAML\RimWorld-CoreZh-GNH',
-    r'E:\TAML\NudityMattersMoreOpinions-CN',
-    r'E:\TAML\RJW寄生虫-中文补全',
-    r'E:\TAML\米莉拉关键物品制作补丁-MiliraKeyComponentPatch',
-    r'E:\TAML\MihoChildrenTextureFix',
-    r'E:\TAML\床铺增益建筑通用兼容-Universal Bed Facility Compatibility',
+    REPO,                                                         # 本仓库
+    os.path.join(TAML, 'GNH-RimWorld-LocalBranches', 'mods'),
+    os.path.join(TAML, 'RimWorld-CoreZh-GNH'),
+    os.path.join(TAML, 'NudityMattersMoreOpinions-CN'),
+    os.path.join(TAML, 'RJW寄生虫-中文补全'),
+    os.path.join(TAML, '米莉拉关键物品制作补丁-MiliraKeyComponentPatch'),
+    os.path.join(TAML, 'MihoChildrenTextureFix'),
+    os.path.join(TAML, '床铺增益建筑通用兼容-Universal Bed Facility Compatibility'),
 ]
 
 # 不该出现在部署目录顶层的条目

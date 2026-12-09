@@ -25,15 +25,24 @@ MODS = os.path.join(GAME, 'Mods')
 MODS16 = os.path.join(GAME16, 'Mods')
 WS = r'D:\steam\steamapps\workshop\content\294100'
 
+# 8 个仓库的相对位置 —— 从脚本自身位置推导，不硬编码绝对路径。
+# THIS = <repo>/工具/多轮审查引擎.py
+# HERE = <repo>/工具 ；REPO = <repo> ；MODFIX = <modfix> ；TAML = <TAML>
+THIS = os.path.abspath(__file__)
+HERE = os.path.dirname(THIS)
+REPO = os.path.dirname(HERE)
+MODFIX = os.path.dirname(REPO)
+TAML = os.path.dirname(MODFIX)
+
 REPOS = [
-    ('GNH-LocalFixes', r'E:\TAML\modfix\GNH-LocalFixes', 'gnh.cn.cys.localfixes'),
-    ('LocalBranches', r'E:\TAML\GNH-RimWorld-LocalBranches\mods', None),
-    ('CoreZh', r'E:\TAML\RimWorld-CoreZh-GNH', None),
-    ('NMM-CN', r'E:\TAML\NudityMattersMoreOpinions-CN', None),
-    ('RJW寄生虫', r'E:\TAML\RJW寄生虫-中文补全', None),
-    ('米莉拉', r'E:\TAML\米莉拉关键物品制作补丁-MiliraKeyComponentPatch', None),
-    ('MihoChildren', r'E:\TAML\MihoChildrenTextureFix', None),
-    ('床铺', r'E:\TAML\床铺增益建筑通用兼容-Universal Bed Facility Compatibility', None),
+    ('GNH-LocalFixes', REPO, 'gnh.cn.cys.localfixes'),
+    ('LocalBranches', os.path.join(TAML, 'GNH-RimWorld-LocalBranches', 'mods'), None),
+    ('CoreZh', os.path.join(TAML, 'RimWorld-CoreZh-GNH'), None),
+    ('NMM-CN', os.path.join(TAML, 'NudityMattersMoreOpinions-CN'), None),
+    ('RJW寄生虫', os.path.join(TAML, 'RJW寄生虫-中文补全'), None),
+    ('米莉拉', os.path.join(TAML, '米莉拉关键物品制作补丁-MiliraKeyComponentPatch'), None),
+    ('MihoChildren', os.path.join(TAML, 'MihoChildrenTextureFix'), None),
+    ('床铺', os.path.join(TAML, '床铺增益建筑通用兼容-Universal Bed Facility Compatibility'), None),
 ]
 
 
@@ -382,12 +391,18 @@ R(16, '§1.2 版本目录分流', r16)
 
 def r17():
     """编译：逐个 C# 工程"""
+    # 从 REPO / TAML 推导（不硬编码绝对路径，tool-health.py 的要求）
     projs = [
-        ('GNH', r'E:\TAML\modfix\GNH-LocalFixes\GNH.LocalFixes.csproj'),
-        ('床铺', r'E:\TAML\床铺增益建筑通用兼容-Universal Bed Facility Compatibility\Source\UniversalBedFacilityCompat.csproj'),
-        ('米莉拉', r'E:\TAML\米莉拉关键物品制作补丁-MiliraKeyComponentPatch\Source\MiliraKeyComponents.csproj'),
-        ('RigorMortis', r'E:\TAML\GNH-RimWorld-LocalBranches\mods\fxz.moelotlzombie.update\Source\RigorMortis.csproj'),
-        ('OneBed', r'E:\TAML\GNH-RimWorld-LocalBranches\mods\zioklone.onebedtosleepwithall.multibed\Source\OneBedToSleepWithAll.csproj'),
+        ('GNH', os.path.join(REPO, 'GNH.LocalFixes.csproj')),
+        ('床铺', os.path.join(TAML, '床铺增益建筑通用兼容-Universal Bed Facility Compatibility',
+                              'Source', 'UniversalBedFacilityCompat.csproj')),
+        ('米莉拉', os.path.join(TAML, '米莉拉关键物品制作补丁-MiliraKeyComponentPatch',
+                                'Source', 'MiliraKeyComponents.csproj')),
+        ('RigorMortis', os.path.join(TAML, 'GNH-RimWorld-LocalBranches', 'mods',
+                                     'fxz.moelotlzombie.update', 'Source', 'RigorMortis.csproj')),
+        ('OneBed', os.path.join(TAML, 'GNH-RimWorld-LocalBranches', 'mods',
+                                'zioklone.onebedtosleepwithall.multibed', 'Source',
+                                'OneBedToSleepWithAll.csproj')),
     ]
     bad = []
     okn = 0
@@ -430,7 +445,7 @@ R(18, '§1.2 编译后仓库洁净（Deterministic）', r18)
 
 def r19():
     """幂等：Harmony 安装点是否有静态守卫"""
-    g = r'E:\TAML\modfix\GNH-LocalFixes\源码'
+    g = os.path.join(REPO, '源码')
     n_file = n_guard = n_patchall = 0
     for f in walk_files(g, ['.cs'], skip=set()):
         n_file += 1
@@ -498,7 +513,7 @@ print('=' * 112)
 def r21():
     """热路径：每帧/每 Tick 的补丁"""
     per_frame = []
-    for f in walk_files(r'E:\TAML\modfix\GNH-LocalFixes\源码', ['.cs'], skip=set()):
+    for f in walk_files(os.path.join(REPO, '源码'), ['.cs'], skip=set()):
         t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
         for m in re.finditer(r'TargetMethod\(\)\s*\{?\s*(?:return\s+)?AccessTools\.Method\([^)]*"(\w+)"', t):
             if any(k in m.group(1) for k in ('Update', 'Draw', 'OnGUI', 'Tick')):
@@ -513,7 +528,7 @@ R(21, '§1.3 热路径扫描', r21)
 def r22():
     """静态集合是否只增不减"""
     sus = []
-    for f in walk_files(r'E:\TAML\modfix\GNH-LocalFixes\源码', ['.cs'], skip=set()):
+    for f in walk_files(os.path.join(REPO, '源码'), ['.cs'], skip=set()):
         t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
         for m in re.finditer(r'static\s+readonly\s+(HashSet|Dictionary|List)<[^>]+>\s+(\w+)', t):
             name = m.group(2)
@@ -532,7 +547,7 @@ def r23():
     """LINQ 在热路径"""
     n = 0
     files = 0
-    for f in walk_files(r'E:\TAML\GNH-RimWorld-LocalBranches\mods', ['.cs'], skip=set()):
+    for f in walk_files(os.path.join(TAML, 'GNH-RimWorld-LocalBranches', 'mods'), ['.cs'], skip=set()):
         files += 1
         t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
         n += t.count('.Where(') + t.count('.Select(') + t.count('.ToList()')
@@ -545,7 +560,7 @@ R(23, '§1.3 LINQ 使用统计', r23)
 def r24():
     """必要性与冗余：检查是否有重复功能的补丁"""
     names = Counter()
-    for f in walk_files(r'E:\TAML\modfix\GNH-LocalFixes\源码', ['.cs'], skip=set()):
+    for f in walk_files(os.path.join(REPO, '源码'), ['.cs'], skip=set()):
         t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
         for m in re.finditer(r'"(\w+\.\w+)"', t):
             names[m.group(1)] += 1
@@ -559,7 +574,7 @@ R(24, '§1.4 补丁目标冗余度', r24)
 def r25():
     """注释覆盖（§3.2）"""
     fix_files = []
-    for f in walk_files(r'E:\TAML\modfix\GNH-LocalFixes\源码', ['.cs'], skip=set()):
+    for f in walk_files(os.path.join(REPO, '源码'), ['.cs'], skip=set()):
         t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
         if 'TargetMethod' in t:
             fix_files.append(f)
@@ -580,7 +595,7 @@ R(25, '§3.2 注释覆盖率', r25)
 
 def r26():
     """组织规范：Entry 编号递增"""
-    p = r'E:\TAML\modfix\GNH-LocalFixes\源码\FixToggles.cs'
+    p = os.path.join(REPO, '源码', 'FixToggles.cs')
     if not os.path.isfile(_lp(p)):
         return 'N/A', 'FixToggles.cs 不存在'
     t = open(_lp(p), 'rb').read().decode('utf-8-sig', errors='ignore')
@@ -922,7 +937,7 @@ def r40():
     total = 0
     ok = 0
     no_way = []
-    for f in walk_files(r'E:\TAML\modfix\GNH-LocalFixes\源码', ['.cs'], skip=set()):
+    for f in walk_files(os.path.join(REPO, '源码'), ['.cs'], skip=set()):
         t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
         if 'TargetMethod' not in t and 'TargetTypeName' not in t:
             continue
