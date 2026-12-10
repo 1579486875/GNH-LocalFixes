@@ -1379,6 +1379,238 @@ def r56():
 
 R(56, '§7 日志里的贴图加载失败（R51 权威验证）', r56)
 
+# ═══════════════════════════════════════════ R57-R60  跨平台与入库检查
+print()
+print('=' * 112)
+print('  跨平台与入库检查（R57-R60）')
+print('=' * 112)
+
+
+def r57():
+    """路径名大小写
+
+    2026-12-10 实战来源：
+      · 金鸢尾兰鼠族基因兼容修复 的配置文件叫 `loadFolders.xml`（小写 l）
+      · 5 个模组的工坊封面叫 `preview.png`（小写 p）
+      · 1 个叫 `Preview.PNG`（扩展名全大写）
+      · 2 个 README 叫 `Readme.md`
+
+    Windows 上大小写不敏感，本机测试全绿；但 RimWorld 支持 Linux / macOS，
+    那两个系统**文件名大小写敏感** —— 工坊封面会找不到、配置会不生效。
+    """
+    TOP = {'about': 'About', 'assemblies': 'Assemblies', 'defs': 'Defs',
+           'patches': 'Patches', 'languages': 'Languages', 'textures': 'Textures',
+           'sounds': 'Sounds', 'loadfolders.xml': 'LoadFolders.xml',
+           'license': 'LICENSE', 'readme.md': 'README.md'}
+    ABOUT = {'about.xml': 'About.xml', 'preview.png': 'Preview.png',
+             'modicon.png': 'ModIcon.png', 'publishedfileid.txt': 'PublishedFileId.txt'}
+    LANG = {'chinesesimplified': 'ChineseSimplified',
+            'chinesetraditional': 'ChineseTraditional', 'english': 'English'}
+
+    bad = []
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            nm = os.path.basename(m)
+            for f in os.listdir(_lp(m)):
+                lo = f.lower()
+                if lo in TOP and f != TOP[lo]:
+                    bad.append('%s/%s' % (nm[:18], f))
+            ad = os.path.join(m, 'About')
+            if os.path.isdir(_lp(ad)):
+                for f in os.listdir(_lp(ad)):
+                    lo = f.lower()
+                    if lo in ABOUT and f != ABOUT[lo]:
+                        bad.append('%s/About/%s' % (nm[:16], f))
+            ld = os.path.join(m, 'Languages')
+            if os.path.isdir(_lp(ld)):
+                for d in os.listdir(_lp(ld)):
+                    if not os.path.isdir(_lp(os.path.join(ld, d))):
+                        continue
+                    lo = d.lower()
+                    if lo in LANG and d != LANG[lo]:
+                        bad.append('%s/Lang/%s' % (nm[:16], d))
+    return ('PASS' if not bad else 'FAIL',
+            '%d 处大小写不规范%s' % (len(bad), '' if not bad else ' | ' + ', '.join(bad[:4])))
+
+
+R(57, '§6 路径名大小写（跨平台）', r57)
+
+
+def r58():
+    """未入库模组：部署侧有「我们维护的」但仓库里没有
+
+    2026-12-10 实战来源：
+      写了全量对比脚本才发现 6 个模组（93 文件）只在部署侧、从未入库：
+        Luxandra中立戒律补回 / RimTalk-ET-Prompt-CN / S271.SCII-本地修复版 /
+        童年背景故事-中文补全 / 金鸢尾兰鼠族基因兼容修复 / 面部动画-魅惑-中文补丁
+      全部 author 含我们署名，全部没有 .git。
+
+    这类问题游戏里看不出来、R10 也不会报（它只查仓库内部重复）。
+    """
+    import xml.etree.ElementTree as _ET
+    marks = ('大赢经直插白皮赢道', 'GNH', 'gnh')
+    dmarks = ('(GNH', 'GNH 本地分支', 'GNH 1.7', 'GNH 修复', 'GNH本地')
+
+    # 仓库 packageId
+    repo_pkgs = set()
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            a = os.path.join(m, 'About', 'About.xml')
+            try:
+                r = _ET.fromstring(open(_lp(a), 'rb').read().decode('utf-8-sig'))
+                p = (r.findtext('packageId') or '').strip().lower()
+                if p:
+                    repo_pkgs.add(p)
+            except Exception:
+                pass
+
+    if not os.path.isdir(_lp(MODS)):
+        return 'N/A', '部署目录不存在'
+
+    missing = []
+    for d in sorted(os.listdir(_lp(MODS))):
+        root = os.path.join(MODS, d)
+        a = os.path.join(root, 'About', 'About.xml')
+        if not os.path.isfile(_lp(a)):
+            continue
+        try:
+            r = _ET.fromstring(open(_lp(a), 'rb').read().decode('utf-8-sig'))
+        except Exception:
+            continue
+        pkg = (r.findtext('packageId') or '').strip()
+        au = (r.findtext('author') or '').strip()
+        hit = (any(x in au for x in marks) or pkg.lower().startswith('gnh.') or
+               any(x in d for x in dmarks))
+        if hit and pkg.lower() not in repo_pkgs:
+            missing.append('%s(%s)' % (d[:20], pkg[:22] or '无pkg'))
+    return ('PASS' if not missing else 'FAIL',
+            '%d 个我们的模组未入库%s' % (len(missing), '' if not missing else ' | ' + ', '.join(missing[:3])))
+
+
+R(58, '§6 未入库模组（部署侧有、仓库没有）', r58)
+
+
+def r59():
+    """重复语言目录：同一模组里两份内容相同的中文目录
+
+    2026-12-10 实战来源：
+      面部动画-魅惑-中文补丁 同时有
+        Languages\\ChineseSimplified\\
+        Languages\\ChineseSimplified (简体中文)\\
+      逐文件比对完全相同 —— RimWorld 会加载两遍。
+    """
+    import hashlib as _h
+    bad = []
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            nm = os.path.basename(m)
+            ld = os.path.join(m, 'Languages')
+            if not os.path.isdir(_lp(ld)):
+                continue
+            # 收集每个「看起来是中文」的目录
+            cands = []
+            for d in os.listdir(_lp(ld)):
+                p = os.path.join(ld, d)
+                if not os.path.isdir(_lp(p)):
+                    continue
+                if 'chinese' in d.lower() or '中文' in d:
+                    cands.append((d, p))
+            if len(cands) < 2:
+                continue
+            # 两两比对
+            sigs = {}
+            for d, p in cands:
+                h = _h.sha256()
+                for dp, dn, fn in sorted(os.walk(_lp(p))):
+                    for f in sorted(fn):
+                        h.update(os.path.relpath(os.path.join(dp, f), _lp(p)).replace(os.sep, '/').encode())
+                        h.update(open(_lp(os.path.join(dp, f)), 'rb').read())
+                sigs.setdefault(h.hexdigest()[:12], []).append(d)
+            for sig, names in sigs.items():
+                if len(names) > 1:
+                    bad.append('%s: %s' % (nm[:14], '+'.join(n[:12] for n in names)))
+    return ('PASS' if not bad else 'FAIL',
+            '%d 个模组有内容重复的语言目录%s' % (len(bad), '' if not bad else ' | ' + '; '.join(bad[:3])))
+
+
+R(59, '§2层2 重复语言目录', r59)
+
+
+def r60():
+    """同模组内重复 dll（要区分「版本分流」与「真重复」）
+
+    2026-12-10 实战来源：
+      面部动画-魅惑-中文补丁 同时有
+        Assemblies\\GNH_AllureZh.dll              同 SHA
+        1.7\\Assemblies\\GNH_AllureZh.dll
+      而它**没有 LoadFolders.xml** → 自动探测会两处都加载 → 真重复。
+
+    但 grimoireofalice.colonistsarenotzergling 是**假重复**：
+        1.5\\Assemblies\\X.dll   与   1.6\\Assemblies\\X.dll   同 SHA
+        它有 LoadFolders.xml 明确写 <v1.5><li>1.5</li></v1.5> / <v1.6><li>1.6</li></v1.6>
+        → 只加载其中一个 → 正常
+
+    所以判据分两种：
+      ① 有 LoadFolders.xml → 只在**同一版本分支内**查重复
+      ② 没有 LoadFolders   → 查全模组（自动探测会都加载）
+    """
+    import hashlib as _h
+    import xml.etree.ElementTree as _ET2
+
+    def version_branch(rel):
+        """把相对路径归到它的版本分支（1.5 / 1.6 / 1.7 / 根）"""
+        parts = rel.replace(os.sep, '/').split('/')
+        if parts and re.match(r'^1\.\d+$', parts[0]):
+            return parts[0]
+        return '(root)'
+
+    bad = []
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            nm = os.path.basename(m)
+            has_lf = (os.path.isfile(os.path.join(m, 'LoadFolders.xml')) or
+                      os.path.isfile(os.path.join(m, 'loadFolders.xml')))
+
+            # 收集 dll：(文件名, SHA, 版本分支, 相对路径)
+            entries = []
+            for dp, dn, fn in os.walk(_lp(m)):
+                dn[:] = [d for d in dn if d not in ('obj', 'bin', '.git',
+                                                    '_backup', '备份', 'Source', '源码')]
+                for f in fn:
+                    if not f.lower().endswith('.dll') or 'harmony' in f.lower():
+                        continue
+                    p = os.path.join(dp, f)
+                    try:
+                        h = _h.sha256(open(_lp(p), 'rb').read()).hexdigest()[:10]
+                    except Exception:
+                        continue
+                    rel = os.path.relpath(p, _lp(m))
+                    entries.append((f, h, version_branch(rel), rel))
+
+            # 按「文件名 + SHA」分组，再按分支判断
+            groups = {}
+            for f, h, br, rel in entries:
+                groups.setdefault((f, h), []).append((br, rel))
+
+            for (f, h), lst in groups.items():
+                if len(lst) < 2:
+                    continue
+                branches = set(br for br, _ in lst)
+                if has_lf:
+                    # 有 LoadFolders：只有「同一个分支里出现多次」才算重复
+                    for br in branches:
+                        in_br = [r for b, r in lst if b == br]
+                        if len(in_br) > 1:
+                            bad.append('%s: %s ×%d(同%s)' % (nm[:14], f[:20], len(in_br), br))
+                else:
+                    # 没有 LoadFolders：全模组范围内同名同内容出现多次 = 重复
+                    bad.append('%s: %s ×%d' % (nm[:14], f[:20], len(lst)))
+    return ('PASS' if not bad else 'FAIL',
+            '%d 处重复 dll%s' % (len(bad), '' if not bad else ' | ' + '; '.join(bad[:3])))
+
+
+R(60, '§2层5 同模组内重复 dll', r60)
+
 # ═══════════════════════════════════════════ 汇总
 print()
 print('=' * 112)
