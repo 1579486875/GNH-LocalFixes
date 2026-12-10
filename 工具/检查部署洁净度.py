@@ -63,6 +63,33 @@ BAD_NAMES = {
 BAD_FILE_HINTS = ('.bak', '.orig', '~', '.csproj', '.sln', '.pdb')
 
 
+
+# ── 兜底判据（2026-12-10 加）：author / 目录名命中也算「我们维护的」 ──
+# 为什么需要：白名单原本只认「packageId 在 8 仓库里」。
+# 实测漏掉 RimTalk-ET-Prompt-CN（顶层有 .gitattributes/.gitignore）与
+# 金鸢尾兰鼠族基因兼容修复（有 loadFolders.xml.bak-*）—— 它们当时刚入库、还不在白名单。
+OUR_AUTHOR_MARKS = ('大赢经直插白皮赢道', 'GNH', 'gnh')
+OUR_DIR_MARKS = ('(GNH', 'GNH 本地分支', 'GNH 1.7', 'GNH 修复', 'GNH本地')
+
+
+def is_ours_by_about(mod_dir):
+    """兜底：按 About 的 author 或目录名判断是否我们维护的"""
+    import xml.etree.ElementTree as _ET
+    a = os.path.join(mod_dir, 'About', 'About.xml')
+    if os.path.isfile(a):
+        try:
+            r = _ET.fromstring(open(a, 'rb').read().decode('utf-8-sig'))
+            au = (r.findtext('author') or '')
+            if any(m in au for m in OUR_AUTHOR_MARKS):
+                return True
+            pkg = (r.findtext('packageId') or '')
+            if pkg.lower().startswith('gnh.'):
+                return True
+        except Exception:
+            pass
+    base = os.path.basename(mod_dir.rstrip('/\\'))
+    return any(m in base for m in OUR_DIR_MARKS)
+
 def _lp(p):
     ap = os.path.abspath(p)
     return ap if ap.startswith('\\\\?\\') else '\\\\?\\' + ap
@@ -153,8 +180,15 @@ def main():
         if not os.path.isfile(_lp(os.path.join(p, 'About', 'About.xml'))):
             continue
         pkg, nm = read_pkg(p)
+        # 2026-12-10 修：原本只认「packageId 在 8 仓库里」。
+        # 于是「author 写着我们、但 packageId 没入库」的模组会被漏掉 ——
+        # 实测漏了 RimTalk-ET-Prompt-CN（顶层有 .gitattributes/.gitignore）与
+        # 金鸢尾兰鼠族基因兼容修复（有 loadFolders.xml.bak-*），当时它们刚入库、还不在白名单。
+        # 现在加兜底：author 含我们署名、或目录名带 GNH 标记，也算我们维护的。
         if pkg in ours:
-            deployed.append((d, p, pkg, own_name := ours[pkg][0]))
+            deployed.append((d, p, pkg, ours[pkg][0]))
+        elif is_ours_by_about(p):
+            deployed.append((d, p, pkg, nm))
 
     print('已部署：%d 个' % len(deployed))
     print()
