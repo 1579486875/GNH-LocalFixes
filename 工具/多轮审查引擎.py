@@ -1611,6 +1611,33 @@ def r60():
 
 R(60, '§2层5 同模组内重复 dll', r60)
 
+def r61():
+    """本批核心文档是否已纳入版本控制
+
+    2026-12-10 第 16 轮来源：
+      `E:\\TAML\\文档\\` **不是 git 仓库**，`E:\\TAML\\` 根目录也不是。
+      297 个报告全部只有一份，没有任何版本控制。
+
+    判据：仓库里 `文档/审查报告/` 下至少要有一份本批的主报告。
+    """
+    base = os.path.join(TAML, 'GNH-RimWorld-LocalBranches', '文档', '审查报告')
+    base = os.path.abspath(base)
+    if not os.path.isdir(_lp(base)):
+        return 'FAIL', '仓库里没有 文档/审查报告/ 目录'
+    files = [f for f in os.listdir(_lp(base)) if f.endswith('.md')]
+    if not files:
+        return 'FAIL', '文档/审查报告/ 里没有 .md'
+    # 至少要有审查报告 + 崩溃调查 + 部署侧清单
+    want = ('审查报告', '崩溃调查', '部署侧改动')
+    hit = [w for w in want if any(w in f for f in files)]
+    return ('PASS' if len(hit) >= 2 else 'FAIL',
+            '%d 份文档，命中 %d/%d 关键文档%s' % (
+                len(files), len(hit), len(want),
+                '' if len(hit) >= 2 else ' | 缺 ' + ','.join(w for w in want if w not in hit)))
+
+
+R(61, '§6 本批文档已纳管（仓库版）', r61)
+
 # ═══════════════════════════════════════════ 汇总
 print()
 print('=' * 112)
