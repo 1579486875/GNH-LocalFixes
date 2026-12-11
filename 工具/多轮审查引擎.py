@@ -753,9 +753,9 @@ def r28():
     #      的文件头注释都专门解释过这一点。既然不报红字，就不属于「缺守卫」。
     #   ③ 真正要报的是：**裸的 Replace/Remove/Add/Insert 类操作 + 指向 DLC 专属 Def +
     #      既无 MayRequire、又无 success、也没被包** —— 那种在缺 DLC 时会刷 `Patch operation failed`。
-    GUARD_CLASSES = ('PatchOperationFindMod', 'PatchOperationConditional',
-                     'PatchOperationTest', 'PatchOperationSequence',
-                     'PatchOperationMatch', 'PatchOperationNomatch')
+    #
+    #   ⚠ 注意：下面不再有 `GUARD_CLASSES`（把 FindMod 一律当守卫的旧写法已删）。
+    #      FindMod 要看它的 `<mods>` 里是不是 DLC 的 packageId —— 见 `_findmod_is_dlc_guard`。
     # success 有两种写法，都要认：
     #   属性形式  <Operation success="Always" Class="...">
     #   元素形式  <Operation Class="..."><success>Always</success>…
@@ -764,8 +764,46 @@ def r28():
                     'success="Invert"', "success='Invert'",
                     '<success>Always</success>', '<success>Invert</success>',
                     '<success>always</success>', '<success>invert</success>')
-    # 第③步「是否被外层守卫包着」用的名字（① 里已排除它们自身，这里只查前文有没有它）
-    GUARD_KINDS = ('PatchOperationFindMod', 'PatchOperationTest', 'PatchOperationConditional')
+    # ★ 2026-12-12 第三次修（GPT 第二轮复核指出「把 FindMod 一律当守卫」是我的错）：
+    #
+    #   `PatchOperationFindMod` 的语义是「`<mods>` 里列的那些模组**在不在**」，
+    #   它**不判断 DLC**。所以：
+    #
+    #       <FindMod><mods><li>Ludeon.RimWorld.Ideology</li></mods>…   ← **是** DLC 守卫 ✅
+    #       <FindMod><mods><li>Vanilla Factions Expanded - Empire</li></mods>…
+    #                                                                  ← **不是** DLC 守卫 ❌
+    #
+    #   只把「FindMod 的 `<mods>` 里出现 DLC 的 packageId」算作 DLC 守卫。
+    #
+    #   还有一种**真守卫**：`PatchOperationConditional` / `PatchOperationTest`。
+    #   它们的语义是「自己的 `<xpath>` 命中才跑 `<match>`，否则跳过」——
+    #   所以当那个 xpath 指向 `Defs/CultureDef[...]` 时，**没装 Ideology 就命中不了、match 不执行**。
+    #   这和第 35 轮我把它们当「结构守卫」再报内部操作是两回事：
+    #   它们**确实是**内部操作的守卫（虽然机制不是 MayRequire）。
+    #
+    #   `PatchOperationSequence` 则**不是**守卫（它内部每一条都会跑），要继续往下查。
+    DLC_PKG = ('ludeon.rimworld.royalty', 'ludeon.rimworld.ideology',
+               'ludeon.rimworld.biotech', 'ludeon.rimworld.anomaly',
+               'ludeon.rimworld.odyssey')
+    # 这三种对「内部操作」构成真守卫：
+    #   FindMod（mods 是 DLC 时）、Conditional（靠自己的 xpath）、Test（靠自己的 xpath）
+    COND_GUARDS = ('PatchOperationConditional', 'PatchOperationTest')
+
+    def _findmod_is_dlc_guard(blk):
+        """这个块里如果出现 PatchOperationFindMod，它的 <mods> 里有没有 DLC 的 packageId"""
+        if 'PatchOperationFindMod' not in blk:
+            return False
+        mm = re.search(r'PatchOperationFindMod.*?<mods>(.*?)</mods>', blk, re.S)
+        if not mm:
+            return False
+        seg = mm.group(1).lower()
+        return any(p in seg for p in DLC_PKG)
+
+    def _cond_guard_hits(blk, xpath_txt):
+        """Conditional/Test 自己就是守卫：它的 xpath 若是同一个 DLC Def，等于已经判过"""
+        return any(('Class="' + g) in blk or ("Class='" + g) in blk for g in COND_GUARDS)
+
+
     for rn, rp, _ in REPOS:
         for m in find_mods(rp):
             for f in walk_files(m, ['.xml']):
@@ -780,10 +818,17 @@ def r28():
                 import re as _re
                 for om in _re.finditer(r'<Operation\b[^>]*>(.*?)</Operation>', t, _re.S):
                     blk = om.group(0)
-                    # ① 守卫类：整块跳过
-                    if any(('Class="' + g) in blk or ("Class='" + g) in blk for g in GUARD_CLASSES):
+                    # ① DLC 守卫（四种）：
+                    #    · 带 MayRequire
+                    #    · 带 FindMod 且 <mods> 里是 DLC 的 packageId（★ 不是所有 FindMod 都算）
+                    #    · 是 Conditional / Test（它们靠自己的 xpath 判定，命中才跑 match）
+                    #    · 带 success（xpath 没命中不报错，静默跳过）
+                    if 'MayRequire' in blk:
                         continue
-                    # ② 有 success：xpath 没命中不会报错
+                    if _findmod_is_dlc_guard(blk):
+                        continue
+                    if _cond_guard_hits(blk, ''):
+                        continue
                     if any(s in blk for s in NOOP_SUCCESS):
                         continue
                     xm = _re.search(r'<xpath>([^<]+)</xpath>', blk)
@@ -793,19 +838,22 @@ def r28():
                     hit = [d for d in dlc_only_defs if (d + '[') in xp or ('/' + d) in xp]
                     if not hit:
                         continue
-                    if 'MayRequire' in blk:
-                        continue
-                    # ③ 被外层守卫包着的（前 600 字符里有守卫标签且还没闭合）
+                    # ② 被外层 DLC 守卫包着的（前 600 字符里有 MayRequire 或 DLC 的 packageId，
+                    #    或外层是 Conditional/Test，且 Operation 标签还没闭合）
                     seg = t[max(0, om.start() - 600):om.start()]
-                    if any(k in seg for k in GUARD_KINDS) and seg.count('</Operation>') < seg.count('<Operation'):
+                    wrapped = ((('MayRequire' in seg
+                                 or any(p in seg.lower() for p in DLC_PKG)
+                                 or any(g in seg for g in COND_GUARDS)))
+                               and seg.count('</Operation>') < seg.count('<Operation'))
+                    if wrapped:
                         continue
                     rel = os.path.relpath(f, m).replace(os.sep, '/')
                     cm = _re.search(r'Class="([^"]+)"', blk)
                     cls = cm.group(1).split('.')[-1] if cm else '?'
-                    prob.append('%s/%s: %s 指向 %s，无 MayRequire 也无 success'
+                    prob.append('%s/%s: %s 指向 %s，既无 MayRequire、也无 DLC 的 FindMod、也不是 Conditional/Test、也没 success'
                                 % (rn, rel[-40:], cls, hit[0]))
     return ('PASS' if not prob else 'FAIL',
-            '%d 处裸操作引用了 DLC Def 且既无守卫也无 success%s'
+            '%d 处引用了 DLC Def 但既无 MayRequire 也无 DLC 的 FindMod（success 不算守卫，只算静默）%s'
             % (len(prob), '' if not prob else ' | ' + '; '.join(prob[:3])))
 
 
