@@ -415,17 +415,48 @@ def r17():
     #   那会把 **编译前用户手工改的内容** 也一起回滚掉；且 except: pass 吞错、不检查返回码、只认 M。
     #   改成「编译前记基线，只恢复本次编译新弄脏的」。
     def _status_map(root):
-        """→ {相对路径: XY状态}；读取失败返回 None"""
+        """→ {相对路径: XY状态}；读取失败返回 None
+
+        ★ 2026-12-12 第三次修（GPT 第二轮复核指出，已用临时仓库实测确认）：
+          `git status --porcelain -z` 的**重命名/复制**条目是**两条 NUL 记录**：
+
+              'R  b.txt\\x00a.txt\\x00'
+                  ↑ 第一条：XY='R '，路径='b.txt'（新路径）
+                  ↑ 第二条：**没有状态前缀**，就是旧路径 'a.txt'
+
+          上一版对每条 `rec` 都做 `rec[3:]` / `rec[:2]`，于是把旧路径解析成
+          「状态='a.'、路径='xt'」—— 那个 `xt` 会被当成「编译新弄脏的路径」
+          丢进 `git checkout --`，必然失败。
+
+          正确做法：遇到 XY 首位是 R 或 C 时，**多消费一条**（旧路径），
+          把旧路径也记进 map（状态同样标 R/C），但不单独当新条目。
+        """
         try:
             o = subprocess.run(['git', 'status', '--porcelain', '-z'], capture_output=True,
                                cwd=root, timeout=60)
             if o.returncode != 0:
                 return None
             raw = o.stdout.decode('utf-8', errors='replace')
+            recs = raw.split(chr(0))
             out = {}
-            for rec in raw.split(chr(0)):
-                if len(rec) > 3:
-                    out[rec[3:]] = rec[:2]
+            i = 0
+            while i < len(recs):
+                rec = recs[i]
+                if not rec:
+                    i += 1
+                    continue
+                if len(rec) < 4:
+                    i += 1
+                    continue
+                xy, path = rec[:2], rec[3:]
+                out[path] = xy
+                # 重命名/复制：下一条是旧路径（无状态前缀）
+                if xy[:1] in ('R', 'C') or xy[1:2] in ('R', 'C'):
+                    i += 2
+                    if i - 1 < len(recs) and recs[i - 1]:
+                        out.setdefault(recs[i - 1], xy)
+                else:
+                    i += 1
             return out
         except Exception:
             return None
@@ -468,7 +499,19 @@ def r17():
             restore_notes.append(os.path.basename(root) + ':status 读取失败')
             continue
         base = baseline.get(root, {})
-        to_restore = [pth for pth in after if pth not in base]
+        # ★ 2026-12-12 第四次修（GPT 第二轮复核第 3 点）：
+        #   `to_restore` 原先取「after 里有、base 里没有」的**全部**路径 ——
+        #   但里面会混进 `??`（未跟踪的构建产物）。`git checkout -- <未跟踪文件>` 必然失败，
+        #   于是每次跑引擎都会多出「N 个回滚失败」的假坏项。
+        #
+        #   正确做法分两类：
+        #     · 已跟踪的改动（M / A / D / R / C）→ `git checkout --` 恢复
+        #     · 未跟踪的（??）→ **不动**（那是 .gitignore 该管的，删它有风险）
+        tracked_new = [pth for pth, xy in after.items()
+                       if pth not in base and xy != '??']
+        untracked_new = [pth for pth, xy in after.items()
+                         if pth not in base and xy == '??']
+        to_restore = tracked_new
         # 编译前就有、但状态变了的：不自动回滚（可能是用户正在改的），只记下来让人看
         changed_pre = [pth for pth in after if pth in base and after[pth] != base[pth]]
         if to_restore:
@@ -479,6 +522,10 @@ def r17():
                                      % (os.path.basename(root), len(to_restore)))
             else:
                 restored += len(to_restore)
+        if untracked_new:
+            # 不删，只记一句（未跟踪产物属 .gitignore 的职责，删了可能误删用户文件）
+            restore_notes.append('%s:%d 个未跟踪产物（未处理）'
+                                 % (os.path.basename(root), len(untracked_new)))
         if changed_pre:
             restore_notes.append('%s:%d 个编译前就有改动、未自动回滚(%s)'
                                  % (os.path.basename(root), len(changed_pre),
