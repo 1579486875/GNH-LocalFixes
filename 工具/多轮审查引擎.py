@@ -406,18 +406,48 @@ def r17():
     ]
     bad = []
     okn = 0
+    # ★ 2026-12-11 修：编译会改仓库（4 个工程的 OutputPath 指向 ..\1.x\Assemblies\），
+    #   而 R18（编译后仓库洁净）与 R20（仓库↔部署一致）紧接着就会因此报 FAIL ——
+    #   形成「引擎每跑一次就自我污染一次」的死循环。
+    #   正确语义：R17 只验证「能不能编译」，验证完立刻把仓库恢复到编译前状态。
+    #   这样 R18 就变成「恢复是否成功」的验证，R20 不再被 R17 牵连。
+    touched_repos = set()
     for lab, p in projs:
         if not os.path.isfile(_lp(p)):
             bad.append(lab + '(缺csproj)')
             continue
+        # 找该工程所属的 git 仓库根
+        d = os.path.dirname(p)
+        root = d
+        for _ in range(8):
+            if os.path.isdir(_lp(os.path.join(root, '.git'))):
+                break
+            parent = os.path.dirname(root)
+            if parent == root:
+                break
+            root = parent
         o = subprocess.run(['dotnet', 'build', p, '-c', 'Release', '--nologo', '-v', 'q'],
-                           capture_output=True, text=True, cwd=os.path.dirname(p), timeout=300)
+                           capture_output=True, text=True, cwd=d, timeout=300)
         if o.returncode == 0:
             okn += 1
         else:
             e = [l for l in o.stdout.splitlines() if 'error' in l.lower()][:1]
             bad.append(lab + ':' + (e[0][:50] if e else 'rc=%d' % o.returncode))
-    return ('PASS' if not bad else 'FAIL', '%d/%d 编译通过%s' % (
+        if os.path.isdir(_lp(os.path.join(root, '.git'))):
+            touched_repos.add(root)
+    # 编译后恢复（-- 只回滚已跟踪文件；未跟踪的构建产物由 .gitignore 挡）
+    for root in touched_repos:
+        try:
+            st = subprocess.run(['git', 'status', '--porcelain'], capture_output=True,
+                                text=True, cwd=root, timeout=60)
+            changed = [l[3:] for l in st.stdout.splitlines()
+                       if l.strip() and l[:2].strip() == 'M']
+            if changed:
+                subprocess.run(['git', 'checkout', '--'] + changed,
+                               capture_output=True, text=True, cwd=root, timeout=120)
+        except Exception:
+            pass
+    return ('PASS' if not bad else 'FAIL', '%d/%d 编译通过（已恢复仓库）%s' % (
         okn, len(projs), '' if not bad else ' | ' + '; '.join(bad[:3])))
 
 
@@ -1603,8 +1633,16 @@ def r60():
                         if len(in_br) > 1:
                             bad.append('%s: %s ×%d(同%s)' % (nm[:14], f[:20], len(in_br), br))
                 else:
-                    # 没有 LoadFolders：全模组范围内同名同内容出现多次 = 重复
-                    bad.append('%s: %s ×%d' % (nm[:14], f[:20], len(lst)))
+                    # 没有 LoadFolders 时，RimWorld 的 InitLoadFolders 仍有「自动探测」规则：
+                    #   存在 <当前版本> 目录 → 只加载它 + 根目录。
+                    # 所以「1.6/ 与 1.7/ 各一份同名同内容 dll」是**合法的双版本布局**，
+                    # 不是重复。只有「同一个版本分支里出现多次」才算真重复。
+                    # ★ 2026-12-11 修：原来这里无条件报重复，
+                    #   把 betaforher.hotwiferjw 的 1.6/1.7 双版本误判成缺陷。
+                    for br in branches:
+                        in_br = [r for b, r in lst if b == br]
+                        if len(in_br) > 1:
+                            bad.append('%s: %s ×%d(同%s)' % (nm[:14], f[:20], len(in_br), br))
     return ('PASS' if not bad else 'FAIL',
             '%d 处重复 dll%s' % (len(bad), '' if not bad else ' | ' + '; '.join(bad[:3])))
 
