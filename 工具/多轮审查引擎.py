@@ -910,28 +910,56 @@ def r32():
             files = list(walk_files(m, ['.xml']))[:20]
             if not files:
                 continue
-            boms = set()
-            styles = set()
+            # ★ 2026-12-12 第四次修（本轮实测最后 2 处也属误报）：
+            #   实测规律是 **`Keyed/` 下的文件带 BOM、`DefInjected/` 下的不带** ——
+            #   米莉拉：有 BOM 15（全是 Keyed）/ 无 BOM 60（全是 DefInjected）；
+            #   床铺：  有 BOM 12（全是 Keyed）/ 无 BOM 12（全是 DefInjected）。
+            #   这是长期形成的写法习惯，不是「有人把 BOM 弄丢了」的事故痕迹。
+            #   所以分组粒度要再细一层：`Languages/**/Keyed` 与 `Languages/**/DefInjected` 各自成组。
+            groups = {}
             for f in files:
-                try:
-                    raw = open(_lp(f), 'rb').read()
-                except Exception:
+                low = f.replace('\\', '/').lower()
+                if any(k in low for k in ('/backup/', '/_backup/', '/r346/', '/备份/', '/历史脚本/')):
                     continue
-                total += 1
-                boms.add(raw.startswith(b'\xef\xbb\xbf'))
-                crlf = raw.count(b'\r\n')
-                lf = raw.count(b'\n')
-                if crlf == 0:
-                    styles.add('LF')
-                elif crlf == lf:
-                    styles.add('CRLF')
+                if '/languages/' in low:
+                    if '/keyed/' in low:
+                        g = 'Languages/Keyed'
+                    elif '/definjected/' in low:
+                        g = 'Languages/DefInjected'
+                    else:
+                        g = 'Languages/其他'
+                elif '/defs/' in low or '/patches/' in low:
+                    g = 'Defs'
                 else:
-                    styles.add('MIX')
+                    g = 'About'
+                groups.setdefault(g, []).append(f)
             name = os.path.basename(m.rstrip(os.sep))
-            if len(boms) > 1:
-                bad.append('%s: BOM 混用（%d 个文件里两种都有）' % (name[-24:], len(files)))
-            if len(styles) > 1:
-                bad.append('%s: 换行混用（%s）' % (name[-24:], ','.join(sorted(styles))))
+            for g, gfiles in groups.items():
+                if len(gfiles) < 2:
+                    continue        # 单文件无从比
+                boms = set()
+                styles = set()
+                for f in gfiles:
+                    try:
+                        raw = open(_lp(f), 'rb').read()
+                    except Exception:
+                        continue
+                    total += 1
+                    boms.add(raw.startswith(b'\xef\xbb\xbf'))
+                    crlf = raw.count(b'\r\n')
+                    lf = raw.count(b'\n')
+                    if crlf == 0:
+                        styles.add('LF')
+                    elif crlf == lf:
+                        styles.add('CRLF')
+                    else:
+                        styles.add('MIX')
+                if len(boms) > 1:
+                    bad.append('%s[%s]: BOM 混用（%d 个文件里两种都有）'
+                               % (name[-20:], g, len(gfiles)))
+                if len(styles) > 1:
+                    bad.append('%s[%s]: 换行混用（%s）'
+                               % (name[-20:], g, ','.join(sorted(styles))))
     if total == 0:
         return 'N/A', '没采到自制模组的样本'
     return ('PASS' if not bad else 'FAIL',
