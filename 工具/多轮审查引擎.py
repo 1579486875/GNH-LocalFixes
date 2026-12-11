@@ -1971,6 +1971,84 @@ def r61():
 
 R(61, '§6 本批文档已纳管（仓库版）', r61)
 
+def r62():
+    """我们维护的模组：loadAfter / loadBefore 在当前 activeMods 里是否全部满足
+
+    ★ 2026-12-12 加（第 49–50 轮的实际教训见报告第 46 节）：
+      第 49 轮为了修 `eagleowl.sd.core` 早于 `teacher.uap`，把 core 从 1076 挪到 1156，
+      结果 `betaforher.hotwiferjw`（1148）从「在 core 之后」变成「在 core 之前」，
+      第 50 轮又冒出一条新错误。
+
+      根因：只看了「要移动的那一族」的约束，没看「谁 loadAfter 它」。
+      而 RimCrow 一次只报你点开的那一个，很容易修一处冒一处。
+
+      这一项把「我们自己 45 个模组的依赖顺序」一次查全。
+    """
+    import xml.etree.ElementTree as _ET
+    mc = os.path.join(os.environ.get('USERPROFILE', ''),
+                      'AppData', 'LocalLow', 'Ludeon Studios',
+                      'RimWorld by Ludeon Studios', 'Config', 'ModsConfig.xml')
+    if not os.path.isfile(_lp(mc)):
+        return 'N/A', '找不到 ModsConfig.xml'
+    try:
+        _r = _ET.fromstring(open(_lp(mc), 'rb').read().decode('utf-8-sig'))
+    except Exception:
+        return 'N/A', 'ModsConfig.xml 解析失败'
+    act = [x.text for x in _r.findall('activeMods/li') if x.text]
+    if not act:
+        return 'N/A', 'activeMods 为空'
+    pos = {a.lower(): i for i, a in enumerate(act)}
+
+    AUTHOR_MARKS = ('大赢经直插白皮赢道', 'GNH')
+    PKG_PREFIX = ('gnh.cn.cys.', 'taml.', 'local.zh.')
+    DIR_MARKS = ('GNH', '本地分支', '本地修复', '本地版', '汉化补丁', '中文补丁', '中文补全')
+
+    prob = []
+    checked = 0
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            ak = os.path.join(m, 'About', 'About.xml')
+            if not os.path.isfile(_lp(ak)):
+                continue
+            try:
+                ar = _ET.fromstring(open(_lp(ak), 'rb').read().decode('utf-8-sig'))
+            except Exception:
+                continue
+            pkg = (ar.findtext('packageId') or '').strip()
+            au = (ar.findtext('author') or '').strip()
+            d = os.path.basename(m.rstrip(os.sep))
+            if not (any(k in au for k in AUTHOR_MARKS)
+                    or any(pkg.lower().startswith(x) for x in PKG_PREFIX)
+                    or any(k in d for k in DIR_MARKS)):
+                continue
+            i = pos.get(pkg.lower(), -1)
+            if i < 0:
+                continue          # 没启用，不查
+            checked += 1
+            # loadAfter：依赖项必须在自己之前
+            for li in ar.findall('loadAfter/li'):
+                dep = (li.text or '').strip()
+                if not dep:
+                    continue
+                j = pos.get(dep.lower(), -1)
+                if j >= 0 and j > i:
+                    prob.append('%s(%d) 应在 %s(%d) 之后' % (pkg[:24], i, dep[:24], j))
+            # loadBefore：依赖项必须在自己之后
+            for li in ar.findall('loadBefore/li'):
+                dep = (li.text or '').strip()
+                if not dep:
+                    continue
+                j = pos.get(dep.lower(), -1)
+                if j >= 0 and j < i:
+                    prob.append('%s(%d) 应在 %s(%d) 之前' % (pkg[:24], i, dep[:24], j))
+    return ('PASS' if not prob else 'FAIL',
+            '%d 个已启用的维护模组，%d 处顺序违规%s'
+            % (checked, len(prob), '' if not prob else ' | ' + '; '.join(prob[:4])))
+
+
+R(62, '§1.2 维护模组的 loadAfter/loadBefore 顺序', r62)
+
+
 # ═══════════════════════════════════════════ 汇总
 print()
 print('=' * 112)
