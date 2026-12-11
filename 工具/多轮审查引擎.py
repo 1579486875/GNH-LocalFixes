@@ -411,7 +411,27 @@ def r17():
     #   形成「引擎每跑一次就自我污染一次」的死循环。
     #   正确语义：R17 只验证「能不能编译」，验证完立刻把仓库恢复到编译前状态。
     #   这样 R18 就变成「恢复是否成功」的验证，R20 不再被 R17 牵连。
+    # ★ 2026-12-12 修（GPT 复审指出，已核实）：原实现是「编译后取 git status 里所有 M 并 checkout」，
+    #   那会把 **编译前用户手工改的内容** 也一起回滚掉；且 except: pass 吞错、不检查返回码、只认 M。
+    #   改成「编译前记基线，只恢复本次编译新弄脏的」。
+    def _status_map(root):
+        """→ {相对路径: XY状态}；读取失败返回 None"""
+        try:
+            o = subprocess.run(['git', 'status', '--porcelain', '-z'], capture_output=True,
+                               cwd=root, timeout=60)
+            if o.returncode != 0:
+                return None
+            raw = o.stdout.decode('utf-8', errors='replace')
+            out = {}
+            for rec in raw.split(chr(0)):
+                if len(rec) > 3:
+                    out[rec[3:]] = rec[:2]
+            return out
+        except Exception:
+            return None
+
     touched_repos = set()
+    baseline = {}
     for lab, p in projs:
         if not os.path.isfile(_lp(p)):
             bad.append(lab + '(缺csproj)')
@@ -426,6 +446,10 @@ def r17():
             if parent == root:
                 break
             root = parent
+        # ① 编译前先记基线（只记一次）
+        if os.path.isdir(_lp(os.path.join(root, '.git'))) and root not in baseline:
+            baseline[root] = _status_map(root) or {}
+        # ② 编译
         o = subprocess.run(['dotnet', 'build', p, '-c', 'Release', '--nologo', '-v', 'q'],
                            capture_output=True, text=True, cwd=d, timeout=300)
         if o.returncode == 0:
@@ -435,20 +459,36 @@ def r17():
             bad.append(lab + ':' + (e[0][:50] if e else 'rc=%d' % o.returncode))
         if os.path.isdir(_lp(os.path.join(root, '.git'))):
             touched_repos.add(root)
-    # 编译后恢复（-- 只回滚已跟踪文件；未跟踪的构建产物由 .gitignore 挡）
+    # ③ 编译后：只恢复「编译前不在 status 里」的路径（= 本次编译新弄脏的）
+    restored = 0
+    restore_notes = []
     for root in touched_repos:
-        try:
-            st = subprocess.run(['git', 'status', '--porcelain'], capture_output=True,
-                                text=True, cwd=root, timeout=60)
-            changed = [l[3:] for l in st.stdout.splitlines()
-                       if l.strip() and l[:2].strip() == 'M']
-            if changed:
-                subprocess.run(['git', 'checkout', '--'] + changed,
+        after = _status_map(root)
+        if after is None:
+            restore_notes.append(os.path.basename(root) + ':status 读取失败')
+            continue
+        base = baseline.get(root, {})
+        to_restore = [pth for pth in after if pth not in base]
+        # 编译前就有、但状态变了的：不自动回滚（可能是用户正在改的），只记下来让人看
+        changed_pre = [pth for pth in after if pth in base and after[pth] != base[pth]]
+        if to_restore:
+            o = subprocess.run(['git', 'checkout', '--'] + to_restore,
                                capture_output=True, text=True, cwd=root, timeout=120)
-        except Exception:
-            pass
-    return ('PASS' if not bad else 'FAIL', '%d/%d 编译通过（已恢复仓库）%s' % (
-        okn, len(projs), '' if not bad else ' | ' + '; '.join(bad[:3])))
+            if o.returncode != 0:
+                restore_notes.append('%s:%d 个回滚失败'
+                                     % (os.path.basename(root), len(to_restore)))
+            else:
+                restored += len(to_restore)
+        if changed_pre:
+            restore_notes.append('%s:%d 个编译前就有改动、未自动回滚(%s)'
+                                 % (os.path.basename(root), len(changed_pre),
+                                    ','.join(changed_pre[:2])))
+    note = ('恢复了 %d 个编译产生的改动' % restored) if restored else '无需恢复'
+    if restore_notes:
+        note += ' | ⚠ ' + '; '.join(restore_notes[:3])
+        bad.extend(restore_notes[:3])
+    return ('PASS' if not bad else 'FAIL', '%d/%d 编译通过（%s）%s' % (
+        okn, len(projs), note, '' if not bad else ' | ' + '; '.join(bad[:3])))
 
 
 R(17, '§2层5 全部 C# 工程编译', r17)
@@ -662,34 +702,82 @@ R(27, '§1.2 向下兼容 1.5/1.6', r27)
 
 
 def r28():
-    """极端场景：缺 DLC 时的守卫是否覆盖 DLC 类型"""
-    dlc_types = {
-        'Biotech': ['GeneDef', 'XenotypeDef', 'Gene', 'Xenogerm'],
-        'Ideology': ['Ideo', 'PreceptDef', 'MemeDef'],
-        'Royalty': ['RoyalTitleDef', 'RoyalTitle'],
-        'Anomaly': ['EntityCodex', 'Anomaly'],
-        'Odyssey': ['Odyssey', 'Gravship'],
+    """极端场景：缺 DLC 时的守卫是否覆盖 DLC 类型
+
+    ★ 2026-12-12 重写（GPT 复审指出原实现是空壳：`prob` 从不 append，恒 PASS）。
+      原实现的三处空转：
+        ① 注释写着「只报 patch 里 xpath 指向 DLC 专属 Def 且无守卫」，但代码是 `pass`；
+        ② `if ('MayRequire>' + dlc) in t` 判断的是「整个文件里出现过」，不是「这条操作有守卫」；
+        ③ 最外层 for 里没有任何 append，于是 `not prob` 恒真。
+
+      新判据（可 FAIL）：对 `Patches/` 下每个 `<Operation>`，
+        取出它的 `<xpath>`，看 xpath 里是否出现了「DLC 专属的 Def 类型名」；
+        若出现、且该 Operation 内部没有 `MayRequire`、也没有被 `<PatchOperationFindMod>` /
+        `<PatchOperationTest>` 包住，则记为「引用了 DLC Def 却无守卫」。
+      只看 `Patches/`（那才是运行时补丁），不看 `Defs/`（Defs 里的 `MayRequire` 在 Def 级别，
+      原版自己会处理，不属本判据范围）。
+    """
+    # DLC 专属的 Def 类型名（出现在 xpath 的 `Defs/XxxDef[` 里）
+    # 保守取：只收「1.1 之后才有的 DLC 类型」，原版 Core 就有的不算。
+    dlc_only_defs = {
+        'RoyalTitleDef': 'Royalty',
+        'RoyalTitlePermitDef': 'Royalty',
+        'PreceptDef': 'Ideology',
+        'MemeDef': 'Ideology',
+        'IdeoIconDef': 'Ideology',
+        'IdeoColorDef': 'Ideology',
+        'RitualPatternDef': 'Ideology',
+        'RitualOutcomeEffectDef': 'Ideology',
+        'StyleCategoryDef': 'Ideology',
+        'CultureDef': 'Ideology',
+        'GeneDef': 'Biotech',
+        'GeneCategoryDef': 'Biotech',
+        'XenotypeDef': 'Biotech',
+        'XenotypeSetDef': 'Biotech',
+        'GenepackDef': 'Biotech',
+        'CreepJoinerBaseDef': 'Anomaly',
+        'CreepJoinerFormKindDef': 'Anomaly',
+        'EntityCodexEntryDef': 'Anomaly',
+        'PsychicRitualDef': 'Anomaly',
+        'GravshipDef': 'Odyssey',
+        'GravshipHullDef': 'Odyssey',
+        'MapGeneratorDef': 'Odyssey',
     }
     prob = []
+    guard_kinds = ('PatchOperationFindMod', 'PatchOperationTest', 'PatchOperationConditional')
     for rn, rp, _ in REPOS:
         for m in find_mods(rp):
             for f in walk_files(m, ['.xml']):
-                t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
-                if 'PatchOperation' not in t:
+                if os.path.basename(os.path.dirname(f)).lower() != 'patches':
                     continue
-                # 2026-12-09 第 20 轮修正：不再用 PreceptDef/HediffDef/ThingDef 这些
-                # 通用 Def 类型当 DLC 标志（它们几乎是所有模组都在用的）。
-                # 正确判据：XML patch 里出现 MayRequire 的 DLC 名，但该文件没有对应守卫。
-                for dlc in dlc_types:
-                    # 只有真的写了 <MayRequire>Biotech</MayRequire> 这种才算「引用了 DLC」
-                    if ('MayRequire>' + dlc) in t or ('MayRequire IsNull') in t:
-                        continue   # 已经守卫了
-                    # 检查是否用 ModsConfig.DlcActive 这类代码判断（XML 里不会有，所以跳过）
-                # 简化：只报「patch 里 xpath 指向 DLC 专属 Def 且无守卫」——
-                # 但 DLC 专属 Def 需要权威清单，本轮不做，改为只报裸 MayRequire 缺失
-                pass
+                try:
+                    t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
+                except Exception:
+                    continue
+                if 'PatchOperation' not in t or '<xpath>' not in t:
+                    continue
+                # 逐个 <Operation>…</Operation> 块扫
+                import re as _re
+                for om in _re.finditer(r'<Operation\b[^>]*>(.*?)</Operation>', t, _re.S):
+                    blk = om.group(0)
+                    xm = _re.search(r'<xpath>([^<]+)</xpath>', blk)
+                    if not xm:
+                        continue
+                    xp = xm.group(1)
+                    hit = [d for d in dlc_only_defs if (d + '[') in xp or ('/' + d) in xp]
+                    if not hit:
+                        continue
+                    if 'MayRequire' in blk:
+                        continue
+                    # 被包裹的：看它前后 600 字符内有没有守卫类 Operation 开着
+                    seg = t[max(0, om.start() - 600):om.start()]
+                    if any(k in seg for k in guard_kinds) and seg.count('</Operation>') < seg.count('<Operation'):
+                        continue
+                    rel = os.path.relpath(f, m).replace(os.sep, '/')
+                    prob.append('%s/%s: %s 无守卫' % (rn, rel[-40:], hit[0]))
     return ('PASS' if not prob else 'FAIL',
-            '%d 处可能缺 DLC 守卫%s' % (len(prob), '' if not prob else ' | ' + '; '.join(prob[:3])))
+            '%d 处 patch 引用 DLC Def 但无守卫%s'
+            % (len(prob), '' if not prob else ' | ' + '; '.join(prob[:3])))
 
 
 R(28, '§4 极端场景 DLC 守卫', r28)
@@ -753,18 +841,73 @@ R(31, '§6 About 描述充实', r31)
 
 
 def r32():
-    """BOM/换行风格一致性（抽样）"""
-    rows = []
+    """BOM / 换行风格：同一模组内部必须一致
+
+    ★ 2026-12-12 重写（GPT 复审指出原实现是空壳：只 `return 'PASS'`，无论抽样值如何都通过）。
+      原实现只把 BOM/CRLF 的**数量**打出来，不做任何比较 —— 也就是说
+      「全部文件的 BOM 都丢了」也会 PASS。这不能叫字节保真检查。
+
+      新判据（可 FAIL）：按**模组**分组统计（每个模组抽最多 20 个 xml）：
+        · 若某模组里既有带 BOM 的又有不带 BOM 的 → 「BOM 混用」，报 FAIL；
+        · 若某模组里既有纯 CRLF 的又有含裸 LF 的 → 「换行混用」，报 FAIL。
+      这两种混用都是真问题：说明有人在某次编辑里把文件风格改了（本工作区的
+      `edit`/`write` 工具默认会剥 BOM 并把 LF 改成 CRLF，正是这类事故的来源）。
+
+      注意：**不做「与 git HEAD 逐字节比」** —— 那对「有意把真实换行改成官方写法字面 \\n」
+      的改动会误报（AGENTS.md 记过这个坑）。混用检测是更稳的判据。
+    """
+    bad = []
+    total = 0
+    # ★ 2026-12-12 收窄范围：只对「我们自制」的模组要求内部一致。
+    #   理由（本轮实测）：
+    #     · 上游副本的 XML 本来就是上游作者的风格（例：RimTalk 的 About.xml 是 BOM+CRLF，
+    #       Defs/ET_Prompts.xml 是无 BOM+LF）—— 那是上游的事，改成一致反而破坏「仓库=上游」的对照；
+    #     · 而我们自制的模组若出现混用，多半就是 `edit`/`write` 剥了 BOM 或把 LF 改成 CRLF
+    #       留下的痕迹（AGENTS.md 记过这个坑），那才是要抓的。
+    selfmade_prefix = ('gnh.cn.cys.', 'taml.', 'local.zh.')
     for rn, rp, _ in REPOS:
         for m in find_mods(rp):
-            for f in list(walk_files(m, ['.xml']))[:5]:
-                raw = open(_lp(f), 'rb').read()
-                rows.append((raw.startswith(b'\xef\xbb\xbf'), b'\r\n' in raw))
-    if not rows:
-        return 'N/A', '没采到样本'
-    bom = sum(1 for r in rows if r[0])
-    crlf = sum(1 for r in rows if r[1])
-    return 'PASS', '抽样 %d：BOM %d / CRLF %d' % (len(rows), bom, crlf)
+            ak = os.path.join(m, 'About', 'About.xml')
+            pkg = ''
+            if os.path.isfile(_lp(ak)):
+                try:
+                    import xml.etree.ElementTree as _ET
+                    _r = _ET.fromstring(open(_lp(ak), 'rb').read().decode('utf-8-sig'))
+                    pkg = (_r.findtext('packageId') or '').strip().lower()
+                except Exception:
+                    pkg = ''
+            if not any(pkg.startswith(p) for p in selfmade_prefix):
+                continue          # 上游副本：不查内部一致性
+            files = list(walk_files(m, ['.xml']))[:20]
+            if not files:
+                continue
+            boms = set()
+            styles = set()
+            for f in files:
+                try:
+                    raw = open(_lp(f), 'rb').read()
+                except Exception:
+                    continue
+                total += 1
+                boms.add(raw.startswith(b'\xef\xbb\xbf'))
+                crlf = raw.count(b'\r\n')
+                lf = raw.count(b'\n')
+                if crlf == 0:
+                    styles.add('LF')
+                elif crlf == lf:
+                    styles.add('CRLF')
+                else:
+                    styles.add('MIX')
+            name = os.path.basename(m.rstrip(os.sep))
+            if len(boms) > 1:
+                bad.append('%s: BOM 混用（%d 个文件里两种都有）' % (name[-24:], len(files)))
+            if len(styles) > 1:
+                bad.append('%s: 换行混用（%s）' % (name[-24:], ','.join(sorted(styles))))
+    if total == 0:
+        return 'N/A', '没采到自制模组的样本'
+    return ('PASS' if not bad else 'FAIL',
+            '%d 个自制模组文件；%d 处内部风格不一致%s'
+            % (total, len(bad), '' if not bad else ' | ' + '; '.join(bad[:3])))
 
 
 R(32, '§3 字节保真抽样', r32)
