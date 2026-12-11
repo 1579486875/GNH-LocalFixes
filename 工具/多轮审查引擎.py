@@ -744,7 +744,28 @@ def r28():
         'MapGeneratorDef': 'Odyssey',
     }
     prob = []
-    guard_kinds = ('PatchOperationFindMod', 'PatchOperationTest', 'PatchOperationConditional')
+    # ★ 2026-12-12 第二次修（本轮实测 21 处全是误报，逐一核完得出的排除项）：
+    #   ① `PatchOperationFindMod` / `Conditional` / `Test` / `Sequence` / `Match` / `Nomatch`
+    #      本身就是「条件/包裹」结构 —— FindMod 找到模组才跑 match、否则跑 nomatch，
+    #      它已经是最强的守卫。把「被它包着的子 Operation」当成「无守卫的真操作」是错的。
+    #   ② 带 `success="Always"`（或 `success="Invert"`）的 Operation，xpath 没命中时
+    #      **不会报错**，只是静默跳过 —— `ConfigErrorCleanup.xml` 与 `MihoMiscPatch.xml`
+    #      的文件头注释都专门解释过这一点。既然不报红字，就不属于「缺守卫」。
+    #   ③ 真正要报的是：**裸的 Replace/Remove/Add/Insert 类操作 + 指向 DLC 专属 Def +
+    #      既无 MayRequire、又无 success、也没被包** —— 那种在缺 DLC 时会刷 `Patch operation failed`。
+    GUARD_CLASSES = ('PatchOperationFindMod', 'PatchOperationConditional',
+                     'PatchOperationTest', 'PatchOperationSequence',
+                     'PatchOperationMatch', 'PatchOperationNomatch')
+    # success 有两种写法，都要认：
+    #   属性形式  <Operation success="Always" Class="...">
+    #   元素形式  <Operation Class="..."><success>Always</success>…
+    # `ConfigErrorCleanup.xml` 里用的是元素形式，第一版判据只认属性形式，于是把它误报成「无 success」。
+    NOOP_SUCCESS = ('success="Always"', "success='Always'",
+                    'success="Invert"', "success='Invert'",
+                    '<success>Always</success>', '<success>Invert</success>',
+                    '<success>always</success>', '<success>invert</success>')
+    # 第③步「是否被外层守卫包着」用的名字（① 里已排除它们自身，这里只查前文有没有它）
+    GUARD_KINDS = ('PatchOperationFindMod', 'PatchOperationTest', 'PatchOperationConditional')
     for rn, rp, _ in REPOS:
         for m in find_mods(rp):
             for f in walk_files(m, ['.xml']):
@@ -756,10 +777,15 @@ def r28():
                     continue
                 if 'PatchOperation' not in t or '<xpath>' not in t:
                     continue
-                # 逐个 <Operation>…</Operation> 块扫
                 import re as _re
                 for om in _re.finditer(r'<Operation\b[^>]*>(.*?)</Operation>', t, _re.S):
                     blk = om.group(0)
+                    # ① 守卫类：整块跳过
+                    if any(('Class="' + g) in blk or ("Class='" + g) in blk for g in GUARD_CLASSES):
+                        continue
+                    # ② 有 success：xpath 没命中不会报错
+                    if any(s in blk for s in NOOP_SUCCESS):
+                        continue
                     xm = _re.search(r'<xpath>([^<]+)</xpath>', blk)
                     if not xm:
                         continue
@@ -769,14 +795,17 @@ def r28():
                         continue
                     if 'MayRequire' in blk:
                         continue
-                    # 被包裹的：看它前后 600 字符内有没有守卫类 Operation 开着
+                    # ③ 被外层守卫包着的（前 600 字符里有守卫标签且还没闭合）
                     seg = t[max(0, om.start() - 600):om.start()]
-                    if any(k in seg for k in guard_kinds) and seg.count('</Operation>') < seg.count('<Operation'):
+                    if any(k in seg for k in GUARD_KINDS) and seg.count('</Operation>') < seg.count('<Operation'):
                         continue
                     rel = os.path.relpath(f, m).replace(os.sep, '/')
-                    prob.append('%s/%s: %s 无守卫' % (rn, rel[-40:], hit[0]))
+                    cm = _re.search(r'Class="([^"]+)"', blk)
+                    cls = cm.group(1).split('.')[-1] if cm else '?'
+                    prob.append('%s/%s: %s 指向 %s，无 MayRequire 也无 success'
+                                % (rn, rel[-40:], cls, hit[0]))
     return ('PASS' if not prob else 'FAIL',
-            '%d 处 patch 引用 DLC Def 但无守卫%s'
+            '%d 处裸操作引用了 DLC Def 且既无守卫也无 success%s'
             % (len(prob), '' if not prob else ' | ' + '; '.join(prob[:3])))
 
 
