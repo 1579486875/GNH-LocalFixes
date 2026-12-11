@@ -82,3 +82,6 @@ keystore.local
 
 # 构建产物与临时文件（2026-12-11 补充）
 Assets.zip*
+
+# 2026-12-11 补充
+_backup/
