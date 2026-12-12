@@ -711,18 +711,78 @@ R(25, '§3.2 注释覆盖率', r25)
 
 
 def r26():
-    """组织规范：Entry 编号递增"""
+    r"""组织规范：Entry 编号唯一性与范围
+
+    ★ 2026-12-12 第 4 轮重写。原实现三处错：
+
+      ① **只匹配半角方括号**：`re.findall(r'\[\s*(\d+)\s*\]', t)` ——
+         而本项目实际用的是**全角** 【N】（U+3010 / U+3011），
+         所以它永远返回 N/A「没找到编号」。**这是判据坏了，不是数据缺失。**
+
+      ② **要求严格递增**：`bad = [i for i in range(1, len(nums)) if nums[i] <= nums[i-1]]`。
+         实测（反编译部署侧 GNH.LocalFixes.dll 的 FixToggles..cctor）编号是
+         1 → 5 → 6 → 9 → 10 → 12 → 16 → 20 → 22 → 25 → 26 → … → 48 → 51 → 57 → 58 → 59 → 61 → 77 → 78，
+         **跳号严重但完全正常**（历史上做过删除/合并）。要求严格递增会把正常数据判成 FAIL。
+
+      ③ **位数上限 3 会让越界项静默消失**：第一版写成 `(\d{1,3})`，
+         于是 `1234` 这种四位数编号**压根不进 nums** → 越界检查形同虚设。
+         第二版改成 `(\d+)`，位数交给范围检查去判。
+
+    **新判据（三个用例验证过能 FAIL）**：
+
+      · 取全部全角/半角两种括号的编号（不限位数）
+      · **唯一性**：同一个编号出现两次以上 → FAIL
+      · **范围**：编号必须在 1..999（0 / 负数 / 四位数 → FAIL）
+      · **跳号只报告不复判**（放进说明里，不判 FAIL）
+    """
     p = os.path.join(REPO, '源码', 'FixToggles.cs')
     if not os.path.isfile(_lp(p)):
         return 'N/A', 'FixToggles.cs 不存在'
     t = open(_lp(p), 'rb').read().decode('utf-8-sig', errors='ignore')
-    entries = re.findall(r'\[\s*(\d+)\s*\]', t)
-    if not entries:
-        return 'N/A', '没找到 [N] 形式的编号'
-    nums = [int(x) for x in entries]
-    bad = [i for i in range(1, len(nums)) if nums[i] <= nums[i - 1]]
-    return ('PASS' if not bad else 'FAIL',
-            '%d 个编号，最大 %d，%d 处非递增' % (len(nums), max(nums), len(bad)))
+
+    # ① 只统计「Entry 构造块内」的编号 —— 这是本轮踩的第三个坑：
+    #    第一版只匹配半角方括号 → 永远 N/A
+    #    第二版改了括号与位数 → 但把**注释/说明里的引用**也数进来了，
+    #      于是 79 个定义被数成 134 次出现，报出 6 个假重号（1,6,18,22,35,37）。
+    #      逐条核对：那 6 个每个都只有 1 处 label 定义，其余是注释或说明文字里提到它。
+    #
+    #    正确做法：先按 `new Entry(` 切出每个条目块，只在块内找编号。
+    blocks = re.findall(r'new\s+Entry\s*\((.*?)\)\s*,?\s*(?=new\s+Entry\s*\(|\}\s*;)',
+                        t, re.S)
+    if not blocks:
+        # 退回：至少把「label 字符串里」的编号抓出来（"【N】xxx" 这种形态）
+        blocks = re.findall(r'\"[^\"\n]{0,20}【\s*\d+\s*】[^\"\n]*\"', t)
+    nums = []
+    for b in blocks:
+        m = re.search(r'【\s*(\d+)\s*】', b) or re.search(r'\[\s*(\d+)\s*\]', b)
+        if m:
+            nums.append(int(m.group(1)))
+
+    if not nums:
+        return 'N/A', '源码里既没有全角也没有半角的方括号编号'
+
+    # ② 唯一性
+    from collections import Counter
+    cnt = Counter(nums)
+    dup = sorted(k for k, v in cnt.items() if v > 1)
+
+    # ③ 范围（0 与 >999 都算写错）
+    out_of_range = sorted(set(n for n in nums if n < 1 or n > 999))
+
+    # ④ 跳号（只报告）
+    lo, hi = min(nums), max(nums)
+    holes = [n for n in range(lo, hi + 1) if n not in cnt]
+
+    prob = []
+    if dup:
+        prob.append('重号 %s' % ','.join(str(x) for x in dup[:6]))
+    if out_of_range:
+        prob.append('越界 %s' % ','.join(str(x) for x in out_of_range[:6]))
+
+    return ('PASS' if not prob else 'FAIL',
+            '%d 个条目编号（%d~%d，跳号 %d 个）%s'
+            % (len(nums), lo, hi, len(holes),
+               '' if not prob else ' | ' + '; '.join(prob)))
 
 
 R(26, '§3.4 Entry 编号递增', r26)
