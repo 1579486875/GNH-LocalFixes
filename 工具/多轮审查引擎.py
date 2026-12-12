@@ -1409,7 +1409,130 @@ def r44():
     return 'N/A', '需要全库 Def 索引，代价高（见 R45 单独做）'
 
 
-R(44, '§2层3 DefInjected 引用完整', r44)
+# R(44, '§2层3 DefInjected 引用完整', r44)   ← 已被 R63 取代（见下）
+
+# ─────────────────────────────────────────────────────────────
+# R63：§2层3 Def 引用完整（替掉 R44 的 N/A）
+#
+# 为什么能做成：第 11 轮实测，全库 Def 索引（142,833 个 xml / 113,968 个 defName）
+# 建一次约 40 秒，之后查询是 O(1)。比「一直是 N/A」有价值得多。
+# ─────────────────────────────────────────────────────────────
+_DEFIDX = None
+
+
+def _build_def_index():
+    """建全库 Def 索引，进程内只建一次"""
+    global _DEFIDX
+    if _DEFIDX is not None:
+        return _DEFIDX
+    ROOTS = [
+        os.path.join(os.environ.get('RIMWORLD_DIR', r'D:\steam\steamapps\common\RimWorld'), 'Data'),
+        r'D:\steam\steamapps\common\RimWorld\Mods',
+        r'D:\steam\steamapps\workshop\content\294100',
+        r'D:\RimWorld-1.6\Mods',
+    ]
+    SKIP = {'.git', 'obj', 'bin', 'Source', '源码', 'node_modules'}
+    by_name = set()
+    by_type = set()
+    re_def = re.compile(r'<defName>\s*([^<\s]+)\s*</defName>')
+    re_block = re.compile(r'<([A-Za-z_][\w.]*Def)\b')
+    for root in ROOTS:
+        if not os.path.isdir(_lp(root)):
+            continue
+        for dp, dn, fn in os.walk(_lp(root)):
+            dn[:] = [x for x in dn if x not in SKIP]
+            low = dp.replace(chr(92), '/').lower()
+            # 版本段过滤：只认 1.6/1.7/无版本段
+            if re.search(r'/(1\.[0-5]|v1\.[0-5])/', low):
+                continue
+            for f in fn:
+                if not f.endswith('.xml'):
+                    continue
+                q = os.path.join(dp, f)
+                try:
+                    t = open(q, 'rb').read().decode('utf-8-sig', errors='ignore')
+                except Exception:
+                    continue
+                for m in re_def.finditer(t):
+                    name = m.group(1).strip()
+                    by_name.add(name)
+                    seg = t[max(0, m.start() - 3000):m.start()]
+                    blocks = re_block.findall(seg)
+                    if blocks:
+                        by_type.add((blocks[-1], name))
+    _DEFIDX = (by_name, by_type)
+    return _DEFIDX
+
+
+RE_DEFREF = re.compile(r'Defs/([A-Za-z_][\w.]*Def)\[\s*defName\s*=\s*"([^"]+)"\s*\]')
+
+
+def r63():
+    """§2层3 Def 引用完整（我们的模组引用的 Def 是否真的存在）
+
+    ★ 2026-12-12 第 11 轮新加，替掉 R44 的「需全库 Def 索引，代价高」N/A。
+
+    判据：
+      · 建全库索引 {(Def类型, defName)} 与 {defName}
+      · 扫我们模组的 Operation，抽 Defs/XxxDef[defName="Y"] 形式的引用
+      · 带守卫的跳过（与 R28 同口径：MayRequire / FindMod-DLC / Conditional / Test / success=Always|Invert）
+      · 剩下的裸引用逐条查索引；同名跨类型命中算宽松通过
+      · 都没有 → 违规
+    """
+    by_name, by_type = _build_def_index()
+    prob = []
+    n_checked = n_guarded = n_loose = 0
+    for rn, rp, _ in REPOS:
+        for m in find_mods(rp):
+            for f in walk_files(m, ['.xml']):
+                try:
+                    t = open(_lp(f), 'rb').read().decode('utf-8-sig', errors='ignore')
+                except Exception:
+                    continue
+                if 'defName' not in t or 'Defs/' not in t:
+                    continue
+                for om in re.finditer(r'<Operation\b[^>]*>(.*?)</Operation>', t, re.S):
+                    blk = om.group(0)
+                    refs = RE_DEFREF.findall(blk)
+                    if not refs:
+                        continue
+                    # 守卫判定（与 r28 一致）
+                    guarded = False
+                    if 'MayRequire' in blk:
+                        guarded = True
+                    elif re.search(r'Class\s*=\s*["\']PatchOperation(FindMod|Conditional|Test)',
+                                   blk):
+                        guarded = True
+                    elif any(s in blk for s in ('success="Always"', "success='Always'",
+                                                '<success>Always</success>',
+                                                'success="Invert"', '<success>Invert</success>')):
+                        guarded = True
+                    else:
+                        mm = re.search(r'PatchOperationFindMod.*?<mods>(.*?)</mods>', blk, re.S)
+                        if mm and 'ludeon.rimworld' in mm.group(1).lower():
+                            guarded = True
+                    if guarded:
+                        n_guarded += len(refs)
+                        continue
+                    for typ, dn_ in refs:
+                        n_checked += 1
+                        if (typ, dn_) in by_type:
+                            continue
+                        if dn_ in by_name:
+                            n_loose += 1
+                            continue
+                        rel = os.path.relpath(f, m).replace(os.sep, '/')
+                        prob.append('%s/%s: %s[defName="%s"]' % (rn, rel[-34:], typ, dn_))
+    return ('PASS' if not prob else 'FAIL',
+            '全库索引 %d 名 / %d 对；检查 %d 处裸引用（守卫跳过 %d、跨类型宽松 %d）；%d 处断链%s'
+            % (len(by_name), len(by_type), n_checked, n_guarded, n_loose, len(prob),
+               '' if not prob else ' | ' + '; '.join(prob[:4])))
+
+
+
+
+R(63, '§2层3 Def 引用完整（全库索引）', r63)
+
 
 # ═══════════════════════════════════════════ R45-R50  终检
 print()
