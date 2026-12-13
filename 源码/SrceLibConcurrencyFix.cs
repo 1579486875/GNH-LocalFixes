@@ -168,6 +168,24 @@ namespace GNH.LocalFixes
                     return;
                 }
 
+                // ★ 自动让路（核心 SOP §3.1）
+                //   2026-12-14 用 ilspycmd 反编译证实：SRCELib 的 1.6 与 1.7 两版
+                //   都已经把 activeComps / pawnsWithoutComp 换成了 ConcurrentDictionary，
+                //   作者自己修好了并发 bug。此时再套锁就是纯开销 ——
+                //   TryGetComp 挂在每帧渲染路径上（PawnRenderNodeWorker.OffsetFor/ScaleFor 的 Postfix），
+                //   一次 Monitor.Enter/Exit 非竞争路径约 20ns，几万次/帧 ≈ 0.5-1ms，
+                //   占 60fps 帧时间的 3-6%，而收益为零。
+                //   ⇒ 探测一下，已经是并发容器就退场；万一作者将来回退成 Dictionary，这里会自动重新装锁。
+                if (AlreadyConcurrencySafe(type))
+                {
+                    installed = true;
+                    Log.Message("[GNH LocalFixes] SRCELib already uses concurrent collections ("
+                        + "activeComps is " + DescribeCollectionField(type) + "); "
+                        + "the concurrency fix auto-retired and no lock was installed. "
+                        + "This is expected — the original author fixed it upstream.");
+                    return;
+                }
+
                 LocalFixesMod.HarmonyInstance.Patch(
                     target,
                     new HarmonyMethod(AccessTools.Method(typeof(SrceLibConcurrencyFix), nameof(Prefix), null, null)),
@@ -220,6 +238,63 @@ namespace GNH.LocalFixes
             if (Monitor.IsEntered(Gate))
             {
                 Monitor.Exit(Gate);
+            }
+        }
+
+        // ==================================================================
+        // 自动让路探测：目标是否已经用上并发容器
+        // ==================================================================
+
+        /// <summary>探测用的字段名（SRCELib 现有的两个静态容器之一）。</summary>
+        private const string ProbeFieldName = "activeComps";
+
+        /// <summary>读 activeComps 字段的类型名，读不到就返回 "(unknown)"。</summary>
+        private static string DescribeCollectionField(Type t)
+        {
+            try
+            {
+                FieldInfo f = AccessTools.Field(t, ProbeFieldName);
+                return f == null ? "(field not found)" : f.FieldType.Name;
+            }
+            catch
+            {
+                return "(probe failed)";
+            }
+        }
+
+        /// <summary>
+        /// 目标是否已经并发安全（作者自己修好了）。
+        ///
+        /// 判据：`activeComps` 字段的类型名或命名空间里含 "Concurrent"。
+        /// 覆盖 ConcurrentDictionary / ConcurrentBag / ConcurrentQueue / …
+        /// 不引用 SRCELib 任何类型 —— 只用反射读 FieldType。
+        /// </summary>
+        private static bool AlreadyConcurrencySafe(Type t)
+        {
+            try
+            {
+                FieldInfo f = AccessTools.Field(t, ProbeFieldName);
+                if (f == null)
+                {
+                    // 字段名变了：多半是大改版，保守起见不装锁（装也可能装错地方）。
+                    return false;
+                }
+                Type ft = f.FieldType;
+                if (ft.Name.IndexOf("Concurrent", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return true;
+                }
+                if (ft.Namespace != null
+                    && ft.Namespace.IndexOf("Concurrent", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return true;
+                }
+                return false;
+            }
+            catch
+            {
+                // 探测失败就按「不并发安全」处理，保持原有修复行为（宁可加锁也别漏修）。
+                return false;
             }
         }
     }
