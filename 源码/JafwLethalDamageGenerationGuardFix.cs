@@ -107,6 +107,22 @@ namespace GNH.LocalFixes
         private const string TargetTypeName =
             "JustAFleshWound.Patches.Pawn_HealthTracker_ShouldBeDeadFromLethalDamageThreshold";
 
+        /// <summary>
+        /// 1.6 版的类型全名。
+        ///
+        /// 【为什么需要两个】（2026-12-14 用 ilspycmd 反编译两个版本的 dll 证实）
+        ///   Current\Assemblies\JustAFleshWound.dll：
+        ///     JustAFleshWound.Patches.Pawn_HealthTracker_ShouldBeDeadFromLethalDamageThreshold
+        ///   1.6\Assemblies\JustAFleshWound.dll：
+        ///     JustAFleshWound.Patch.PatchPawn_HealthTracker_ShouldBeDeadFromLethalDamageThreshold
+        ///   —— 命名空间是 Patch（单数）而不是 Patches，类名还多了 Patch 前缀。
+        ///
+        ///   两版的方法名都是 Postfix，且我们的 Prefix 只依赖注入参数
+        ///   `Pawn_HealthTracker __instance`（不碰其它参数），所以同一个 Prefix 对两版都成立。
+        /// </summary>
+        private const string TargetTypeName16 =
+            "JustAFleshWound.Patch.PatchPawn_HealthTracker_ShouldBeDeadFromLethalDamageThreshold";
+
         private const string TargetMethodName = "Postfix";
 
         /// <summary>`Log.ErrorOnce` 的去重键（ASCII "GNHj"）。</summary>
@@ -123,7 +139,14 @@ namespace GNH.LocalFixes
 
             try
             {
+                // 先试 Current 的写法，失败再试 1.6 的写法（见 TargetTypeName16 的注释）。
                 Type tp = AccessTools.TypeByName(TargetTypeName);
+                string hitName = TargetTypeName;
+                if (tp == null)
+                {
+                    tp = AccessTools.TypeByName(TargetTypeName16);
+                    hitName = TargetTypeName16;
+                }
                 if (tp == null)
                 {
                     installed = true;
@@ -156,7 +179,7 @@ namespace GNH.LocalFixes
 
                 if (target == null)
                 {
-                    Log.Error("[GNH LocalFixes] 【60】" + TargetTypeName + "." + TargetMethodName
+                    Log.Error("[GNH LocalFixes] 【60】" + hitName + "." + TargetMethodName
                         + "(…, Pawn_HealthTracker) was not found (its API probably changed);"
                         + " the guard is deferred and will retry on the next start.");
                     return;
@@ -174,7 +197,7 @@ namespace GNH.LocalFixes
                     target, new HarmonyMethod(prefix), null, null, null);
 
                 installed = true;
-                Log.Message("[GNH LocalFixes] 【60】patched " + TargetTypeName + "." + TargetMethodName
+                Log.Message("[GNH LocalFixes] 【60】patched " + hitName + "." + TargetMethodName
                     + " (prefix only). Just A Flesh Wound's lethal-damage recount is skipped"
                     + " while a pawn is being generated — prosthetics still install, and in-game"
                     + " injuries behave exactly as the author designed.");
