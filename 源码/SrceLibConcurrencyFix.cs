@@ -180,7 +180,7 @@ namespace GNH.LocalFixes
                 {
                     installed = true;
                     Log.Message("[GNH LocalFixes] SRCELib already uses concurrent collections ("
-                        + "activeComps is " + DescribeCollectionField(type) + "); "
+                        + DescribeCollectionFields(type) + "); "
                         + "the concurrency fix auto-retired and no lock was installed. "
                         + "This is expected — the original author fixed it upstream.");
                     return;
@@ -245,16 +245,31 @@ namespace GNH.LocalFixes
         // 自动让路探测：目标是否已经用上并发容器
         // ==================================================================
 
-        /// <summary>探测用的字段名（SRCELib 现有的两个静态容器之一）。</summary>
-        private const string ProbeFieldName = "activeComps";
+        /// <summary>
+        /// 探测用的字段名 —— **全部**静态容器都要查。
+        ///
+        /// ⚠ 2026-12-14 GLM-5.3 红队指出：原先只查 `activeComps` 一个，
+        ///   而本文件头记录的崩溃点其实是 `pawnsWithoutComp.Add(pawn)`（旧版是 HashSet）。
+        ///   两个容器是独立声明、独立演化的 —— 若作者将来只回退其中一个，
+        ///   单字段探针会误判「已并发安全」并永久退场，并发崩照旧。
+        ///   当前两版恰好都换成 ConcurrentDictionary，所以现在没事，但那是运气不是判据。
+        /// </summary>
+        private static readonly string[] ProbeFieldNames = { "activeComps", "pawnsWithoutComp" };
 
-        /// <summary>读 activeComps 字段的类型名，读不到就返回 "(unknown)"。</summary>
-        private static string DescribeCollectionField(Type t)
+        /// <summary>把所有容器的「字段名=类型名」拼成一行，用于日志。</summary>
+        private static string DescribeCollectionFields(Type t)
         {
             try
             {
-                FieldInfo f = AccessTools.Field(t, ProbeFieldName);
-                return f == null ? "(field not found)" : f.FieldType.Name;
+                string acc = "";
+                for (int i = 0; i < ProbeFieldNames.Length; i++)
+                {
+                    FieldInfo f = AccessTools.Field(t, ProbeFieldNames[i]);
+                    string one = f == null ? "(missing)" : f.FieldType.Name;
+                    acc = acc.Length == 0 ? (ProbeFieldNames[i] + "=" + one)
+                                          : (acc + ", " + ProbeFieldNames[i] + "=" + one);
+                }
+                return acc;
             }
             catch
             {
@@ -263,37 +278,47 @@ namespace GNH.LocalFixes
         }
 
         /// <summary>
-        /// 目标是否已经并发安全（作者自己修好了）。
+        /// 目标是否**完全**并发安全（作者自己修好了）。
         ///
-        /// 判据：`activeComps` 字段的类型名或命名空间里含 "Concurrent"。
-        /// 覆盖 ConcurrentDictionary / ConcurrentBag / ConcurrentQueue / …
+        /// 判据：**所有** ProbeFieldNames 里的字段，类型名或命名空间都含 "Concurrent"。
+        /// 任何一个字段缺失 / 不是并发容器 → 返回 false（走装锁分支）。
+        ///
         /// 不引用 SRCELib 任何类型 —— 只用反射读 FieldType。
+        ///
+        /// ⚠ 边界（2026-12-14 GLM-5.3 红队指出）：
+        ///   新版 SRCELib 把写操作从 TryGetComp 内部移到了生命周期钩子
+        ///   （CompPostPostAdd / CompPostPostRemoved / RebuildCache），**那些方法不经过本补丁的 Gate**。
+        ///   所以锁方案只在「旧版结构（写内联在 TryGetComp 里）」下才真正保护写。
+        ///   如果将来探针失手（容器被改回非并发）而结构已是新版，
+        ///   本补丁的锁只串行化了读，写仍与并发读竞态 —— 那时锁不能算修复，只是开销。
+        ///   ⇒ 真遇到那种版本，应改挂生命周期钩子而不是给 TryGetComp 加锁。
         /// </summary>
         private static bool AlreadyConcurrencySafe(Type t)
         {
             try
             {
-                FieldInfo f = AccessTools.Field(t, ProbeFieldName);
-                if (f == null)
+                for (int i = 0; i < ProbeFieldNames.Length; i++)
                 {
-                    // 字段名变了：多半是大改版，保守起见不装锁（装也可能装错地方）。
-                    return false;
+                    FieldInfo f = AccessTools.Field(t, ProbeFieldNames[i]);
+                    if (f == null)
+                    {
+                        // 字段名变了：多半是大改版，保守按「不安全」处理（宁可加锁也别漏修）。
+                        return false;
+                    }
+                    Type ft = f.FieldType;
+                    bool isConcurrent =
+                        ft.Name.IndexOf("Concurrent", StringComparison.OrdinalIgnoreCase) >= 0
+                        || (ft.Namespace != null
+                            && ft.Namespace.IndexOf("Concurrent", StringComparison.OrdinalIgnoreCase) >= 0);
+                    if (!isConcurrent)
+                    {
+                        return false;   // 只要有一个不是并发容器，就不退场
+                    }
                 }
-                Type ft = f.FieldType;
-                if (ft.Name.IndexOf("Concurrent", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    return true;
-                }
-                if (ft.Namespace != null
-                    && ft.Namespace.IndexOf("Concurrent", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    return true;
-                }
-                return false;
+                return true;   // 全部是并发容器
             }
             catch
             {
-                // 探测失败就按「不并发安全」处理，保持原有修复行为（宁可加锁也别漏修）。
                 return false;
             }
         }

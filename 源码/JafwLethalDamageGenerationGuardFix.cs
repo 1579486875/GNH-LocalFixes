@@ -130,6 +130,9 @@ namespace GNH.LocalFixes
 
         private static bool installed;
 
+        /// <summary>是否已经打过一次「拦下」日志（避免刷屏）。</summary>
+        private static bool intercepted;
+
         internal static void Install()
         {
             if (installed)
@@ -211,16 +214,39 @@ namespace GNH.LocalFixes
         /// <summary>
         /// 只在「pawn 正在被生成」时跳过这个 Postfix；其它情况一律放行。
         /// </summary>
-        private static bool Prefix(Pawn_HealthTracker __instance)
+        /// <summary>
+        /// 生成期守卫。
+        ///
+        /// ⚠⚠ 参数必须是 `__1`（位置注入），**不能**写 `__instance`。
+        ///
+        /// 【为什么】（2026-12-14 GLM-5.3 红队指出，逐条反编译核实）
+        ///   目标是 JAFW 的 `private static bool Postfix(bool value, Pawn_HealthTracker __instance)`
+        ///   —— 它是 **static**。
+        ///   Harmony 里 `__instance` 是**保留名**（InjectionType.Instance），语义固定为
+        ///   「目标方法的 this」，且**优先于按名匹配**。对 static 目标，两版 Harmony 都在
+        ///   emit 阶段直接注入 `null` 而不报错：
+        ///     · Harmony 2.4.3（1.6）：case InjectionType.Instance: if (isStatic) { Ldnull; continue; }
+        ///     · Harmony 3.0.0-rc.11（1.7）：同上
+        ///   ⇒ 运行时 __instance 恒为 null → `if (__instance == null) return true;` 恒放行
+        ///     → 本补丁从装上那天起一次都没拦下过，而日志只写「patched」，看不出来。
+        ///
+        ///   `__<数字>` 在两版 Harmony 里都是「目标方法第 N 个形参」（**0-based**）：
+        ///     ps[0] = bool value
+        ///     ps[1] = Pawn_HealthTracker   ← 用 __1 拿到真实实例
+        ///
+        ///   幸好 JAFW 那个形参恰好叫 `__instance` —— 这层巧合让人误以为按名匹配能生效，
+        ///   实际上保留名解析在 fallthrough 之前，永远走不到按名那条路。
+        /// </summary>
+        private static bool Prefix(Pawn_HealthTracker __1)
         {
             try
             {
-                if (__instance == null || __instance.hediffSet == null)
+                if (__1 == null || __1.hediffSet == null)
                 {
                     return true;
                 }
 
-                Pawn pawn = __instance.hediffSet.pawn;
+                Pawn pawn = __1.hediffSet.pawn;
                 if (pawn == null)
                 {
                     return true;
@@ -231,6 +257,15 @@ namespace GNH.LocalFixes
                     return true; // 游戏内正常受伤 —— 让作者的逻辑原样生效
                 }
 
+                // 首次拦下时留一条 —— 这是「守卫真的生效」的唯一实机证据。
+                // 只看「patched」不够：装上不等于拦下（2026-12-14 那次就是装上了但恒放行）。
+                if (!intercepted)
+                {
+                    intercepted = true;
+                    Log.Message("[GNH LocalFixes] 【60】first interception: pawn "
+                        + pawn.LabelShort + " was being generated; skipped JAFW's "
+                        + "ShouldBeDeadFromLethalDamageThreshold postfix for this pass.");
+                }
                 return false; // 生成期：跳过这次重算，保留原版算法的 false
             }
             catch (Exception ex)
