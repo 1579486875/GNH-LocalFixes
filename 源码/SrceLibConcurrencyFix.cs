@@ -155,6 +155,9 @@ namespace GNH.LocalFixes
         //   ② 把失败日志改成 Log.ErrorOnce。
         // ==================================================================
 
+        // 安装入口：目标缺失则安静跳过（并置 installed 防重复查找）；
+        // AlreadyConcurrencySafe 为真 → 作者已改用并发容器 → 置 installed、留日志、不装锁（自动退场）；
+        // 否则给 TryGetComp 挂 Monitor 锁（前缀 Enter + 终结器 finally 退出）。
         internal static void Install()
         {
             if (installed)
