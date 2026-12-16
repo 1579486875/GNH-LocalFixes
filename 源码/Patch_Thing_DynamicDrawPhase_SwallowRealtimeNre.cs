@@ -6,6 +6,7 @@
 // ---------------------------------------------------------------------------
 
 using System;
+using System.Reflection;
 using HarmonyLib;
 using Verse;
 
@@ -56,15 +57,20 @@ namespace GNH.LocalFixes
     //
     // 【③ 为什么用 Finalizer 而不是 Prefix 打断】
     //
-    // 不直接改 `BeginDynamic` 里那一行 —— 那是别人的功能开关。改在 `Thing.DynamicDrawPhase`
-    // 上加 Finalizer，能同时兜住两个模组的任意一层，而且**只在真的抛异常时才动作**。
+    // 不直接改 `BeginDynamic` 里那一行 —— 那是别人的功能开关。2026-10-30 首版曾把 Finalizer
+    // 挂在原版 `Thing.DynamicDrawPhase` 上，以同时兜住 Raven 与 ChezhouLib 两层；但 2026-12-15
+    // 第四轮巡检 Kimi-K2.7-Code 红队指出挂原版入口会无差别吞掉其它模组/原版的任意 NRE，
+    // 主人 2026-12-16 拍板选 B：**收窄到 RavenRace 自己的**
+    // `SlimeThingOverlayCapture.BeginDynamic(Thing target, DrawPhase phase)`（internal static）。
+    // 现在只兜这一个方法内部抛出的空引用，**只在真的抛异常时才动作**。
     // 只吞 NullReferenceException；其它异常（越界、类型转换失败等）原样抛回，不把真正的 bug 一起埋掉。
     //
     // 【④ 什么情况下它自动失效 / 跳过】
     //
     // 两层退场机制：
-    //   1. 安装期（Prepare）：找不到 RavenRace 的 SlimeThingOverlayCapture 就不装 ——
-    //      说明作者把这个功能删了或改名了，本项没有拦截对象。
+    //   1. 安装期（Prepare）：找不到 RavenRace 的 SlimeThingOverlayCapture、或找不到
+    //      BeginDynamic(Thing, DrawPhase) 方法就不装 —— 说明作者把这个功能删了或改名了，
+    //      本项没有拦截对象（`TargetMethod()` 只在 Prepare 放行后才返回缓存的方法）。
     //   2. 运行期：上游补上判空之后就不再抛异常，Finalizer 会一直走第一个分支直接返回，
     //      等于什么都不做。此时日志里也不会再有「已吞掉」的计数增长。
     //
@@ -74,9 +80,16 @@ namespace GNH.LocalFixes
     // 和 SafeLogWarning 调用 —— 前两个不可能抛，最后一个由 LocalFixesMod 保证不抛
     // （它内部已经吞掉日志子系统自己的异常，2026-10-07 极端场景测试过的老问题）。
     // 所以这里不存在「需要保护的临界区」，也就不该用空 catch 把问题盖住。
-    [HarmonyPatch(typeof(Thing), nameof(Thing.DynamicDrawPhase))]
+    [HarmonyPatch]
     public static class Patch_Thing_DynamicDrawPhase_SwallowRealtimeNre
     {
+        /// <summary>
+        /// 2026-12-16 拍板 B：动态目标改为 RavenRace 的
+        /// `SlimeThingOverlayCapture.BeginDynamic(Thing, DrawPhase)`（internal static）。
+        /// 由 Prepare 在放行前解析并缓存；Harmony 只在 Prepare 返回 true 后调用 TargetMethod。
+        /// </summary>
+        private static MethodBase targetMethod;
+
         /// <summary>每吞掉多少次记一条 WARNING。取 500 是为了「不刷屏但也不失明」。</summary>
         private const int ReportEvery = 500;
 
@@ -92,9 +105,9 @@ namespace GNH.LocalFixes
         private static bool stackDumped;
 
         // 【自动让路】
-        //   · RavenRace 的 `SlimeThingOverlayCapture` 类型解析不到（模组没装 / 改名 / 换版本）
-        //     → `Prepare()` 返回 false → Harmony 不给 `Thing.DynamicDrawPhase` 挂 Finalizer，
-        //       本项**完全不介入**，原版行为一字不改。
+        //   · RavenRace 的 `SlimeThingOverlayCapture` 类型或 `BeginDynamic` 方法解析不到
+        //     （模组没装 / 改名 / 换版本）→ `Prepare()` 返回 false → Harmony 不挂任何东西，
+        //       本项**完全不介入**，原版与其它模组行为一字不改。
         //   · 开关 `realtimeDrawNreSwallow` 关掉 → `TryInstall` 直接跳过（日志里一条 `Skipped, turned off`）。
         //   · 作者自己修好了那个未判空的静态属性 → 本项照旧挂着但**一次都不会触发**
         //     （Finalizer 只在原方法抛异常时才跑），所以「零开销」。
@@ -104,34 +117,68 @@ namespace GNH.LocalFixes
         [HarmonyPrepare]
         public static bool Prepare()
         {
-            Type capture = AccessTools.TypeByName(
-                "RavenRace.Features.SlimeOverlay.SlimeThingOverlayCapture");
-
-            if (capture == null)
+            targetMethod = null;
+            try
             {
-                // 目标功能不在了 → 让路。这条日志必须留：否则下次排查时
-                // 没人知道这一项到底跑没跑过（模板 §3.1 的反向要求）。
-                LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【38】让路：没找到 RavenRace 的 "
-                    + "SlimeThingOverlayCapture（该功能可能已被移除或改名），本项不安装。");
+                Type capture = AccessTools.TypeByName(
+                    "RavenRace.Features.SlimeOverlay.SlimeThingOverlayCapture");
+                if (capture == null)
+                {
+                    // 目标功能不在了 → 让路。这条日志必须留：否则下次排查时
+                    // 没人知道这一项到底跑没跑过（模板 §3.1 的反向要求）。
+                    LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【38】让路：没找到 RavenRace 的 "
+                        + "SlimeThingOverlayCapture（该功能可能已被移除或改名），本项不安装。");
+                    return false;
+                }
+
+                // 精确匹配签名，避免作者将来加同名的其它重载时挂错对象。
+                MethodInfo method = AccessTools.Method(capture, "BeginDynamic",
+                    new[] { typeof(Thing), typeof(DrawPhase) }, null);
+                if (method == null)
+                {
+                    LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【38】让路：RavenRace 的 "
+                        + "SlimeThingOverlayCapture.BeginDynamic(Thing, DrawPhase) 不存在"
+                        + "（方法可能已改名或改签名），本项不安装。");
+                    return false;
+                }
+
+                targetMethod = method;
+            }
+            catch (Exception ex)
+            {
+                // 解析期任何意外都让路：绝不把本项变成新的报错源。
+                targetMethod = null;
+                LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【38】让路：解析 "
+                    + "SlimeThingOverlayCapture.BeginDynamic 失败（" + ex.Message + "），本项不安装。");
                 return false;
             }
 
             if (!preparedOnce)
             {
                 preparedOnce = true;
-                LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【38】已启用：实时绘制抛空引用时拦截，"
-                    + "每 " + ReportEvery + " 次记一条。**第一次吞的时候会把完整堆栈打进日志**"
+                LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【38】已启用：只拦截 RavenRace "
+                    + "SlimeThingOverlayCapture.BeginDynamic 里的空引用，每 " + ReportEvery
+                    + " 次记一条。**第一次吞的时候会把完整堆栈打进日志**"
                     + "（只打一次）—— 那一份堆栈是用来定位根因的，定位到之后就能改成真修。");
             }
 
             return true;
         }
 
+        /// <summary>
+        /// [HarmonyPatch] 动态目标：只在 Prepare 放行后被 Harmony 调用，返回 Prepare 缓存的方法。
+        /// 挂的是 internal static 方法，Harmony 通过反射可以正常访问。
+        /// </summary>
+        public static MethodBase TargetMethod()
+        {
+            return targetMethod;
+        }
+
         [HarmonyFinalizer]
         // Harmony Finalizer：异常已经从原方法里出来了，这里决定「吞还是放」。
         // 只吞特定那一种 NRE（判据见文件头），其它异常原样返回 ——
         // 返回 null 等于吞掉，返回原异常等于继续抛。
-        public static Exception Finalizer(Exception __exception, Thing __instance)
+        public static Exception Finalizer(Exception __exception, Thing __0)
         {
             // 没有异常：原方法正常走完，本补丁等于不存在。
             if (__exception == null)
@@ -146,9 +193,9 @@ namespace GNH.LocalFixes
             }
 
             swallowed++;
-            if (__instance != null)
+            if (__0 != null)
             {
-                lastType = __instance.GetType().Name;
+                lastType = __0.GetType().Name;
             }
 
             // ★ 第一次吞掉时把完整异常（含堆栈、InnerException、Data）写进日志。

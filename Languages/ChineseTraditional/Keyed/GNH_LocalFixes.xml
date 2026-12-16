@@ -68,7 +68,8 @@
 本項：不再打這條警告，行為與原版完全等價。</GNH_LocalFixes_Toggle_baseGenMimicSpawnerQuiet_Desc>
   <GNH_LocalFixes_Toggle_realtimeDrawNreSwallow>【38】逐幀繪製建築的空引用刷屏</GNH_LocalFixes_Toggle_realtimeDrawNreSwallow>
   <GNH_LocalFixes_Toggle_realtimeDrawNreSwallow_Desc>問題：RavenRace 的史萊姆覆蓋層在逐幀繪製路徑上讀未判空的靜態設定，取不到就每幀拋空引用，實測 8.5 小時刷 66 萬條、日誌 2 GB。
-本項：只吞這條空引用，並按 500 次合併成一條提示。</GNH_LocalFixes_Toggle_realtimeDrawNreSwallow_Desc>
+本項：只吞這條空引用，並按 500 次合併成一條提示。
+★ 2026-12-16 起只掛在 RavenRace 自己的 BeginDynamic 上，不再吞原版或其它模組的空引用。</GNH_LocalFixes_Toggle_realtimeDrawNreSwallow_Desc>
   <GNH_LocalFixes_Toggle_rjwGenesSpamQuiet>【21】RJW-Genes 偵錯刷屏</GNH_LocalFixes_Toggle_rjwGenesSpamQuiet>
   <GNH_LocalFixes_Toggle_rjwGenesSpamQuiet_Desc>問題：開發者模式下每幀寫一行 [RJW-Genes] multipreg checks，一局 3 萬條、佔日誌 65%，把真問題埋掉。
 本項：只攔這一句，該模組的報錯與警告照常輸出。</GNH_LocalFixes_Toggle_rjwGenesSpamQuiet_Desc>
@@ -215,7 +216,8 @@
 本項：引擎建完元件後用無參建構補進去（冪等）。</GNH_LocalFixes_Toggle_twilightGameComponentRebuild_Desc>
   <GNH_LocalFixes_Toggle_ravenChooseImplantZeroWeight>【66】帝國頭銜生成時刷「總權重 0」</GNH_LocalFixes_Toggle_ravenChooseImplantZeroWeight>
   <GNH_LocalFixes_Toggle_ravenChooseImplantZeroWeight_Desc>問題：挑植入體時候選集可能一個「市值為正」的都不剩，呼叫原版按權重隨機時總權重為 0，那隻角色一個植入體都不裝。
-本項：先看一遍候選，全為 0 就安靜返回 null，不打 ERROR。</GNH_LocalFixes_Toggle_ravenChooseImplantZeroWeight_Desc>
+本項：先看一遍候選，全為 0 就安靜返回 null，不打 ERROR。
+★ 若角色是 Fusang_Hidden 派系的 Raven_Race 渡鴉，本項一律放行，交回作者的扶桑分支。</GNH_LocalFixes_Toggle_ravenChooseImplantZeroWeight_Desc>
   <GNH_LocalFixes_Toggle_tsindGarageDoorsQuiet>【67】車庫門的可選增強找不到目標 def</GNH_LocalFixes_Toggle_tsindGarageDoorsQuiet>
   <GNH_LocalFixes_Toggle_tsindGarageDoorsQuiet_Desc>問題：該 QA 補丁的兩條 XPath 沒有守衛，車庫門本體沒裝時每次啟動刷 4 條「Failed to find a node」。
 本項：靜音這 4 條，首次靜默時打一行說明。</GNH_LocalFixes_Toggle_tsindGarageDoorsQuiet_Desc>

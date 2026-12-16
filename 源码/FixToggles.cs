@@ -753,7 +753,9 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "2.07 GB 日志、进程内存涨到 28 GB。"
                 + "本项只吞空引用并按 500 次一条记录，其它异常照常抛出。"
                 + "\n\n★ 找不到 RavenRace 的史莱姆覆盖层时会自动让路、什么都不做；"
-                + "上游补上判空后异常不再出现，本项也就自然不再动作。",
+                + "上游补上判空后异常不再出现，本项也就自然不再动作。"
+                + "\n\n★ 2026-12-16 起只挂在 RavenRace 自己的 SlimeThingOverlayCapture.BeginDynamic 上，"
+                + "不再吞原版或其它模组的空引用。",
                 "GNH.LocalFixes.Patch_Thing_DynamicDrawPhase_SwallowRealtimeNre"),
 
             new Entry("logSpamFilter", GroupSpam,
@@ -865,6 +867,8 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "\n\n★ 返回 null 与引擎自己 TryRandomElementByWeight 失败时的结果完全一致，"
                 + "该 pawn 的装备状态与「原版没报错时」一模一样；"
                 + "\n\n★ 只要存在正权重候选就原样放行，抽谁仍然完全交给原版；"
+                + "\n\n★ 2026-12-16 安全加固：若 pawn 是 Fusang_Hidden 派系的 Raven_Race 渡鸦，"
+                + "本项一律放行原方法（交给作者的扶桑植入体偏好分支），不抢答；"
                 + "\n\n★ 模组没装 / 作者改了实现 → 本项自动让位，只打一行 Message；"
                 + "\n\n★ 关掉本项 → 回到「每次头衔生成刷一行 ERROR」的原状。"),
             // 【67】2026-11-16 第四轮全局日志诊断 §6 新增。

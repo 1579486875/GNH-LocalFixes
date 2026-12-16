@@ -73,7 +73,8 @@ This fix: catches the whole chain.</GNH_LocalFixes_Toggle_steamWorkshopHook_Desc
 This fix: stops those warnings; behaviour is identical to vanilla.</GNH_LocalFixes_Toggle_baseGenMimicSpawnerQuiet_Desc>
   <GNH_LocalFixes_Toggle_realtimeDrawNreSwallow>【38】Per-frame draw null-reference spam</GNH_LocalFixes_Toggle_realtimeDrawNreSwallow>
   <GNH_LocalFixes_Toggle_realtimeDrawNreSwallow_Desc>Problem: RavenRace's slime overlay reads an unguarded static setting on the per-frame draw path, throwing every frame — 660k lines and 2 GB of log in 8.5 hours.
-This fix: swallows that null reference and reports once per 500 hits.</GNH_LocalFixes_Toggle_realtimeDrawNreSwallow_Desc>
+This fix: swallows that null reference and reports once per 500 hits.
+Since 2026-12-16 it only hooks RavenRace's own BeginDynamic and no longer swallows null references from vanilla or other mods.</GNH_LocalFixes_Toggle_realtimeDrawNreSwallow_Desc>
   <GNH_LocalFixes_Toggle_rjwGenesSpamQuiet>【21】RJW-Genes debug spam</GNH_LocalFixes_Toggle_rjwGenesSpamQuiet>
   <GNH_LocalFixes_Toggle_rjwGenesSpamQuiet_Desc>Problem: Dev mode writes one '[RJW-Genes] multipreg checks' line per frame — 30k lines per game, 65% of the log.
 This fix: blocks only that line; the mod's errors and warnings still print.</GNH_LocalFixes_Toggle_rjwGenesSpamQuiet_Desc>
@@ -215,7 +216,8 @@ This fix: skips that check only while a pawn is being generated.</GNH_LocalFixes
 This fix: adds it via the parameterless constructor after the engine builds components (idempotent).</GNH_LocalFixes_Toggle_twilightGameComponentRebuild_Desc>
   <GNH_LocalFixes_Toggle_ravenChooseImplantZeroWeight>【66】'total weight 0' during imperial title generation</GNH_LocalFixes_Toggle_ravenChooseImplantZeroWeight>
   <GNH_LocalFixes_Toggle_ravenChooseImplantZeroWeight_Desc>Problem: The implant candidates can all end up with non-positive weight, so the weighted pick gets zero total and installs nothing.
-This fix: scans first and returns null quietly instead of logging an error.</GNH_LocalFixes_Toggle_ravenChooseImplantZeroWeight_Desc>
+This fix: scans first and returns null quietly instead of logging an error.
+For a Raven_Race pawn in the Fusang_Hidden faction this fix always steps aside and lets the author's own Fusang branch decide.</GNH_LocalFixes_Toggle_ravenChooseImplantZeroWeight_Desc>
   <GNH_LocalFixes_Toggle_tsindGarageDoorsQuiet>【67】Garage-door QA patch cannot find its target</GNH_LocalFixes_Toggle_tsindGarageDoorsQuiet>
   <GNH_LocalFixes_Toggle_tsindGarageDoorsQuiet_Desc>Problem: Its two XPaths are unguarded, so with the garage-door mod absent it logs 4 'Failed to find a node' errors per start.
 This fix: silences those 4 and explains once on first suppression.</GNH_LocalFixes_Toggle_tsindGarageDoorsQuiet_Desc>

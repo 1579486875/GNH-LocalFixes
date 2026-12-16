@@ -2,7 +2,7 @@
 
 > **多项针对性修复 —— 每一项都对应一次真实故障，每一项都独立生效。**
 
-> **当前版本：1.4.87** · 共 81 项修复，**90 个独立开关**（每一条都能在游戏设置里单独关；准确条数以设置界面顶部汇总为准）。`Patches\` 下 24 个 XML 补丁自 v1.4.10 起也各有开关。完整版本变迁见《技术说明.md》。
+> **当前版本：1.4.88** · 共 81 项修复，**90 个独立开关**（每一条都能在游戏设置里单独关；准确条数以设置界面顶部汇总为准）。`Patches\` 下 24 个 XML 补丁自 v1.4.10 起也各有开关。完整版本变迁见《技术说明.md》。
 
 | 项目 | 说明 |
 |---|---|
@@ -749,7 +749,7 @@ C:\Users\<你的用户名>\AppData\LocalLow\Ludeon Studios\RimWorld by Ludeon St
 | 35 | 三条指向不存在 def 的交叉引用 | `RI_ToggleProducerLoading_Living` 只在 1.7 目录、`SR_CarrotArmorH` 提供方已不在、`WolfeinExecutiveSteakLunch` 的模组未启用，每局各刷 3 条 | 各自删掉引用项（本来就解析失败，行为等价） |
 | 36 | 雪兔服装扩展的 SRAELib 字段对不上 | 它的早期版本在 `1.6\Assemblies` 里躺着两个**程序集名都是 `SRAELib 1.0.0.0`** 的 dll（一个 19,456 字节有 `targetNullifyingHediffs`、一个 18,944 字节没有），游戏加载到旧的那个 → `ThoughtDef_HediffAttraction` 报「doesn't correspond to any field」 | **2026-11-05 作者已自行修好**（删掉旧 dll、补了 `1.7\Assemblies`），所以本项**自动让路、什么都不做**——判据是「目标类型有没有那个字段」，字段在就整段跳过，绝不去删作者的「认知护盾免疫」配置。只有当玩家仍装着旧 dll（字段确实缺失）时才执行删除；1.6 下永不执行 |
 | 37 | 有人给 `HediffStage` 写了 `visible` 字段 | 1.6 与 1.7 的 `Verse.HediffStage` 都只有 `becomeVisible`，没有 `visible` → 每次加载刷「doesn't correspond to any field in type HediffStage」 | 删掉那个字段。两版都不认它，删了不改变任何行为，只消日志 |
-| 38 | RavenRace 的史莱姆覆盖层在实时绘制时抛空引用 | 每帧刷一次 `Exception drawing ...`，把真正的报错埋掉 | 在 `Thing.DynamicDrawPhase` 上挂收尾器，只吞 `NullReferenceException`，其余原样抛；每 500 次记一条。**目标类型探测不到就自动让路**（`HarmonyPrepare` 里查 `SlimeThingOverlayCapture`） |
+| 38 | RavenRace 的史莱姆覆盖层在实时绘制时抛空引用 | 每帧刷一次 `Exception drawing ...`，把真正的报错埋掉 | 在 RavenRace 自己的 `SlimeThingOverlayCapture.BeginDynamic` 上挂收尾器（2026-12-16 拍板 B，从原版 `Thing.DynamicDrawPhase` 收窄而来），只吞 `NullReferenceException`，其余原样抛；每 500 次记一条。**目标类型或方法签名探测不到就自动让路**（`HarmonyPrepare` 精确匹配 `BeginDynamic(Thing, DrawPhase)`） |
 | 39 | 三处调试输出刷屏 | WeaponStats 每次算炮塔名就写一行、RimImmortal 的 `::Start` 每次进图刷一批、Character Editor - Skill Order Fix 的 `GetSkillIndex` 每刷一次技能页就按帧写一行（实测日志瞬间破万、TPS 掉到 0.0） | 前两处把 `call Log.Message` 换成 `pop`；第三处把「`string.Format` + `Log.Message`」整段抹成 `nop`（连字符串拼接一起省掉，不再白算），另留一道按前缀过滤的兜底。只动这三句，其余日志原样保留 |
 | 40 | DeepProfiler 跟着「详细日志」一起跑 | 开了详细日志就顺带把 DeepProfiler 打开，内存与帧数双降 | 该项**默认关闭**；打开时会写一行说明，不会静默改行为 |
 | 41 | 读档刷上百条 `/fixPawn` 报错 | 存档里那几条记录字段不全，空值被直接解引用 | 用 transpiler 把那次读取改成 null 安全，不动存档结构 |

@@ -81,6 +81,26 @@ namespace GNH.LocalFixes
     //   · weight 为 null（不该发生）→ 放行原方法，交给它自己报错；
     //   · 累加过程中抛异常 → 放行原方法，绝不因为我们的判断改变游戏行为；
     //   · 玩家关掉开关 → 整项不安装。
+    //
+    // 【2026-12-16 拍板 B 加固：扶桑隐藏派系的渡鸦，一律放行】
+    //
+    //   RavenRace 1.7 新版 ChooseImplant 在兜底调用 RandomElementByWeight 之前，
+    //   多了一段「扶桑植入体偏好」分支：若
+    //       pawn.Faction?.def == RavenDefOf.Fusang_Hidden
+    //       && pawn.def.defName == "Raven_Race"
+    //       && !Recipe_InstallRavenFluidImplant.HasFluidImplant(pawn)
+    //   且 AddEligible 选出的 list 非空，就有 70% 概率直接返回
+    //   Raven_Item_FluidAccelerator / Raven_Item_FluidSprayer。
+    //
+    //   ⇒ 对这类 pawn，「source 无正权重 ⇒ 原方法必然报错并返回 null」并不成立：
+    //     原方法可能从扶桑分支拿到一个合法植入体，而我们的 Prefix 只按 source 权重判断，
+    //     提前返回 null 会把这份馈赠吞掉。因此 Prefix 增补原方法第 3 个参数 `Pawn pawn`
+    //     （Harmony 按名注入），只要 pawn 是「Fusang_Hidden 派系的 Raven_Race 渡鸦」，
+    //     就一律 return true 放行原方法 —— 不判 money、不判 HasFluidImplant，绝不抢答。
+    //
+    //   代价（如实记录）：这一小群 pawn 的「零权重刷 ERROR」不再由本项静默，交回作者的
+    //   扶桑分支 / 兜底调用自行处理；其它所有非该组合的调用，本项仍按原逻辑静默。
+    //   依据：2026-12-15 第四轮巡检 GLM-5.3 红队观察项，主人 2026-12-16 拍板选 B。
     // ==========================================================================
 
     /// <summary>
@@ -204,12 +224,25 @@ namespace GNH.LocalFixes
         public static bool Prefix(
             IEnumerable<ThingDef> source,
             Func<ThingDef, float> weight,
+            Pawn pawn,
             ref ThingDef __result)
         {
             try
             {
                 // 参数不完整就放行，让原方法自己去报错（那是它该做的）。
                 if (source == null || weight == null)
+                {
+                    return true;
+                }
+
+                // 2026-12-16 加固：扶桑隐藏派系的 Raven_Race 渡鸦，原方法在兜底调用前
+                // 可能从作者自己的「扶桑植入体偏好」分支直接返回流体植入体 ——
+                // 这时「无正权重 ⇒ 原方法必报错返回 null」不成立，必须原样放行。
+                // 用 defName 字符串判断（不引用 Raven 程序集、不缓存反射、一次字符串比较零分配）。
+                if (pawn != null
+                    && pawn.def != null && pawn.def.defName == "Raven_Race"
+                    && pawn.Faction != null && pawn.Faction.def != null
+                    && pawn.Faction.def.defName == "Fusang_Hidden")
                 {
                     return true;
                 }
@@ -237,7 +270,9 @@ namespace GNH.LocalFixes
                     }
                 }
 
-                // 走到这里：一个正权重都没有。原方法这一趟必然打 ERROR 并返回 null。
+                // 走到这里：一个正权重都没有，且已排除扶桑隐藏派系的 Raven_Race 渡鸦
+                // （它们已在上面一律放行）。对剩下的调用，原方法只会走兜底
+                // RandomElementByWeight，这一趟必然打 ERROR 并返回 null。
                 // 我们直接返回 null，等价于「这次抽不中，不装这个植入体」。
                 __result = null;
                 skippedCount++;
