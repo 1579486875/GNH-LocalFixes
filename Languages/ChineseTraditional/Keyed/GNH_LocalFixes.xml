@@ -111,7 +111,7 @@
   <GNH_LocalFixes_Toggle_xmlPatchGate_Desc>問題：XML 補丁原本沒有獨立開關，出問題只能整包關掉。
 本項：開時每個 XML 補丁各有一個開關；關時全部照常執行。本身不修任何問題。</GNH_LocalFixes_Toggle_xmlPatchGate_Desc>
   <GNH_LocalFixes_Toggle_xmlConfigErrorCleanup>【33】設定自檢噪音 + 欄位級清理</GNH_LocalFixes_Toggle_xmlConfigErrorCleanup>
-  <GNH_LocalFixes_Toggle_xmlConfigErrorCleanup_Desc>問題：一個檔案裡裝著 7 節彼此獨立的小修復（A~G），各自處理一個模組的設定報錯。
+  <GNH_LocalFixes_Toggle_xmlConfigErrorCleanup_Desc>問題：一個檔案裡裝著 9 節彼此獨立的小修復（A~I），各自處理一個模組的設定報錯。
 本項：逐節清理那些無效欄位與標籤，每節都帶自己的守衛。</GNH_LocalFixes_Toggle_xmlConfigErrorCleanup_Desc>
   <GNH_LocalFixes_Toggle_xmlDamageDefPurificationBurn>【32】把 HediffDef 當 DamageDef 引用</GNH_LocalFixes_Toggle_xmlDamageDefPurificationBurn>
   <GNH_LocalFixes_Toggle_xmlDamageDefPurificationBurn_Desc>問題：Fortification Industrial 在 damageMultipliers 裡寫了 PurificationBurn，而它是 HediffDef，每次載入報「No DamageDef named」。

@@ -116,7 +116,7 @@ This fix: restores your saved values afterwards without hardcoding anything.</GN
   <GNH_LocalFixes_Toggle_xmlPatchGate_Desc>Problem: XML patches had no individual toggles — the only option was disabling the whole pack.
 This fix: when on, each XML patch gets its own toggle; when off, all run. Fixes nothing itself.</GNH_LocalFixes_Toggle_xmlPatchGate_Desc>
   <GNH_LocalFixes_Toggle_xmlConfigErrorCleanup>【33】Config self-check noise + field cleanup</GNH_LocalFixes_Toggle_xmlConfigErrorCleanup>
-  <GNH_LocalFixes_Toggle_xmlConfigErrorCleanup_Desc>Problem: One file holds seven independent mini-fixes (A–G), each addressing one mod's config errors.
+  <GNH_LocalFixes_Toggle_xmlConfigErrorCleanup_Desc>Problem: One file holds nine independent mini-fixes (A–I), each addressing one mod's config errors.
 This fix: removes those invalid fields and tags section by section, each with its own guard.</GNH_LocalFixes_Toggle_xmlConfigErrorCleanup_Desc>
   <GNH_LocalFixes_Toggle_xmlDamageDefPurificationBurn>【32】HediffDef referenced as a DamageDef</GNH_LocalFixes_Toggle_xmlDamageDefPurificationBurn>
   <GNH_LocalFixes_Toggle_xmlDamageDefPurificationBurn_Desc>Problem: Fortification Industrial lists PurificationBurn in damageMultipliers, but it is a HediffDef — 'No DamageDef named' on every load.

@@ -31,6 +31,7 @@ r"""闸门：XML 补丁里 `defName="X"` 引用的目标，在 1.7 与 1.6 两�
 import os
 import re
 import sys
+import xml.etree.ElementTree as ET
 
 try:
     sys.stdout.reconfigure(encoding='utf-8')
@@ -87,10 +88,26 @@ def main():
         return 0
     files = sorted(f for f in os.listdir(PATCHES) if f.lower().endswith('.xml'))
     refs = {}
+    provided = set()
     for f in files:
         t = open(os.path.join(PATCHES, f), 'rb').read().decode('utf-8-sig')
         for m in REF.finditer(t):
             refs.setdefault(m.group(1), set()).add(f)
+        # 2026-12-17：补丁自身在 <value> 里新增的 Def（如为缺失的 ApparelLayerDef、DamageDef 兜底）
+        # 也会以 <defName>X</defName> 形式出现在补丁文件里；它们不是对外部目标的存在性引用。
+        # 经 GLM 红队建议收紧：只解析真正的 <value> 子树，注释或 XPath 字面文本一律不算自产。
+        try:
+            root = ET.fromstring(t)
+            for value in root.iter('value'):
+                for el in value.iter():
+                    if el.tag in ('defName', 'Name') and el.text and el.text.strip():
+                        provided.add(el.text.strip())
+        except ET.ParseError as ex:
+            print('⚠ 无法解析补丁 XML（不计自产定义）：%s：%s' % (f, ex))
+    self_refs = sorted(set(refs) & provided)
+    if self_refs:
+        print('Patches 自产定义（由本补丁在 <value> 中新增，不要求外部预存）：%s' % ', '.join(self_refs))
+    refs = {k: v for k, v in refs.items() if k not in provided}
 
     print('Patches：%d 个文件 / %d 个唯一 defName 引用' % (len(files), len(refs)))
     idx = {}

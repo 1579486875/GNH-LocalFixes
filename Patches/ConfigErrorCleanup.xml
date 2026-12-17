@@ -369,4 +369,114 @@
     <xpath>Defs/SimManagementLib.SimDef.CollectibleExchangeListDef[defName="RSMF_food_WFC"]/items/li[thingDef="WolfeinExecutiveSteakLunch"]</xpath>
   </Operation>
 
+
+  <!-- ================================================================
+       H. Twilight Chastity Technology 两件贞操装备引用了未定义的层（10 条 ERROR）
+
+          来源：2026-12-17 全局日志扫描报告 §4（证据：日志 + 模组文件实测）。
+
+          现象：
+            Config error in TwilightChastityTechnology_TTChastityBelt: apparel has no layers.
+            Config error in TwilightChastityTechnology_TTChastityBra: apparel has no layers.
+            Could not resolve cross-reference to Verse.ApparelLayerDef named
+              TwilightChastityTechnology_LowerBody / _UpperBody
+            Failed to get last layer on apparel item（角色编辑器初始化时连带的红字）
+
+          根因：
+            RJW_玩法_缇瓦莱特贞操科技 的 Apparel_TT_ChastityBelt.xml / Apparel_TT_ChastityBra.xml
+            分别把 layers 指向 TwilightChastityTechnology_LowerBody / _UpperBody，
+            但模组里的 ApparelLayerDef 文件只定义了 TwilightChastityTechnology_ChastityKit 一个。
+            Belt 与 Bra 是两件独立装备，因此采用「补回两个缺失层定义」的加法修复：
+              · 不改两件衣服的 XML，不把它们硬塞进同一个层，保留可同时穿戴的原设计；
+              · 补的层 drawOrder 分别用 1 / 2（原 ChastityKit 是 0，原版 Middle 是 100），
+                避免与 ChastityKit 同序，也不越过 Middle 等原版层；
+              · 仅在「对应衣服仍引用旧层名、且该层 def 确实缺失」时补；作者日后自己补回即让路。
+
+          安全边界：
+            外层 PatchOperationConditional 的 xpath 同时要求目标衣服存在且引用旧层、Defs 里没有该层。
+            任一条件不满足即不执行；match 里的 Add 也带 success=Always，不制造新的红字。
+       ================================================================ -->
+
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs[not(ApparelLayerDef[defName="TwilightChastityTechnology_LowerBody"]) and rjw.bondage_gear_def[defName="TwilightChastityTechnology_TTChastityBelt"]/apparel/layers/li[text()="TwilightChastityTechnology_LowerBody"]]</xpath>
+    <match Class="PatchOperationAdd">
+      <success>Always</success>
+      <xpath>Defs</xpath>
+      <value>
+        <ApparelLayerDef>
+          <defName>TwilightChastityTechnology_LowerBody</defName>
+          <label>贞操装备下装层</label>
+          <drawOrder>1</drawOrder>
+        </ApparelLayerDef>
+      </value>
+    </match>
+  </Operation>
+
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs[not(ApparelLayerDef[defName="TwilightChastityTechnology_UpperBody"]) and rjw.bondage_gear_def[defName="TwilightChastityTechnology_TTChastityBra"]/apparel/layers/li[text()="TwilightChastityTechnology_UpperBody"]]</xpath>
+    <match Class="PatchOperationAdd">
+      <success>Always</success>
+      <xpath>Defs</xpath>
+      <value>
+        <ApparelLayerDef>
+          <defName>TwilightChastityTechnology_UpperBody</defName>
+          <label>贞操装备上装层</label>
+          <drawOrder>2</drawOrder>
+        </ApparelLayerDef>
+      </value>
+    </match>
+  </Operation>
+
+  <!-- ================================================================
+       I. Unlimited Cumworks（无限精液工坊）LoadFolders 未加载 1.6 伤害定义（3 条 ERROR）
+
+          来源：2026-12-17 全局日志扫描报告 §5（证据：日志 + 模组文件实测）。
+
+          现象：
+            Could not resolve cross-reference: No Verse.DamageDef named CumworksNet_PleasureDamage
+              found to give to Verse.ProjectileProperties
+            Config error in CumworksNet_EjaculationBullet: is a bullet but has no damageDef.（×2）
+
+          根因：
+            作者 LoadFolders.xml 的 v1.7 与 v1.6 两段都只列了 Common（及条件兼容目录），
+            没有列 1.6\ 或 Current\ —— 也就是说两个版本段都不会加载 1.6\Defs。当前 1.7 环境实测缺失；
+            Common\Defs\Things\Weapons.xml 的弹头 CumworksNet_EjaculationBullet 仍引用
+            CumworksNet_PleasureDamage，而它的定义只在 1.6\Defs\Misc\Damages.xml 里。
+            该 DamageDef 引用的 HediffDef CumworksNet_PleasureBuildUp 已在
+            Common\Defs\Hediffs\InducedEjaculation.xml 中存在，所以只补这一个 DamageDef
+            即可闭合引用链，无需整包加载 1.6，也无需碰第三方本体。
+
+          安全边界：
+            仅当 Defs 里尚无同名 DamageDef、且 Common 的 CumworksNet_EjaculationBullet 在场时，
+            才把原 1.6\Defs\Misc\Damages.xml 的 CumworksNet_PleasureDamage 原样加回 Defs。
+            作者以后修复 LoadFolders 或 Common 自带该定义时，本操作自动让路（幂等）。
+            不注入 CumworksNet_Cumstinguish：它引用的 CumworksNet_CoveredInCumfoam
+            在 Common 中不存在，贸然补会制造新的悬空引用；本次只修复实际报错的闭环。
+       ================================================================ -->
+
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs[not(DamageDef[defName="CumworksNet_PleasureDamage"]) and ThingDef[defName="CumworksNet_EjaculationBullet"]]</xpath>
+    <match Class="PatchOperationAdd">
+      <success>Always</success>
+      <xpath>Defs</xpath>
+      <value>
+        <DamageDef>
+          <defName>CumworksNet_PleasureDamage</defName>
+          <label>sensory overload</label>
+          <canInterruptJobs>false</canInterruptJobs>
+          <makesBlood>false</makesBlood>
+          <defaultDamage>0</defaultDamage>
+          <harmsHealth>false</harmsHealth>
+          <deathMessage>{0} succumbed to intense sensory overload.</deathMessage>
+          <additionalHediffs>
+            <li>
+              <hediff>CumworksNet_PleasureBuildUp</hediff>
+              <severityFixed>0.05</severityFixed>
+            </li>
+          </additionalHediffs>
+        </DamageDef>
+      </value>
+    </match>
+  </Operation>
+
 </Patch>

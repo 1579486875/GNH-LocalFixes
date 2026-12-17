@@ -1150,11 +1150,12 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
 
             new Entry("xmlConfigErrorCleanup", GroupXmlPatches,
                 "【33】配置自检噪音 + 字段级清理",
-                "一个文件里装着 7 节彼此独立的小修复（文件内用 A~G 编号，不用【N】—— 那会和全局修复编号撞车）："
+                "一个文件里装着 9 节彼此独立的小修复（文件内用 A~I 编号，不用【N】—— 那会和全局修复编号撞车）："
                 + "A 量子温控设备的通行性与射击/视线豁免、B softresin 被当成可装备物、"
                 + "C Sex_MC_UAP 标签里的方括号（问题出在汉化，不在模组本身）、"
                 + "D LT 贞操带/胸罩漏写耐久与可燃、E 两个基因分类的显示优先级撞号、"
-                + "F OA 会计记录写了不存在的字段、G 三条指向「本机不存在的 def」的交叉引用。"
+                + "F OA 会计记录写了不存在的字段、G 三条指向「本机不存在的 def」的交叉引用、"
+                + "H 缇瓦莱特两件贞操装备引用的缺失层补回、I 无限精液工坊漏加载的 PleasureDamage 伤害定义补回。"
                 + "\n\n每节都自带「目标不存在就整段不执行」的守卫，所以哪个模组没装都不会刷红字。",
                 xmlPatchFile: "ConfigErrorCleanup.xml"),
 
