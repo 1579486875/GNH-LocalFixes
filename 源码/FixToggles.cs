@@ -667,16 +667,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
             // 2026-10-30 定位：原版只让「需要实时绘制」的建筑进 DynamicDrawPhase 循环，
             //   RavenRace 的史莱姆覆盖层在那里读一个没有判空的静态设置，取不到就每帧抛 NRE。
             new Entry("realtimeDrawNreSwallow", GroupSpam,
-                "【38】逐帧绘制建筑的空引用刷屏",
-                "某些建筑（如 Dubs Rimatomics 的反应堆控制台）需要逐帧绘制，"
-                + "而 RavenRace 的史莱姆覆盖层在这条路上读一个没有判空的静态设置 —— "
-                + "取不到就每帧抛一次 NullReferenceException。实测 8.5 小时刷出 66 万条 ERROR、"
-                + "2.07 GB 日志、进程内存涨到 28 GB。"
-                + "本项只吞空引用并按 500 次一条记录，其它异常照常抛出。"
-                + "\n\n★ 找不到 RavenRace 的史莱姆覆盖层时会自动让路、什么都不做；"
-                + "上游补上判空后异常不再出现，本项也就自然不再动作。"
-                + "\n\n★ 2026-12-16 起只挂在 RavenRace 自己的 SlimeThingOverlayCapture.BeginDynamic 上，"
-                + "不再吞原版或其它模组的空引用。",
+                "【38】逐帧绘制建筑的空引用刷屏", "问题：RavenRace 的史莱姆覆盖层逐帧读取未判空的设置，空引用可刷数十万条并胀大日志。\n本项：只吞这一个已确认的空引用，每 500 次合并提示；不吞原版或其它模组异常。",
                 "GNH.LocalFixes.Patch_Thing_DynamicDrawPhase_SwallowRealtimeNre"),
 
             new Entry("logSpamFilter", GroupSpam,
@@ -846,19 +837,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
 
 
             new Entry("apparelFalseConflictQuiet", GroupSpam,
-                "【79】服装「假冲突」报错（两件同层但干扰部位不相交）",
-                "2026-12-06 实测：日志里刷「某某 generated with apparel that cannot be worn together: "
-                + "短裙 …, 围裙 …」，一局 43 条。反编译 + 运行时探针查明，这是原版**两套判据不等价**：\n"
-                + "· 生成阶段 PairOverlapsAnything 比的是「两边 interfering 有没有交集」→ 无交集就放行；\n"
-                + "· 穿完后 GiveToPawn 用 CanWearTogether，比的是「A 的 bodyPartGroups 有没有落在 B 的 "
-                + "interfering 里」→ 同一对衣服却被判冲突。\n"
-                + "探针实测 ChSkirt(Middle, interfering=[Legs,Gonads]) 与 VAE_Apparel_Apron"
-                + "(Middle, interfering=[Torso,Neck,Feet,Chest,Genitals,Anus]) —— 两边 interfering 无交集，"
-                + "但 Feet 同时出现在 ChSkirt 的 bodyPartGroups 和 Apron 的 interfering 里，于是报错。\n"
-                + "而 GiveToPawn 只 Log.Error、不回滚，衣服早穿在身上了 —— 所以这行日志纯属噪音。\n"
-                + "\n★ 本项只少报这一类日志：穿衣逻辑逐行照抄原版，数值一分不改；"
-                + "真冲突（两边 interfering 有交集，如头巾 vs 皇冠、手套 vs 骑士护手）照常报，一条不藏。"
-                + "出任何异常都会自动退回原版。",
+                "【79】服装「假冲突」报错（两件同层但干扰部位不相交）", "问题：原版对「不能同穿」前后使用不同判据，导致无共同层的围裙＋短裙反复误报。\n本项：仅静音这类误报；真实冲突照常报告，穿衣逻辑与数值不改。",
                 "GNH.LocalFixes.Patch_GiveToPawn_QuietFalseConflict"),
 
             // ---------------- 兼容与判定 ----------------
@@ -1238,35 +1217,10 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
             //   ★ 第三轮报告把这条标成「写入方未定位（C 级）」，本轮定位到了：
             //     IRBM 本体那份 XML 是干净的，写小数的是 LDR 的 Buildings_MissileSilo_LDR.xml。
             new Entry("xmlSiloTubeIntField", GroupXmlPatches,
-                "【61】发射井的管子尺寸与开盖动画被截断成 0",
-                "「边缘弹道导弹:【地球科技】」（nekotee.irbmldr）那份 1,157 行的 XML 里，"
-                + "把 141 个值写成了小数：`size` 有 0.1/0.2/0.3 共 70 处，"
-                + "`coverMovementTicks` 有 0.5/0.1 共 71 处 ——"
-                + "而这两个字段在 `IRBM.SiloTube` 里都是 **Int32**"
-                + "（反编译确认：整类里只有这两个不是 float/Vector2/String）。"
-                + "引擎不报错，用 `ParseIntPermissive` 悄悄截断成 0，再各打一条"
-                + "「Parsed 0.5 as int.」—— 于是 141 个值全变成 0，日志里 158 条警告。"
-                + "\n\n★ 后果不是噪音：`size` 的默认值是 1，变成 0 后那 10 个 ThingDef 的井盖可能根本不显示；"
-                + "`coverMovementTicks` 的默认值是 60（1 秒），变成 0 后开盖没有过渡动画。"
-                + "\n\n★ 修法按「作者想表达的意思」折算：`size` 一律取 1"
-                + "（Int32 的最小有效值，也是它的默认值；作者写 0.1 多半是「想很小」）；"
-                + "`coverMovementTicks` 按秒折算成 tick —— 0.5 秒 → 30、0.1 秒 → 6。"
-                + "\n\n★ 每条 xpath 都带值匹配（`[text()=\"0.1\"]`），"
-                + "所以作者哪天自己改成整数，本项自动让路，不需要额外判据。"
-                + "\n\n★ 一条 xpath 能改全部（反编译确认 `PatchOperationReplace.ApplyWorker` 会遍历所有匹配节点）。",
+                "【61】发射井的管子尺寸与开盖动画被截断成 0", "问题：发射井模组把 141 个整数字段写成了小数，导致管子尺寸和开盖动画被截断为 0。\n本项：把这些值写成显式整数，数值含义与原来相同；不改贴图或存档。",
                 xmlPatchFile: "SiloTubeIntFieldFix.xml"),
             new Entry("xmlChangzhengDestroySound", GroupXmlPatches,
-                "【77】长征工业写错的破坏音效名",
-                "「长征工业合作社——电力系统」（ChangzhengCoop.Power）的两栋建筑"
-                + "（聚变电站 / 核锅炉）把破坏音效写成了 `BuildingDestroyed_Metal_Large`，"
-                + "而原版只有 `_Big` / `_Medium` / `_Small` —— 1.6 与 1.7 两版都是那 11 个，"
-                + "没有 `_Large`。于是每次加载刷 2 条「No SoundDef named BuildingDestroyed_Metal_Large」。"
-                + "\n\n★ 全库（Data + Mods + 工坊）搜 `<defName>BuildingDestroyed_Metal_Large</defName>`"
-                + " → 0 命中，确认不是「某个模组该提供却没提供」，就是作者把 Big 写成了 Large。"
-                + "\n\n★ 修法保意图：把 `_Large` 换成 `_Big`，语义仍是「大型金属建筑被摧毁时的音效」，"
-                + "只是用对了名字。不改数值、不删东西、不影响存档。"
-                + "\n\n★ xpath 精确限定 `[destroySound=\"BuildingDestroyed_Metal_Large\"]`，"
-                + "作者哪天自己改对，本项自动让路。",
+                "【77】长征工业写错的破坏音效名", "问题：长征工业的两栋建筑引用了不存在的破坏音效 BuildingDestroyed_Metal_Large，加载时反复报错。\n本项：把音效名改为原版相近的 _Big，保留破坏音效语义；不改数值或存档。",
                 xmlPatchFile: "ChangzhengDestroySoundFix.xml"),
 
             // 【78】2026-12-05：美狐族（Miho）的两个童年背景把原版机械师植入物
@@ -1280,31 +1234,12 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
             //   删了会把「远程修理」能力一起拿走（那个 Hediff 带着 GiveAbility），
             //   补部位才保住原作者意图。
             new Entry("xmlMihoRemoteRepairerPart", GroupXmlPatches,
-                "【78】美狐族背景故事塞了无部位的机械师植入物",
-                "「美狐族 / Miho」的两个童年背景（工匠狐）把原版的机械师植入物 "
-                + "RemoteRepairerImplant 直接写进了 forcedHediffs。"
-                + "\n\n问题在于 HAR 给初始 Hediff 找部位的办法是「找 addsHediff 指向它的手术配方」，"
-                + "而这个植入物在原版走的是「自植入物品」（部位写在 ThingDef RemoteRepairer 的 "
-                + "bodyPart = Brain 里），根本没有手术配方 —— 于是 HAR 传 null，"
-                + "Hediff_Level 每次都会报「has null Part. It should be set before PostAdd.」，"
-                + "而且那个植入物挂在小人身上是没有部位的。"
-                + "\n\n★ 本项给这个 HediffDef 补一个 defaultInstallPart = Brain。"
-                + "Pawn_HealthTracker.AddHediff 里本来就有这段兜底："
-                + "part 为空且 defaultInstallPart 非空时，会自动从身体里找那个部位填上。"
-                + "\n\n★ 为什么不是「把 forcedHediffs 里那行删掉」：那样确实不报错了，"
-                + "但也会把「远程修理」能力一起拿走 —— 那个 Hediff 带着 GiveAbility。"
-                + "补部位是保意图的修法：能力还在，只是挂到了正确的部位上。"
-                + "\n\n★ 安全边界：xpath 带 [not(defaultInstallPart)] 守卫，"
-                + "原版哪天自己补了这个字段，本项自动让路；配了 success=Always，"
-                + "没装 Biotech（这个 Def 不存在）时安静跳过。",
+                "【78】美狐族背景故事塞了无部位的机械师植入物", "问题：美狐族两个童年背景把原版植入物直接塞入 forcedHediffs，缺少安装部位，加载时反复报「has null Part」。\n本项：为该植入物补上 defaultInstallPart = Brain，保留「远程修理」能力并挂到正确部位；不删背景或能力。",
                 xmlPatchFile: "MihoRemoteRepairerPartFix.xml"),
 
 
             new Entry("xmlPatchGate", GroupXmlPatches,
-                "让 XML 补丁也能单独关闭",
-                "开启时：下面每个 XML 补丁文件各有一个开关，关掉哪个就只有那个文件里的修复不生效。"
-                + "关闭时：所有 XML 补丁照常全部执行（等于把它们全部打开）。"
-                + "\n\n★ 这一项只决定「开关是否生效」，本身不修任何问题。",
+                "让 XML 补丁也能单独关闭", "问题：XML 补丁原本没有独立开关，出问题只能整包关闭。\n本项：启用后为每个 XML 补丁提供单独开关；关闭本项则全部照常执行。本项不修具体缺陷。",
                 "GNH.LocalFixes.Patch_PatchOperation_Apply"),
 
             // ──────────────────────────────────────────────────────────────────

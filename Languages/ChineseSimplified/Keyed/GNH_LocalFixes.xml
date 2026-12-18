@@ -71,9 +71,8 @@
   <GNH_LocalFixes_Toggle_baseGenMimicSpawnerQuiet_Desc>问题：生成古代神殿时每个小格子都刷一条「找不到 mimicSpawner 规则」，一次开局 34 条。
 本项：不再打这条警告，行为与原版完全等价。</GNH_LocalFixes_Toggle_baseGenMimicSpawnerQuiet_Desc>
   <GNH_LocalFixes_Toggle_realtimeDrawNreSwallow>【38】逐帧绘制建筑的空引用刷屏</GNH_LocalFixes_Toggle_realtimeDrawNreSwallow>
-  <GNH_LocalFixes_Toggle_realtimeDrawNreSwallow_Desc>问题：RavenRace 的史莱姆覆盖层在逐帧绘制路径上读未判空的静态设置，取不到就每帧抛空引用，实测 8.5 小时刷 66 万条、日志 2 GB。
-本项：只吞这条空引用，并按 500 次合并成一条提示。
-★ 2026-12-16 起只挂在 RavenRace 自己的 BeginDynamic 上，不再吞原版或其它模组的空引用。</GNH_LocalFixes_Toggle_realtimeDrawNreSwallow_Desc>
+  <GNH_LocalFixes_Toggle_realtimeDrawNreSwallow_Desc>问题：RavenRace 的史莱姆覆盖层逐帧读取未判空的设置，空引用可刷数十万条并胀大日志。
+本项：只吞这一个已确认的空引用，每 500 次合并提示；不吞原版或其它模组异常。</GNH_LocalFixes_Toggle_realtimeDrawNreSwallow_Desc>
   <GNH_LocalFixes_Toggle_rjwGenesSpamQuiet>【21】RJW-Genes 调试刷屏</GNH_LocalFixes_Toggle_rjwGenesSpamQuiet>
   <GNH_LocalFixes_Toggle_rjwGenesSpamQuiet_Desc>问题：开发者模式下每帧写一行 [RJW-Genes] multipreg checks，一局 3 万条、占日志 65%，把真问题埋掉。
 本项：只拦这一句，该模组的报错与警告照常输出。</GNH_LocalFixes_Toggle_rjwGenesSpamQuiet_Desc>
@@ -112,8 +111,8 @@
 本项：在它之后按你自己存过的值恢复，不写死任何开关。</GNH_LocalFixes_Toggle_cumpilationSettingsRestore_Desc>
   <GNH_LocalFixes_Group_XmlPatches>XML 补丁（可单独关闭）</GNH_LocalFixes_Group_XmlPatches>
   <GNH_LocalFixes_Toggle_xmlPatchGate>让 XML 补丁也能单独关闭</GNH_LocalFixes_Toggle_xmlPatchGate>
-  <GNH_LocalFixes_Toggle_xmlPatchGate_Desc>问题：XML 补丁原本没有独立开关，出问题只能整包关掉。
-本项：开时每个 XML 补丁各有一个开关；关时全部照常执行。本身不修任何问题。</GNH_LocalFixes_Toggle_xmlPatchGate_Desc>
+  <GNH_LocalFixes_Toggle_xmlPatchGate_Desc>问题：XML 补丁原本没有独立开关，出问题只能整包关闭。
+本项：启用后为每个 XML 补丁提供单独开关；关闭本项则全部照常执行。本项不修具体缺陷。</GNH_LocalFixes_Toggle_xmlPatchGate_Desc>
   <GNH_LocalFixes_Toggle_xmlConfigErrorCleanup>【33】配置自检噪音 + 字段级清理</GNH_LocalFixes_Toggle_xmlConfigErrorCleanup>
   <GNH_LocalFixes_Toggle_xmlConfigErrorCleanup_Desc>问题：一个文件里装着 9 节彼此独立的小修复（A~I），各自处理一个模组的配置报错。
 本项：逐节清理那些无效字段与标签，每节都带自己的守卫。</GNH_LocalFixes_Toggle_xmlConfigErrorCleanup_Desc>
@@ -252,17 +251,14 @@
 本项：只在「角色正在生成」时跳过这次折算，游戏内受伤行为不变。</GNH_LocalFixes_Toggle_jafwLethalDamageGenGuard_Desc>
 
   <GNH_LocalFixes_Toggle_xmlSiloTubeIntField>【61】发射井的管子尺寸与开盖动画被截断成 0</GNH_LocalFixes_Toggle_xmlSiloTubeIntField>
-  <GNH_LocalFixes_Toggle_xmlSiloTubeIntField_Desc>问题：该模组把 141 个值写成小数，而它们在 IRBM.SiloTube 里都是整数（size 70 处、coverMovementTicks 71 处），引擎悄悄截断成 0。
-本项：把这些值写成显式整数。</GNH_LocalFixes_Toggle_xmlSiloTubeIntField_Desc>
+  <GNH_LocalFixes_Toggle_xmlSiloTubeIntField_Desc>问题：发射井模组把 141 个整数字段写成了小数，导致管子尺寸和开盖动画被截断为 0。
+本项：把这些值写成显式整数，数值含义与原来相同；不改贴图或存档。</GNH_LocalFixes_Toggle_xmlSiloTubeIntField_Desc>
   <GNH_LocalFixes_Toggle_xmlChangzhengDestroySound>【77】长征工业写错的破坏音效名</GNH_LocalFixes_Toggle_xmlChangzhengDestroySound>
-  <GNH_LocalFixes_Toggle_xmlChangzhengDestroySound_Desc>问题：长征工业合作社——电力系统（ChangzhengCoop.Power）的两栋建筑（聚变电站、核锅炉）把破坏音效写成了 BuildingDestroyed_Metal_Large，而原版只有 _Big / _Medium / _Small 三种，1.6 与 1.7 两版都是那 11 个，没有 _Large。于是每次加载刷 2 条「No SoundDef named BuildingDestroyed_Metal_Large」。
-本项：把 _Large 换成 _Big。语义仍是「大型金属建筑被摧毁时的音效」，只是用对了名字；不改数值、不删东西、不影响存档。</GNH_LocalFixes_Toggle_xmlChangzhengDestroySound_Desc>
+  <GNH_LocalFixes_Toggle_xmlChangzhengDestroySound_Desc>问题：长征工业的两栋建筑引用了不存在的破坏音效 BuildingDestroyed_Metal_Large，加载时反复报错。
+本项：把音效名改为原版相近的 _Big，保留破坏音效语义；不改数值或存档。</GNH_LocalFixes_Toggle_xmlChangzhengDestroySound_Desc>
   <GNH_LocalFixes_Toggle_xmlMihoRemoteRepairerPart>【78】美狐族背景故事塞了无部位的机械师植入物</GNH_LocalFixes_Toggle_xmlMihoRemoteRepairerPart>
-  <GNH_LocalFixes_Toggle_xmlMihoRemoteRepairerPart_Desc>问题：美狐族（Miho）的两个童年背景（工匠狐）把原版机械师植入物 RemoteRepairerImplant 直接写进了 forcedHediffs。HAR 给初始 Hediff 找部位的办法是「找 addsHediff 指向它的手术配方」，而这个植入物在原版走的是「自植入物品」（部位写在 ThingDef RemoteRepairer 的 bodyPart = Brain 里），根本没有手术配方 —— 于是 HAR 传 null，Hediff_Level 每次都会报「has null Part」，而且那个植入物挂在小人身上没有部位。
-
-★ 本项给它补一个 defaultInstallPart = Brain。Pawn_HealthTracker.AddHediff 本来就有这段兜底：part 为空且 defaultInstallPart 非空时，会自动从身体里找那个部位填上。
-
-★ 为什么不是把 forcedHediffs 里那行删掉：那样确实不报错了，但也会把「远程修理」能力一起拿走 —— 那个 Hediff 带着 GiveAbility。补部位是保意图的修法：能力还在，只是挂到了正确的部位上。</GNH_LocalFixes_Toggle_xmlMihoRemoteRepairerPart_Desc>
+  <GNH_LocalFixes_Toggle_xmlMihoRemoteRepairerPart_Desc>问题：美狐族两个童年背景把原版植入物直接塞入 forcedHediffs，缺少安装部位，加载时反复报「has null Part」。
+本项：为该植入物补上 defaultInstallPart = Brain，保留「远程修理」能力并挂到正确部位；不删背景或能力。</GNH_LocalFixes_Toggle_xmlMihoRemoteRepairerPart_Desc>
 
   <GNH_LocalFixes_Toggle_snowRabbitGraphicThread>【62】雪兔的分层建筑上层显示成紫块</GNH_LocalFixes_Toggle_snowRabbitGraphicThread>
   <GNH_LocalFixes_Toggle_snowRabbitGraphicThread_Desc>问题：该模组在读档的异步线程上加载贴图，而 Unity 贴图必须在主线程加载，于是必然失败、上层永远是紫块。
@@ -330,12 +326,8 @@
 根因：Waylith 把「目录解析失败」的 null 永久缓存，而清它的时机早过了，之后再也不会清。
 本项：进地图时清一次那个缓存，让原版自己取到图 —— 治本，不是兜底。</GNH_LocalFixes_Toggle_textureChainHeal_Desc>
   <GNH_LocalFixes_Toggle_apparelFalseConflictQuiet>【79】服装「假冲突」报错（两件同层但干扰部位不相交）</GNH_LocalFixes_Toggle_apparelFalseConflictQuiet>
-  <GNH_LocalFixes_Toggle_apparelFalseConflictQuiet_Desc>问题：日志里刷「某某 generated with apparel that cannot be worn together: 短裙 …, 围裙 …」，一局 43 条。
-根因：原版有两套不等价的判据 —— 生成阶段比「两边干扰部位有没有交集」（无交集就放行）；
-穿完后却比「A 的部位有没有落在 B 的干扰部位里」，同一对衣服反过来被判冲突。
-而 GiveToPawn 只报错、不回滚，衣服早穿在身上了 —— 这行日志纯属噪音。
-本项：只少报这一类。穿衣逻辑逐行照抄原版，数值一分不改；
-真冲突（两边干扰部位有交集，如头巾 vs 皇冠、手套 vs 骑士护手）照常报，一条不藏。</GNH_LocalFixes_Toggle_apparelFalseConflictQuiet_Desc>
+  <GNH_LocalFixes_Toggle_apparelFalseConflictQuiet_Desc>问题：原版对「不能同穿」前后使用不同判据，导致无共同层的围裙＋短裙反复误报。
+本项：仅静音这类误报；真实冲突照常报告，穿衣逻辑与数值不改。</GNH_LocalFixes_Toggle_apparelFalseConflictQuiet_Desc>
   <GNH_LocalFixes_Toggle_saBodyPartFieldRestore>SA 身体部位字段被 AI 翻译写坏（已并入原独立修复）</GNH_LocalFixes_Toggle_saBodyPartFieldRestore>
   <GNH_LocalFixes_Toggle_saBodyPartFieldRestore_Desc>AI 翻译把 Sized Apparel 的骨骼名与部位字段写坏，导致智人私处不绘制或错位。此修复原为独立模组，现已并入多模组红字修复补丁，由本开关统一控制；关闭后不扫描、不写入。</GNH_LocalFixes_Toggle_saBodyPartFieldRestore_Desc>
 </LanguageData>
