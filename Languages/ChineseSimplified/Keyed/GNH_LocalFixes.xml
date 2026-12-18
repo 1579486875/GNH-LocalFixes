@@ -329,5 +329,5 @@
   <GNH_LocalFixes_Toggle_apparelFalseConflictQuiet_Desc>问题：原版对「不能同穿」前后使用不同判据，导致无共同层的围裙＋短裙反复误报。
 本项：仅静音这类误报；真实冲突照常报告，穿衣逻辑与数值不改。</GNH_LocalFixes_Toggle_apparelFalseConflictQuiet_Desc>
   <GNH_LocalFixes_Toggle_saBodyPartFieldRestore>SA 身体部位字段被 AI 翻译写坏（已并入原独立修复）</GNH_LocalFixes_Toggle_saBodyPartFieldRestore>
-  <GNH_LocalFixes_Toggle_saBodyPartFieldRestore_Desc>AI 翻译把 Sized Apparel 的骨骼名与部位字段写坏，导致智人私处不绘制或错位。此修复原为独立模组，现已并入多模组红字修复补丁，由本开关统一控制；关闭后不扫描、不写入。</GNH_LocalFixes_Toggle_saBodyPartFieldRestore_Desc>
+  <GNH_LocalFixes_Toggle_saBodyPartFieldRestore_Desc>AI 翻译把 Sized Apparel 的骨骼名与部位字段写坏，导致智人或雪兔的私处不绘制、错位或胸臀变形。此修复原为独立模组，现已并入多模组红字修复补丁，由本开关统一控制；仅处理 Human 与 SnowRabbit，各用独立原始表，关闭后不扫描、不写入。</GNH_LocalFixes_Toggle_saBodyPartFieldRestore_Desc>
 </LanguageData>

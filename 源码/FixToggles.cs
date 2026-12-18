@@ -937,7 +937,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 "SA 身体部位字段被 AI 翻译写坏（原独立 SA 修复，已并入）",
                 "AI 翻译把 Sized Apparel 的枚举/字段/骨骼名注入成中文后，智人阴部、阴茎不绘制，睾丸错位到躯干；乳房看似正常。\r\n\r\n"
                 + "本项按五个体型固定的骨骼与部位顺序，先在偏移计算前恢复被翻译的骨骼名/部位字段并补回骨骼绑定。"
-                + "只对 defName=Human 生效，外星人零影响；找不到 SA 类型、字段变化或非智人自动跳过；字段未污染时不写入。"
+                + "只对 Human 与 SnowRabbit 生效（各用独立原始骨骼/部位表），其它外星人零影响；找不到 SA 类型、字段变化或非目标种族自动跳过；字段未污染时不写入。"
                 + "原独立模组 gnh.cn.cys.sabodypartfix 已停止开发并推荐停用，由本项接管。"),
 
             new Entry("keepLeaderTitle", GroupBehaviour,

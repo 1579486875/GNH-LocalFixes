@@ -153,12 +153,12 @@ namespace GNHSABodyPartFix
 
         // ── Skeleton 骨骼名标准表（来自 _HumanSkeletonDef.xml 的 <Bones> 顺序，5 个体型一致）──
         //    2026-12-14：AI 翻译会把 Bone.name 也翻掉，导致 Skeleton.FindBone 全部失效。
-        private static readonly string[] BONE_ORDER = {
+        private static readonly string[] HUMAN_BONE_ORDER = {
             "Vagina", "Breasts", "Breasts2", "Anus", "Penis", "Balls", "Belly", "PubicHair"
         };
         // south.InitialPosition 的 z 分量，**5 个体型各一组**（顺序：Vagina,Breasts,Breasts2,Anus,Penis,Balls,Belly,PubicHair）
         // 2026-12-14 修正：原先只有 Female 一组，导致 Hulk 等体型被判「坐标不匹配」而跳过（实测跳过 7 次）。
-        private static readonly float[][] BONE_SOUTH_Z_ALL = new float[][] {
+        private static readonly float[][] HUMAN_BONE_SOUTH_Z_ALL = new float[][] {
             new float[] { -0.340f, 0f, -0.075f, -0.290f, -0.320f, -0.320f, 0f, -0.301f }, // Female
             new float[] { -0.312f, 0f, -0.075f, -0.260f, -0.300f, -0.300f, 0f, -0.281f }, // Thin
             new float[] { -0.320f, 0f, -0.075f, -0.268f, -0.301f, -0.301f, 0f, -0.275f }, // Male
@@ -180,12 +180,12 @@ namespace GNHSABodyPartFix
                 IList list = GetField(skel, "Bones") as IList;
                 if (list == null || list.Count == 0) return;
 
-                for (int i = 0; i < list.Count && i < BONE_ORDER.Length; i++)
+                for (int i = 0; i < list.Count && i < activeBoneOrder.Length; i++)
                 {
                     object bone = list[i];
                     if (bone == null) continue;
                     string cur = GetField(bone, "name") as string;
-                    string want = BONE_ORDER[i];
+                    string want = activeBoneOrder[i];
                     if (cur == want) continue;
 
                     bool zOk = true;
@@ -199,9 +199,9 @@ namespace GNHSABodyPartFix
                             float z = (float)zf;
                             zOk = false;
                             // 与 5 个体型中任意一个接近即视为匹配
-                            for (int bi = 0; bi < BONE_SOUTH_Z_ALL.Length; bi++)
+                            for (int bi = 0; bi < activeBoneSouthZ.Length; bi++)
                             {
-                                if (Math.Abs(z - BONE_SOUTH_Z_ALL[bi][i]) < 0.02f) { zOk = true; break; }
+                                if (Math.Abs(z - activeBoneSouthZ[bi][i]) < 0.02f) { zOk = true; break; }
                             }
                         }
                     }
@@ -235,7 +235,7 @@ namespace GNHSABodyPartFix
             }
         }
 
-        private static readonly Spec[] SPECS = new Spec[]
+        private static readonly Spec[] HUMAN_SPECS = new Spec[]
         {
             new Spec { part="Breasts",   bone="Breasts",   hediff="Breasts",    partOf="Breasts",   path=null,          isBreast=true  },
             new Spec { part="Nipples",   bone="Breasts",   hediff="Breasts",    partOf="Breasts",   path=null,          isBreast=true  },
@@ -248,6 +248,28 @@ namespace GNHSABodyPartFix
             new Spec { part="Balls",     bone="Balls",     hediff="Penis",      partOf="Balls",     path="Penis/Balls", isBreast=false },
             new Spec { part="PubicHair", bone="PubicHair", hediff="Default",    partOf="PubicHair", path=null,          isBreast=false },
         };
+
+
+        // ── SnowRabbit 独立原始表（来自新包 1.7/Defs/SnowRabbitSkeletonDef.xml 与 SnowRabbitBody.xml）──
+        // 雪兔只有 Female 一种带骨骼体型；7 根骨骼顺序与 Human 不同，绝不可套用上面的10项表。
+        private static readonly string[] SNOWRABBIT_BONE_ORDER = {
+            "Vagina", "Breasts", "Anus", "Penis", "Balls", "Belly", "PubicHair"
+        };
+        private static readonly float[][] SNOWRABBIT_BONE_SOUTH_Z = new float[][] {
+            new float[] { 0f, 0f, 0f, -0.183f, -0.183f, 0f, 0f }
+        };
+        private static readonly Spec[] SNOWRABBIT_SPECS = new Spec[] {
+            new Spec { part="Breasts",   bone="Breasts",   hediff="Breasts",     partOf="Breasts",   path=null,          isBreast=true  },
+            new Spec { part="Vagina",    bone="Vagina",    hediff="Vagina",      partOf="Vagina",    path=null,          isBreast=false },
+            new Spec { part="Anus",      bone="Anus",      hediff="Anus",        partOf="Anus",      path=null,          isBreast=false },
+            new Spec { part="Belly",     bone="Belly",     hediff="BellyBulge",  partOf="Belly",     path=null,          isBreast=false },
+            new Spec { part="Penis",     bone="Penis",     hediff="Penis",       partOf="Penis",     path=null,          isBreast=false },
+            new Spec { part="Balls",     bone="Balls",     hediff="Penis",       partOf="Balls",     path="Penis/Balls", isBreast=false },
+            new Spec { part="PubicHair", bone="PubicHair", hediff="Default",     partOf="PubicHair", path=null,          isBreast=false },
+        };
+        private static Spec[] activeSpecs = HUMAN_SPECS;
+        private static string[] activeBoneOrder = HUMAN_BONE_ORDER;
+        private static float[][] activeBoneSouthZ = HUMAN_BONE_SOUTH_Z_ALL;
 
         private static int diagPawns;
         private static int diagWithComp;
@@ -267,7 +289,7 @@ namespace GNHSABodyPartFix
             if (!diagDone)
             {
                 diagDone = true;
-                Log.Message("[SAFix] 扫描链诊断 —— Human pawn " + diagPawns
+                Log.Message("[SAFix] 扫描链诊断 —— Human/SnowRabbit pawn " + diagPawns
                             + " ／ 有 ApparelRecorderComp " + diagWithComp
                             + " ／ BodyAddons 非空 " + diagWithAddons
                             + " ／ 本次修正 " + fixedParts + " 处");
@@ -305,7 +327,7 @@ namespace GNHSABodyPartFix
                     if (addons == null || addons.Count == 0) continue;
 
                     Log.Message("[SAFix] 详情 pawn=" + p.LabelShort + " ／ BodyAddons=" + addons.Count);
-                    int lim = Math.Min(addons.Count, SPECS.Length);
+                    int lim = Math.Min(addons.Count, HUMAN_SPECS.Length);
                     for (int idx = 0; idx < lim; idx++)
                     {
                         object part = addons[idx];
@@ -314,7 +336,7 @@ namespace GNHSABodyPartFix
                         object curOf = GetField(part, "bodyPartOf");
                         string curOfS = curOf == null ? "(null)" : curOf.ToString();
                         object bone = GetField(part, "bone");
-                        Spec s = SPECS[idx];
+                        Spec s = HUMAN_SPECS[idx];
                         bool nameOk = curName == s.part;
                         bool ofOk = curOfS == s.partOf;
                         bool boneOk = bone != null;
@@ -350,7 +372,11 @@ namespace GNHSABodyPartFix
                 for (int i = 0; i < pawns.Count; i++)
                 {
                     Pawn p = pawns[i];
-                    if (p == null || p.def == null || p.def.defName != "Human") continue;
+                    if (p == null || p.def == null) continue;
+                    string race = p.def.defName;
+                    if (race == "Human") { activeSpecs = HUMAN_SPECS; activeBoneOrder = HUMAN_BONE_ORDER; activeBoneSouthZ = HUMAN_BONE_SOUTH_Z_ALL; }
+                    else if (race == "SnowRabbit") { activeSpecs = SNOWRABBIT_SPECS; activeBoneOrder = SNOWRABBIT_BONE_ORDER; activeBoneSouthZ = SNOWRABBIT_BONE_SOUTH_Z; }
+                    else continue;
                     try { n += FixPawn(p); } catch { }
                 }
             }
@@ -390,7 +416,7 @@ namespace GNHSABodyPartFix
             diagWithAddons++;
 
             int fixedCount = 0;
-            int limit = Math.Min(addons.Count, SPECS.Length);
+            int limit = Math.Min(addons.Count, activeSpecs.Length);
             for (int idx = 0; idx < limit; idx++)
             {
                 object part = addons[idx];
@@ -403,7 +429,7 @@ namespace GNHSABodyPartFix
         /// <summary>按固定部位索引比对并恢复字段、骨骼绑定；已正确时零写入。</summary>
         private static bool FixOnePart(object part, object comp, int idx)
         {
-            Spec s = SPECS[idx];
+            Spec s = activeSpecs[idx];
             bool changed = false;
 
             if (SetStringIfDiff(part, "bodyPartName", s.part)) changed = true;

@@ -330,5 +330,5 @@ This fix: clear that cache once when the map loads, so vanilla can fetch the tex
   <GNH_LocalFixes_Toggle_apparelFalseConflictQuiet_Desc>Problem: Vanilla uses inconsistent checks for "cannot be worn together", falsely reporting aprons and skirts with no shared layer.
 This fix: silences only those false reports; real conflicts are still logged, and dress logic and values are unchanged.</GNH_LocalFixes_Toggle_apparelFalseConflictQuiet_Desc>
   <GNH_LocalFixes_Toggle_saBodyPartFieldRestore>SA body-part fields corrupted by AI translation (merged standalone fix)</GNH_LocalFixes_Toggle_saBodyPartFieldRestore>
-  <GNH_LocalFixes_Toggle_saBodyPartFieldRestore_Desc>Restores translated Sized Apparel skeleton/body-part fields for Human pawns only. Formerly a standalone mod, now controlled by this LocalFixes toggle; disabled means no scan and no writes.</GNH_LocalFixes_Toggle_saBodyPartFieldRestore_Desc>
+  <GNH_LocalFixes_Toggle_saBodyPartFieldRestore_Desc>Restores translated Sized Apparel skeleton/body-part fields for Human and SnowRabbit pawns, each with its own original tables. Formerly a standalone mod, now controlled by this LocalFixes toggle; other xenotypes are untouched and disabled means no scan and no writes.</GNH_LocalFixes_Toggle_saBodyPartFieldRestore_Desc>
 </LanguageData>
