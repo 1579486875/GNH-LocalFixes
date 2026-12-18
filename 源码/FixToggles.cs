@@ -1030,6 +1030,16 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "\n\n★ 关掉本项 → 页签回到原状。"),
 
             // ---------------- 行为与设置 ----------------
+            // ── 2026-12-18 合并原独立「GNH-SA 身体部位字段修复」为统一开关（不占修复编号）──
+            //    保留 GNHSABodyPartFix.SAFixGameComponent / SAFixMapComponent 全名，旧存档组件引用可解析。
+            //    非 Harmony 补丁：组件由 RimWorld 自动创建，但入口第一行检查本开关，关闭即零日志/零扫描。
+            new Entry("saBodyPartFieldRestore", GroupCompat,
+                "SA 身体部位字段被 AI 翻译写坏（原独立 SA 修复，已并入）",
+                "AI 翻译把 Sized Apparel 的枚举/字段/骨骼名注入成中文后，智人阴部、阴茎不绘制，睾丸错位到躯干；乳房看似正常。\r\n\r\n"
+                + "本项按五个体型固定的骨骼与部位顺序，先在偏移计算前恢复被翻译的骨骼名/部位字段并补回骨骼绑定。"
+                + "只对 defName=Human 生效，外星人零影响；找不到 SA 类型、字段变化或非智人自动跳过；字段未污染时不写入。"
+                + "原独立模组 gnh.cn.cys.sabodypartfix 已停止开发并推荐停用，由本项接管。"),
+
             new Entry("keepLeaderTitle", GroupBehaviour,
                 "【15】保护自定义的领袖头衔",
                 "开启时：你已经定好的领袖头衔（主席、教宗……这类）不会再被游戏重新随机，"
@@ -1630,6 +1640,7 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
             { "xmlHotwifeJobDriver", "betaforher.hotwiferjw" },
             // 【71】目标类型 rjw.RacePartDef 属于 RJW 本体（packageId rim.job.world）。
             { "rjwRacePartHediffNameFix", "rim.job.world" },
+            { "saBodyPartFieldRestore", "otyoty.sizedapparel" },
         };
 
         /// <summary>

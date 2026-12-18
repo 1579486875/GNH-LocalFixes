@@ -245,8 +245,9 @@ changed = []
 
 # ⚠ 2026-11-07 修：原先拿 total（45，含诊断工具）去比，而检查阶段用的是 fix_count（44）——
 #   只要跑过一次 --write，就会把「现在 44 条」错写成 45，下一次检查再报不一致。
-if m and int(m.group(1)) != fix_count:
-    about = about[:m.start(1)] + str(fix_count) + about[m.end(1):]
+# 2026-12-18：上面已把旧口径命名为 m_old；写回分支仍引用早已不存在的 m，导致 --write 必崩。
+if m_old and int(m_old.group(1)) != fix_count:
+    about = about[:m_old.start(1)] + str(fix_count) + about[m_old.end(1):]
     write(ABOUT, about, about_bom)
     changed.append("About/About.xml")
 

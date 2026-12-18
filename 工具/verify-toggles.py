@@ -42,7 +42,9 @@ group_keys = re.findall(r'internal const string Group\w+ = "(GNH_LocalFixes_Grou
 
 scc_ids = []
 for fn in ('CcoeReflectionFix.cs', 'VehicleFrameworkDebugFix.cs',
-           'CumpilationSettingsRestoreFix.cs'):
+           'CumpilationSettingsRestoreFix.cs',
+           # 2026-12-18：原独立 SA 身体部位字段修复并入，由自动创建的组件入口读同一开关。
+           'SABodyPartFieldRestoreFix.cs'):
     scc_ids += re.findall(r'IsFixEnabled\("([A-Za-z0-9_]+)"\)', read(os.path.join(SRC, fn)))
 
 # XML 侧开关不走 TryInstall —— 它们由 XmlPatchGate 在运行时按

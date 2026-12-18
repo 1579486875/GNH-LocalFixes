@@ -344,4 +344,6 @@
 而 GiveToPawn 只报错、不回滚，衣服早穿在身上了 —— 这行日志纯属噪音。
 本项：只少报这一类。穿衣逻辑逐行照抄原版，数值一分不改；
 真冲突（两边干扰部位有交集，如头巾 vs 皇冠、手套 vs 骑士护手）照常报，一条不藏。</GNH_LocalFixes_Toggle_apparelFalseConflictQuiet_Desc>
+  <GNH_LocalFixes_Toggle_saBodyPartFieldRestore>SA 身体部位字段被 AI 翻译写坏（已并入原独立修复）</GNH_LocalFixes_Toggle_saBodyPartFieldRestore>
+  <GNH_LocalFixes_Toggle_saBodyPartFieldRestore_Desc>AI 翻译把 Sized Apparel 的骨骼名与部位字段写坏，导致智人私处不绘制或错位。此修复原为独立模组，现已并入多模组红字修复补丁，由本开关统一控制；关闭后不扫描、不写入。</GNH_LocalFixes_Toggle_saBodyPartFieldRestore_Desc>
 </LanguageData>

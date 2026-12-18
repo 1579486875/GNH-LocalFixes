@@ -343,4 +343,6 @@ This fix: clear that cache once when the map loads, so vanilla can fetch the tex
 Cause: vanilla uses two non-equivalent tests. The generation step checks whether the two interfering-part sets intersect (no intersection -> allowed); the post-check in GiveToPawn instead checks whether A's part groups fall inside B's interfering set, so the same pair is judged as a conflict.
 GiveToPawn only logs and never rolls back - the apparel is already worn, so the line is pure noise.
 This fix: suppresses only that class of message. The dressing logic is copied line by line from vanilla and no value is changed; genuine conflicts (interfering sets do intersect, e.g. headscarf vs crown, gloves vs gauntlets) are still reported.</GNH_LocalFixes_Toggle_apparelFalseConflictQuiet_Desc>
+  <GNH_LocalFixes_Toggle_saBodyPartFieldRestore>SA body-part fields corrupted by AI translation (merged standalone fix)</GNH_LocalFixes_Toggle_saBodyPartFieldRestore>
+  <GNH_LocalFixes_Toggle_saBodyPartFieldRestore_Desc>Restores translated Sized Apparel skeleton/body-part fields for Human pawns only. Formerly a standalone mod, now controlled by this LocalFixes toggle; disabled means no scan and no writes.</GNH_LocalFixes_Toggle_saBodyPartFieldRestore_Desc>
 </LanguageData>
