@@ -606,6 +606,10 @@ namespace GNH.LocalFixes
                 JafwLethalDamageGenerationGuardFix.Install);
             TryInstall("snowRabbitGraphicThread", "SnowRabbitGraphicThreadFix",
                 SnowRabbitGraphicThreadFix.Install);
+            // 【80】LH 胸腹扩展按“宽度大于 512”误把雪兔等正常取景的高清 SA 贴图当成自己的大画布。
+            // 本包已 loadAfter LH，构造到这里时它的 CanvasScale.Postfix 已就位；只包一层来源判定，不改其 DLL。
+            TryInstall("lhBodyTypesOwnTextureOnly", "LHBodyTypesTextureScopeFix",
+                LHBodyTypesTextureScopeFix.Install);
             TryInstall("ritualObligationId", "RitualObligationIdFix",
                 RitualObligationIdFix.Install);
 

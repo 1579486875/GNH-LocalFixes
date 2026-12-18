@@ -929,6 +929,12 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "原样取出来用，所以 1.5/1.6/1.7、合并版与独立版都能对上；"
                 + "\n\n★ 关掉本项 → 页签回到原状。"),
 
+            new Entry("lhBodyTypesOwnTextureOnly", GroupCompat,
+                "【80】LH 胸腹扩展误放大其他种族高清 SA 贴图",
+                "问题：LH 胸腹扩展把其他种族正常的 1024／1200 像素等高清 SA 部件误当成自身大画布，按宽度÷512放大，导致雪兔等胸部、臀部与对位异常。\n"
+                + "本项：仅放行 LH 自身贴图使用原放大逻辑，其他模组的贴图保持原尺寸；不改 LH 文件，未启用 LH 或关闭本项时不介入。",
+                "GNH.LocalFixes.LHBodyTypesTextureScopeFix"),
+
             // ---------------- 行为与设置 ----------------
             // ── 2026-12-18 合并原独立「GNH-SA 身体部位字段修复」为统一开关（不占修复编号）──
             //    保留 GNHSABodyPartFix.SAFixGameComponent / SAFixMapComponent 全名，旧存档组件引用可解析。
@@ -1497,6 +1503,8 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
             // 【71】目标类型 rjw.RacePartDef 属于 RJW 本体（packageId rim.job.world）。
             { "rjwRacePartHediffNameFix", "rim.job.world" },
             { "saBodyPartFieldRestore", "otyoty.sizedapparel" },
+            // 【80】目标类型 SizedApparelBodyTypes.CanvasScale 属于 LordHades 的 LH 胸腹扩展。
+            { "lhBodyTypesOwnTextureOnly", "hades.SizedApparelBodyTypes" },
         };
 
         /// <summary>

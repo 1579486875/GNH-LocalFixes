@@ -330,4 +330,7 @@
 本项：仅静音这类误报；真实冲突照常报告，穿衣逻辑与数值不改。</GNH_LocalFixes_Toggle_apparelFalseConflictQuiet_Desc>
   <GNH_LocalFixes_Toggle_saBodyPartFieldRestore>SA 身体部位字段被 AI 翻译写坏（已并入原独立修复）</GNH_LocalFixes_Toggle_saBodyPartFieldRestore>
   <GNH_LocalFixes_Toggle_saBodyPartFieldRestore_Desc>AI 翻译把 Sized Apparel 的骨骼名与部位字段写坏，导致智人或雪兔的私处不绘制、错位或胸臀变形。此修复原为独立模组，现已并入多模组红字修复补丁，由本开关统一控制；仅处理 Human 与 SnowRabbit，各用独立原始表，关闭后不扫描、不写入。</GNH_LocalFixes_Toggle_saBodyPartFieldRestore_Desc>
+  <GNH_LocalFixes_Toggle_lhBodyTypesOwnTextureOnly>【80】LH 胸腹扩展误放大其他种族高清 SA 贴图</GNH_LocalFixes_Toggle_lhBodyTypesOwnTextureOnly>
+  <GNH_LocalFixes_Toggle_lhBodyTypesOwnTextureOnly_Desc>问题：LH 胸腹扩展把其他种族正常的 1024／1200 像素等高清 SA 部件误当成自身大画布，按宽度÷512放大，导致雪兔等胸部、臀部与对位异常。
+本项：仅放行 LH 自身贴图使用原放大逻辑，其他模组的贴图保持原尺寸；不改 LH 文件，未启用 LH 或关闭本项时不介入。</GNH_LocalFixes_Toggle_lhBodyTypesOwnTextureOnly_Desc>
 </LanguageData>
