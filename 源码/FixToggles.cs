@@ -123,8 +123,10 @@ namespace GNH.LocalFixes
                 || string.Equals(id, "parsedIntLocator", StringComparison.Ordinal)
                 || string.Equals(id, "rjwOrgasmProbe", StringComparison.Ordinal)
                 // 【探针-图集】同样是只读取证：只打一次日志、不改任何东西。
-                // 加进本集合是为了让「全部诊断一起开」这个总控也能覆盖到它。
-                || string.Equals(id, "texAtlasProbe", StringComparison.Ordinal);
+                || string.Equals(id, "texAtlasProbe", StringComparison.Ordinal)
+                // 【衣物层探针】2026-12-18 订正：原来只登记了 IsDefaultOff，漏进本集合，
+                // 导致总控只翻前五个、它始终不跟随；成员必须与 GroupDiagnostics 除总控外的子项一致。
+                || string.Equals(id, "apparelLayerProbe", StringComparison.Ordinal);
             // 【2026-11-13 订正】这里**绝不能**把 `allDiagnostics` 算进来。
             // 上一版写了 `|| string.Equals(id, "allDiagnostics", …)`，与上面那段
             // 「allDiagnostics 自己不在这个集合里」的注释直接矛盾。
@@ -229,95 +231,33 @@ namespace GNH.LocalFixes
             // ---------------- 诊断工具（默认关闭；只读取证，不修任何问题，因此不占修复编号） ----------------
 new Entry("allDiagnostics", GroupDiagnostics,
                 "全部诊断一起开（总控，默认关闭）",
-                "本组下面那四个都是**只读取证**工具："
-                + "「RJW 高潮取证」（查高潮节奏算错在哪一环）、"
-                + "「详细错误勘探」（查 transpiler 撞车）、"
-                + "「世界生成期死亡取证」（查领袖生不出来）、"
-                + "「定位 Parsed X as int」（查哪个 XML 把小数值写进整数字段）。"
-                + "排查疑难时常常要同时开两三个，一个个点很麻烦 —— 这个总控就是为了省那几下。"
-                + "\n\n★ 它**不替代**那三个各自的开关：关掉它，那三个回到「各看各的」；"
-                + "**它们原来的勾选状态不会被改动**，所以你之前单独开的那个还是开的。"
-                + "\n\n★ 它自己也默认关闭 —— 不排查时不该让日志多出任何一行。",
-                null),
+                "问题：逐个开关诊断探针太麻烦。\n本项：一键全开或全关所有诊断探针（含衣物层探针）；子项全部开启时总控自动勾选。", null),
 
             new Entry("rjwOrgasmProbe", GroupDiagnostics,
                 "RJW 高潮取证（默认关闭）",
-                "**纯只读**的取证探针：在高潮链路的三处各挂一个取样点，"
-                + "把「当时到底算出了什么」原样打进日志 —— 不 return false、不改任何字段。"
-                + "三个取样点：SetupOrgasmTicks 前（记录 need_some_sex 的真实返回值与当时的 CurLevel）、"
-                + "SatisfyPersonal 后（记录加给了谁、加到了多少）、Need_Sex.NeedInterval 后（记录衰减值）。"
-                + "每种只打前 15~40 条，不会刷屏。"
-                + "\n\n★ 默认关闭 —— 只在排查「高潮节奏不对劲」时打开。"
-                + "\n\n★ 它与「【35】RJW 高潮节奏」是两回事：那个是修复（会改写 sex_ticks），这个是取证（只读）。",
-                "RjwOrgasmDiagProbe.Install"),
+                "问题：高潮节奏异常时缺少当时的数值，难以判断哪一环算错。\n本项：只读取证，在高潮链路三处记录输入与结果，每种至多 15～40 条。", "RjwOrgasmDiagProbe.Install"),
 
             new Entry("parsedIntLocator", GroupDiagnostics,
-                "定位「Parsed X as int」的来源文件（默认关闭）",
-                "第三轮日志诊断里那 181 条 `Parsed <小数> as int.`，141 条已由【61】修掉，"
-                + "**还剩约 40 条没定位** —— 堆栈是 `ParseAndSetComplexTypeField_System_Int32`，"
-                + "日志里既没有 defName 也没有文件名，光看日志找不出来；"
-                + "全库搜那些值也没用（0.1 / 1.5 / 14.9 这类在小数字段里太常见）。"
-                + "\n\n★ 本项是一条**纯诊断**：给 `DirectXmlToObjectNew.DefFromNodeNew` 与 "
-                + "`ParseHelper.ParseIntPermissive` 各挂一个 Prefix —— 前者记下"
-                + "「现在在解析哪个 XML 文件」（`LoadableXmlAsset.name` / `fullFolderPath`），"
-                + "后者只在小数时把这条信息一起打出来。"
-                + "\n\n★ **它不改变任何加载结果**，开着关着都不影响存档。"
-                + "\n\n★ **默认关闭**（因为它会给日志加行）：要排查那 40 条时在设置里打开，查完关掉。",
-                "GNH.LocalFixes.ParsedIntLocatorDiagnostic"),
+                "定位「Parsed X as int」的来源（默认关闭）",
+                "问题：部分「Parsed X as int」警告只有字段名，缺少来源文件。\n本项：只读诊断，在小数误写到整数字段时同时记录当前 XML 文件名。", "GNH.LocalFixes.ParsedIntLocatorDiagnostic"),
 
             // 本项是**纯只读勘探**，不修任何东西 —— 所以它不占修复编号。
             new Entry("ew2TranspilerProbe", GroupDiagnostics,
                 "详细错误勘探（默认关闭）",
-                "专门给「游戏一闪就没了、日志里一个字都没有」这类疑难用的只读勘探工具。"
-                + "ExtraWeapon2 是用 transpiler 直接改游戏方法内部指令的，而且它决定"
-                + "「改哪一处」的办法是数某个调用第几次出现。只要前面还有别的模组也改过同一个方法，"
-                + "这个「第几次」就会数偏 —— 补丁报告安装成功，实际却改错位置，"
-                + "表现就是武器行为不正常，或者一点开火进程瞬间消失、连一行报错都留不下。"
-                + "\n\n开启本项后重开游戏，它会在进到界面时扫一遍 ExtraWeapon2 动过的那几个方法，"
-                + "把每个方法上挂着几个补丁、分别来自哪个 Harmony ID 全部写进日志；"
-                + "同一方法上有两个以上 transpiler 就标星点名。"
-                + "它只读：不改任何指令、不卸载别人的补丁，最坏只是多几行日志。"
-                + "用法：开本项 → 重启游戏 → 日志里搜 [GNH LocalFixes] 看那几行。"
-                + "没有排查需求时建议一直关着。"),
+                "问题：开火等路径闪退且日志无报错时，难以判断哪个 transpiler 改错了位置。\n本项：只读取证，列出目标方法的全部 transpiler 及顺序；须重启游戏生效。"),
 
             // 它与本组其它三项的分工：那三项记录「算出了什么」，它记录「为什么被判死」。
             // 结论直接喂给【53】（世界生成期装义体被误判死亡）与【60】（Just A Flesh Wound 重算），
             // 那两条就是按它抓到的日志定下来的修法 —— 先取证、再加刀。
             new Entry("pawnGenDeathProbe", GroupDiagnostics,
                 "世界生成期死亡取证（默认关闭）",
-                "专门给「某个派系的领袖怎么都生不出来」这类疑难用的只读勘探工具。"
-                + "症状是日志里反复出现「Generated dead pawn」加一串"
-                + "「Could not generate a pawn after N tries」，最后该派系没有领袖。"
-                + "本项在「引擎准备判定某只小人死亡」的那一刻之前插一脚："
-                + "只有当这只小人正在被生成、且此刻确实已满足死亡条件时才动手，"
-                + "把它的种族、派系、身上每一条 Hediff（含所在部位与严重度）、"
-                + "五项死亡判据的逐条结果、以及全部致命产能的实际数值写进日志。"
-                + "\n\n★ 它只读：一个变量都不改，最坏只是多几行日志；"
-                + "\n\n★ 每个进程最多输出 24 条，不会把日志刷爆；"
-                + "\n\n★ 没有排查需求时建议一直关着。"
-                + "用法：开本项 → 重启游戏 → 开一局新档 → 日志里搜「【53】pawn-gen death probe」。"),
+                "问题：派系领袖反复生成失败时缺少现场数据。\n本项：只读取证，把被判定死亡的新生殖民者的种族、派系、Hediff 与死亡判据写入日志，每进程最多 24 条。"),
 
             // 它与上面几项的分工：那几项查「某个具体症状为什么出现」，
             // 这一项查「1.7 的资源系统在什么时候才真正可用」—— 是所有洋红贴图问题的公共前提。
             new Entry("texAtlasProbe", GroupDiagnostics,
                 "贴图图集断点探针（默认关闭）",
-                "查「多图集贴图取不到」的断点究竟在哪一环。"
-                + "1.7 上凡是走 `ContentFinder<Texture2D>.GetAllInFolder` 的内容都会报"
-                + "「Collection cannot init: No textures found」—— 污渍（Filth 的基类写死 Graphic_Cluster）、"
-                + "墙壁遗迹、雕塑、植物枯萎变体、火焰/暗光特效帧，全在这一类里；"
-                + "而按单张路径取的贴图完全正常。"
-                + "目前有两套互相矛盾的解释：① 只是 StaticConstructorOnStartup 阶段「太早」，"
-                + "资源系统还没就绪（那么延迟重试有效）；② 枚举链本身在 1.7 上断了，与时机无关。"
-                + "本项在 ExecuteWhenFinished（资源已全部就绪）之后跑一次，把下面这些一次性打进日志："
-                + "DataPath 的真实值、ResourceFiles 虚拟层里那些目录/文件「存不存在」、"
-                + "Resources.LoadAll 与 GetAllInFolder 各自返回几张、"
-                + "以及各个 ModContentHolder<Texture2D> 索引里到底登记了多少个贴图 key。"
-                + "最后会自动给一句判读结论（断点在虚拟层 / 在枚举 / 在索引 / 只是太早）。"
-                + "\n\n★ **纯只读**：不写字段、不清缓存、不重载，一个东西都不改；"
-                + "\n\n★ **只在 ExecuteWhenFinished 跑一次**，不挂任何 per-tick / per-pawn 钩子，"
-                + "不会有 2026-12-01 那种把 TPS 拖到 0 的风险；"
-                + "\n\n★ **默认关闭**，排查洋红贴图时再打开。"
-                + "用法：开本项 → 重启游戏（进到主菜单即可）→ 日志里搜「【探针-图集】」。"),
+                "问题：1.7 多图集贴图读取失败时，难以区分是加载过早还是枚举链断裂。\n本项：资源就绪后只读取证一次，记录目录、贴图数量与索引并给出判读；搜索日志「【探针-图集】」。"),
 
             // 【衣物层探针】2026-12-05：日志里 41 条「generated with apparel that cannot be worn together」
             // 全是「围裙 + 短裙」，但磁盘上 VAE_Apparel_Apron 的 layers 是 ['Middle']、
@@ -330,20 +270,8 @@ new Entry("allDiagnostics", GroupDiagnostics,
             // ★ 默认**关闭**（遵守「诊断组一律默认关」的约定，check-default-off.py 会核这一条）。
             //   要查那 41 条时需要手动打开：选项 → 模组设置 → 多模组红字修复补丁 → 诊断工具。
             new Entry("apparelLayerProbe", GroupDiagnostics,
-                "【衣物层探针】记录「不能一起穿」判定时的运行时数据（默认关闭）",
-                "日志里出现 41 条「generated with apparel that cannot be worn together」时加的探针。"
-                + "\n\n现象：报的全是「围裙 + 短裙」，但磁盘上 VAE_Apparel_Apron 的 layers 是 Middle、"
-                + "VAE_Apparel_Skirt 是 OnSkin。而 CanWearTogether 的第一关是「找共同层」，"
-                + "找不到就直接 return true —— 按代码根本不该报。"
-                + "整条继承链（ApparelMakeableBase → ApparelBase → ApparelNoQualityBase）也没有 layers 节点，"
-                + "不存在「父模板把 OnSkin 污染给子类」这回事。"
-                + "\n\n★ 所以运行时的值和磁盘上的不一样。本项挂在 CanWearTogether 的 Postfix 上，"
-                + "**只在判定为「不能一起穿」时**输出，把两件衣服的 defName、layers、bodyPartGroups、"
-                + "interfering 全部打出来 —— 一看就知道运行时差在哪。"
-                + "\n\n★ 与其他诊断项一样，本项**默认关闭** —— 不排查时不该让日志多出任何一行。"
-                + "要查那 41 条时：选项 → 模组设置 → 多模组红字修复补丁 → 诊断工具 → 打开本项 → 重启。"
-                + "\n\n★ 纯只读：不 return false、不改任何字段，只多打几行日志。",
-                "GNH.LocalFixes.Patch_ApparelUtility_CanWearTogether_Probe"),
+                "衣物层探针（默认关闭）",
+                "问题：明明没有共同层的衣物（如围裙＋短裙）却被报不能一起穿，日志又缺少运行时数据。\n本项：只读取证，在判定不能同穿时记录两件衣物的 defName、层、覆盖部位与干扰组；默认关闭。", "GNH.LocalFixes.Patch_ApparelUtility_CanWearTogether_Probe"),
 
             // ---------------- 性能剖析（默认关闭；关掉的是游戏自带功能，故自成一段） ----------------
             //
@@ -357,15 +285,8 @@ new Entry("allDiagnostics", GroupDiagnostics,
             // 默认值由 FixToggles.IsDefaultOff() 统一给出（设置类与 IsFixEnabled 都读它），
             // 不要在各处各写一份，否则「界面上显示关、实际却装了」这类错会很难查。
 new Entry("deepProfilerQuiet", GroupAdvanced,
-                "DeepProfiler 拖日志与内存（默认关闭）",
-                "Verse.DeepProfiler 的开关条件是两个：`enabled && Prefs.LogVerbose`。"
-                + "enabled 默认就是 true，所以真正决定它跑不跑的是玩家自己的「详细日志」——"
-                + "只要那个开着，它每次 LongEvent 都打印整棵调用树 + Hotspot analysis"
-                + "（实测一局 14.5 小时：7,105 次调用树、8,001 次 hotspot，20:56 那 8 秒写了 54,094 行），"
-                + "而它内部维护的调用列表会持续累积对象（11.5h 9.2 GB → 14.5h 15.7 GB）。"
-                + "\n\n★ 本项**默认关闭**：只把 DeepProfiler.enabled 置 false，"
-                + "logVerbose 保留、其它日志一条不少，代价是游戏内的性能剖析功能失效。"
-                + "你不看那个剖析、又嫌日志大或内存涨，再来把它打开。"),
+                "DeepProfiler 拖慢日志与内存（默认关闭）",
+                "问题：开启详细日志后，游戏自带 DeepProfiler 会持续打印调用树并累积内存。\n本项：默认关闭；开启后静默自带性能剖析器，保留其余日志，代价是游戏内剖析功能失效。"),
 
             // 本组排在最前的是【1】：它不修某一条具体症状，而是「整批补丁能不能装上」的地基 ——
             // 一个模组的 dll 引用了不存在的程序集，游戏枚举类会整体失败，排在它后面的模组全部扫不到。

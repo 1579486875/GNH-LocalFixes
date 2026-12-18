@@ -175,8 +175,8 @@ This fix: adds order=5 in that mod's own format.</GNH_LocalFixes_Toggle_xmlRjwSk
   <GNH_LocalFixes_Toggle_logSpamFilter_Desc>Problem: A few high-frequency log calls flood the log and bury real errors.
 This fix: rewrites 4 target methods to collapse duplicates.</GNH_LocalFixes_Toggle_logSpamFilter_Desc>
   <GNH_LocalFixes_Toggle_deepProfilerQuiet>DeepProfiler log &amp; memory drain (off by default)</GNH_LocalFixes_Toggle_deepProfilerQuiet>
-  <GNH_LocalFixes_Toggle_deepProfilerQuiet_Desc>Problem: With verbose logging on, Verse.DeepProfiler prints a full call tree for every LongEvent — 7,105 records in 14.5 hours.
-This fix: silences it (it targets the built-in profiler, not any mod bug).</GNH_LocalFixes_Toggle_deepProfilerQuiet_Desc>
+  <GNH_LocalFixes_Toggle_deepProfilerQuiet_Desc>Problem: With verbose logging, the built-in DeepProfiler prints full call trees and accumulates memory.
+This fix: off by default; silences the built-in profiler while keeping other logs. In-game profiling stops working.</GNH_LocalFixes_Toggle_deepProfilerQuiet_Desc>
   <GNH_LocalFixes_Toggle_fixPawnScribeNull>【40】Hundreds of /fixPawn errors on load</GNH_LocalFixes_Toggle_fixPawnScribeNull>
   <GNH_LocalFixes_Toggle_fixPawnScribeNull_Desc>Problem: NMM's Fixation comp reads fixPawn unconditionally, but those references no longer resolve after the 1.6→1.7 migration.
 This fix: skips that read when null; save format unchanged.</GNH_LocalFixes_Toggle_fixPawnScribeNull_Desc>
@@ -184,8 +184,8 @@ This fix: skips that read when null; save format unchanged.</GNH_LocalFixes_Togg
     <GNH_LocalFixes_Toggle_assignableCompDupeGuard_Desc>Problem: Some saves have two CompAssignableToPawn comps on a bed/seat registering the same list, erroring on every load.
 This fix: lets it pass once during load; no comps removed.</GNH_LocalFixes_Toggle_assignableCompDupeGuard_Desc>
   <GNH_LocalFixes_Toggle_ew2TranspilerProbe>Transpiler conflict survey (off by default)</GNH_LocalFixes_Toggle_ew2TranspilerProbe>
-  <GNH_LocalFixes_Toggle_ew2TranspilerProbe_Desc>Problem: When the game vanishes with an empty log, there is no way to tell which transpiler touched the same method.
-This fix: read-only survey listing every transpiler on the target and its order.</GNH_LocalFixes_Toggle_ew2TranspilerProbe_Desc>
+  <GNH_LocalFixes_Toggle_ew2TranspilerProbe_Desc>Problem: A crash with no logged error gives no clue which transpiler mispatched a method.
+This fix: read-only survey listing every transpiler on the target method and its order; restart to capture.</GNH_LocalFixes_Toggle_ew2TranspilerProbe_Desc>
   <GNH_LocalFixes_Toggle_ew2DeathPathRepair>【42】ExtraWeapon2 kill-callback guard</GNH_LocalFixes_Toggle_ew2DeathPathRepair>
   <GNH_LocalFixes_Toggle_ew2DeathPathRepair_Desc>Problem: Its kill callback walks extra weapons calling a vanilla method, which throws when pawn generation returned null.
 This fix: catches only that null reference; weapon logic unchanged.</GNH_LocalFixes_Toggle_ew2DeathPathRepair_Desc>
@@ -206,8 +206,8 @@ This fix: removes the extra entry only when actually duplicated.</GNH_LocalFixes
 This fix: skips the whole postfix until the DefOf is ready.</GNH_LocalFixes_Toggle_xiuxianCopyBookGuard_Desc>
 
   <GNH_LocalFixes_Toggle_pawnGenDeathProbe>Pawn-generation death forensics (off by default)</GNH_LocalFixes_Toggle_pawnGenDeathProbe>
-  <GNH_LocalFixes_Toggle_pawnGenDeathProbe_Desc>Problem: 'This faction's leader never generates' has no on-site data to work from.
-This fix: read-only, logs the pawn's race, faction, every Hediff and all five death checks — max 24 lines per process.</GNH_LocalFixes_Toggle_pawnGenDeathProbe_Desc>
+  <GNH_LocalFixes_Toggle_pawnGenDeathProbe_Desc>Problem: When faction leaders repeatedly fail to generate, there is no on-site data.
+This fix: read-only log of race, faction, Hediffs and death checks for the doomed pawn, at most 24 lines per process.</GNH_LocalFixes_Toggle_pawnGenDeathProbe_Desc>
   <GNH_LocalFixes_Toggle_pawnGenRestorePartGuard>【53】False death while installing prosthetics at worldgen</GNH_LocalFixes_Toggle_pawnGenRestorePartGuard>
   <GNH_LocalFixes_Toggle_pawnGenRestorePartGuard_Desc>Problem: Vanilla's prosthetic install runs a death check mid-assembly, so the pawn is declared dead and faction leaders fail 120 times.
 This fix: skips that check only while a pawn is being generated.</GNH_LocalFixes_Toggle_pawnGenRestorePartGuard_Desc>
@@ -285,15 +285,15 @@ This fix: adds a 13-character prefix filter on Log.Warning; everything else pass
   <GNH_LocalFixes_Toggle_rjwOrgasmPacing_Desc>Problem: With Organic Sexuality taking over the calculation, zero encounters yields an unreachable threshold and high counts leave only a 12-tick round — locked at 0 or looping forever.
 This fix: recomputes both values afterwards, correcting only the two bugs (floor 0→1, ceiling cap).</GNH_LocalFixes_Toggle_rjwOrgasmPacing_Desc>
   <GNH_LocalFixes_Toggle_rjwOrgasmProbe>RJW orgasm forensics (off by default)</GNH_LocalFixes_Toggle_rjwOrgasmProbe>
-  <GNH_LocalFixes_Toggle_rjwOrgasmProbe_Desc>Problem: When orgasm values go wrong there is no on-site data to tell which step miscalculated.
-This fix: read-only — samples three points on the chain and logs the values verbatim, without returning false or touching any field.</GNH_LocalFixes_Toggle_rjwOrgasmProbe_Desc>
+  <GNH_LocalFixes_Toggle_rjwOrgasmProbe_Desc>Problem: When orgasm timing looks wrong, there is no snapshot of the values at each step.
+This fix: read-only sampling at three points, logging inputs and results; at most 15–40 lines per kind.</GNH_LocalFixes_Toggle_rjwOrgasmProbe_Desc>
   <GNH_LocalFixes_Toggle_parsedIntLocator>Locate the file behind 'Parsed X as int' (off by default)</GNH_LocalFixes_Toggle_parsedIntLocator>
-  <GNH_LocalFixes_Toggle_parsedIntLocator_Desc>Problem: Those ~40 warnings name the field but not the source file, making them hard to trace.
-This fix: pure diagnostic — logs the XML file being parsed, without changing any load result.</GNH_LocalFixes_Toggle_parsedIntLocator_Desc>
+  <GNH_LocalFixes_Toggle_parsedIntLocator_Desc>Problem: Some "Parsed X as int" warnings name only the field, not the XML file.
+This fix: diagnostic only — logs the XML file being parsed, without changing any load result.</GNH_LocalFixes_Toggle_parsedIntLocator_Desc>
 
   <GNH_LocalFixes_Toggle_allDiagnostics>Enable all diagnostics (master switch, off by default)</GNH_LocalFixes_Toggle_allDiagnostics>
-  <GNH_LocalFixes_Toggle_allDiagnostics_Desc>Problem: During troubleshooting you usually need two or three of the four read-only tools at once.
-This fix: one switch for all — it does not replace the individual toggles, and their states survive turning it off.</GNH_LocalFixes_Toggle_allDiagnostics_Desc>
+  <GNH_LocalFixes_Toggle_allDiagnostics_Desc>Problem: Enabling diagnostic probes one by one is tedious.
+This fix: toggles every diagnostic probe (including Apparel layer) together; the master reads on only when all are on.</GNH_LocalFixes_Toggle_allDiagnostics_Desc>
   <GNH_LocalFixes_Toggle_backstoryTraitsNullGuard>【70】Backstory constructor null reference on open</GNH_LocalFixes_Toggle_backstoryTraitsNullGuard>
   <GNH_LocalFixes_Toggle_backstoryTraitsNullGuard_Desc>Problem: Three defects stack up: the template constructor leaves both trait lists null and drawing calls Contains on them unguarded.
 This fix: fills null lists with empty ones after load and guards the draw path.</GNH_LocalFixes_Toggle_backstoryTraitsNullGuard_Desc>
@@ -312,20 +312,12 @@ This fix: clears the cache and pre-warms 9 icons.</GNH_LocalFixes_Toggle_options
   <GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry>【75】Vanilla overlay textures turn magenta</GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry>
   <GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry_Desc>Problem: Waylith reads the three vanilla overlay textures (darklight / fire / sanguophage meeting fire) before resources are ready, caches the failure, and they stay magenta forever.
 This fix: reloads those three after resources are ready.</GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry_Desc>
-  <GNH_LocalFixes_Toggle_texAtlasProbe>[Diag] Texture-atlas breakpoint probe (off by default)</GNH_LocalFixes_Toggle_texAtlasProbe>
-  <GNH_LocalFixes_Toggle_texAtlasProbe_Desc>Diagnostic only (off by default, read-only). Finds which link of the chain breaks when "one folder, many textures" graphics fail to load:
-dumps DataPath, the virtual-layer directories, what LoadAll / GetAllInFolder each return, and how many texture keys the contentList index holds.
-Runs once after resources are ready and changes nothing. Search the log for "[probe-atlas]".</GNH_LocalFixes_Toggle_texAtlasProbe_Desc>
-  <GNH_LocalFixes_Toggle_apparelLayerProbe>[Apparel layer probe] Logs runtime data when "cannot be worn together" is decided</GNH_LocalFixes_Toggle_apparelLayerProbe>
-  <GNH_LocalFixes_Toggle_apparelLayerProbe_Desc>A probe for the batch of "generated with apparel that cannot be worn together" errors.
-
-Symptom: every report names Apron + Skirt, yet on disk VAE_Apparel_Apron has layers = Middle and VAE_Apparel_Skirt has layers = OnSkin. CanWearTogether first looks for a shared layer and returns true when there is none - so by the code it should never report.
-
-This probe only fires when the result is false, and dumps defName, layers, bodyPartGroups and interfering groups for both apparel defs.
-
-Unlike the other diagnostics this one is ON by default: the event is rare and only happens during world generation, so leaving it off would mean missing the scene.
-
-Read-only: it changes no field, only adds a few log lines.</GNH_LocalFixes_Toggle_apparelLayerProbe_Desc>
+  <GNH_LocalFixes_Toggle_texAtlasProbe>Texture-atlas breakpoint probe (off by default)</GNH_LocalFixes_Toggle_texAtlasProbe>
+  <GNH_LocalFixes_Toggle_texAtlasProbe_Desc>Problem: Multi-texture graphics fail to load on 1.7; it is unclear whether resources are not ready or folder enumeration is broken.
+This fix: one read-only check after resources load; logs directory, count and index results, then a diagnosis. Search the log for "【探针-图集】".</GNH_LocalFixes_Toggle_texAtlasProbe_Desc>
+  <GNH_LocalFixes_Toggle_apparelLayerProbe>Apparel layer probe (off by default)</GNH_LocalFixes_Toggle_apparelLayerProbe>
+  <GNH_LocalFixes_Toggle_apparelLayerProbe_Desc>Problem: Apparel with no shared layer (e.g. apron and skirt) is wrongly reported unwearable, with no runtime details.
+This fix: read-only; when CanWearTogether returns false, logs defName, layers, body groups and interfering groups for both. Off by default.</GNH_LocalFixes_Toggle_apparelLayerProbe_Desc>
   <GNH_LocalFixes_Toggle_graphicCollectionFallback>[Atlas fallback] Multi-atlas textures missing (magenta squares)</GNH_LocalFixes_Toggle_graphicCollectionFallback>
   <GNH_LocalFixes_Toggle_graphicCollectionFallback_Desc>Problem: on 1.7, graphics that live in "one folder, many textures" resolve to nothing and show as magenta squares.
 This fix: only steps in after vanilla has already failed - it reflects the real file names out of the virtual layer, fetches them one by one, and reassembles the atlas.

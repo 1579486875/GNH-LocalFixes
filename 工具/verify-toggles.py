@@ -114,6 +114,22 @@ if garbage:
 else:
     print('值里混进键名：无')
 
-ok = not (missing_wire or extra_wire or dup or bad or miss_ui or garbage)
+# 2026-12-18：诊断组每个子项都必须在 IsDiagnostic 里，否则「全部诊断一起开」会漏翻它。
+# 实机教训：apparelLayerProbe 登记了默认关闭和语言键，却漏进 IsDiagnostic，
+# 点击总控只翻其它探针，衣物层探针保持原状。
+diag_ids = re.findall(r'new Entry\("([A-Za-z0-9_]+)",\s*GroupDiagnostics,', toggles)
+dm = re.search(r'internal static bool IsDiagnostic\(string id\)(.*?)internal static bool IsDefaultOff', toggles, re.S)
+# 只统计可执行代码里的 string.Equals；注释里举例的 allDiagnostics 不算登记。
+diag_code = '\n'.join(line.split('//', 1)[0] for line in dm.group(1).splitlines()) if dm else ''
+diag_wired = set(re.findall(r'string\.Equals\(id,\s*"([A-Za-z0-9_]+)"', diag_code))
+diag_missing = sorted(i for i in diag_ids if i != 'allDiagnostics' and i not in diag_wired)
+diag_extra = sorted(i for i in diag_wired if i not in diag_ids)
+print('诊断总控覆盖：组内 %d 项（不含总控） / IsDiagnostic 登记 %d 项；漏登记 %s；多余 %s'
+      % (len([i for i in diag_ids if i != 'allDiagnostics']), len(diag_wired), diag_missing or '无', diag_extra or '无'))
+if 'allDiagnostics' in diag_wired:
+    print('★ allDiagnostics 不应登记进 IsDiagnostic（自引用）')
+
+ok = not (missing_wire or extra_wire or dup or bad or miss_ui or garbage
+          or diag_missing or diag_extra or 'allDiagnostics' in diag_wired)
 print('\n结论：%s' % ('全部对上' if ok else '★ 有问题'))
 sys.exit(0 if ok else 1)

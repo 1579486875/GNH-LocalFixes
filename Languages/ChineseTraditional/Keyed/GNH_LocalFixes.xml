@@ -173,8 +173,8 @@
   <GNH_LocalFixes_Toggle_logSpamFilter_Desc>問題：幾處高頻日誌把整份日誌淹沒，真正的問題被埋掉。
 本項：改 4 個目標方法，把重複日誌替換掉。</GNH_LocalFixes_Toggle_logSpamFilter_Desc>
   <GNH_LocalFixes_Toggle_deepProfilerQuiet>DeepProfiler 拖日誌與記憶體（預設關閉）</GNH_LocalFixes_Toggle_deepProfilerQuiet>
-  <GNH_LocalFixes_Toggle_deepProfilerQuiet_Desc>問題：開著「詳細日誌」時，Verse.DeepProfiler 每次 LongEvent 都列印整棵呼叫樹，實測一局 14.5 小時產生 7,105 次呼叫記錄。
-本項：靜默它（關的是遊戲自帶剖析器，不修任何模組缺陷）。</GNH_LocalFixes_Toggle_deepProfilerQuiet_Desc>
+  <GNH_LocalFixes_Toggle_deepProfilerQuiet_Desc>問題：開啟詳細日誌後，遊戲內建 DeepProfiler 會持續列印呼叫樹並累積記憶體。
+本項：預設關閉；開啟後靜默內建效能剖析器，保留其餘日誌，代價是遊戲內剖析功能失效。</GNH_LocalFixes_Toggle_deepProfilerQuiet_Desc>
   <GNH_LocalFixes_Toggle_fixPawnScribeNull>【40】讀檔刷上百條 /fixPawn 報錯</GNH_LocalFixes_Toggle_fixPawnScribeNull>
   <GNH_LocalFixes_Toggle_fixPawnScribeNull_Desc>問題：「裸體評價」的 Fixation 元件無條件讀 fixPawn，而 1.6→1.7 遷移後這些引用解析不出來，每次讀檔固定刷報錯。
 本項：只在該值為 null 時跳過那次讀取，存檔格式不變。</GNH_LocalFixes_Toggle_fixPawnScribeNull_Desc>
@@ -184,8 +184,8 @@
 
     <GNH_LocalFixes_Group_Diagnostics>診斷工具（預設關閉）</GNH_LocalFixes_Group_Diagnostics>
     <GNH_LocalFixes_Toggle_ew2TranspilerProbe>詳細錯誤勘探（預設關閉）</GNH_LocalFixes_Toggle_ew2TranspilerProbe>
-    <GNH_LocalFixes_Toggle_ew2TranspilerProbe_Desc>問題：遊戲一閃就退、日誌裡一個字都沒有時，無法判斷是哪個 transpiler 改了同一個方法。
-本項：只讀勘探，列出目標方法的全部 transpiler 及其順序，不改任何行為。</GNH_LocalFixes_Toggle_ew2TranspilerProbe_Desc>
+    <GNH_LocalFixes_Toggle_ew2TranspilerProbe_Desc>問題：開火等路徑閃退且日誌無報錯時，難以判斷哪個 transpiler 改錯位置。
+本項：只讀取證，列出目標方法上的全部 transpiler 及順序；須重啟遊戲生效。</GNH_LocalFixes_Toggle_ew2TranspilerProbe_Desc>
     <GNH_LocalFixes_Toggle_ew2DeathPathRepair>【42】ExtraWeapon2 擊殺回呼兜底</GNH_LocalFixes_Toggle_ew2DeathPathRepair>
     <GNH_LocalFixes_Toggle_ew2DeathPathRepair_Desc>問題：該模組在擊殺回呼裡遍歷額外武器並逐個調原版方法，而上游生成失敗返回空角色時會拋空引用。
 本項：只攔這條空引用，武器邏輯不變。</GNH_LocalFixes_Toggle_ew2DeathPathRepair_Desc>
@@ -206,8 +206,8 @@
 本項：DefOf 未就緒時整段跳過，不再中斷 play-data 載入。</GNH_LocalFixes_Toggle_xiuxianCopyBookGuard_Desc>
 
   <GNH_LocalFixes_Toggle_pawnGenDeathProbe>世界生成期死亡取證（預設關閉）</GNH_LocalFixes_Toggle_pawnGenDeathProbe>
-  <GNH_LocalFixes_Toggle_pawnGenDeathProbe_Desc>問題：「某個派系的領袖怎麼都生不出來」這類疑難沒有現場資料。
-本項：只讀勘探，把該角色的種族、派系、每條 Hediff 與五項死亡判據結果寫進日誌，每行程最多 24 條。</GNH_LocalFixes_Toggle_pawnGenDeathProbe_Desc>
+  <GNH_LocalFixes_Toggle_pawnGenDeathProbe_Desc>問題：派系領袖反覆生成失敗時缺少現場資料。
+本項：只讀取證，把被判定死亡的新生殖民者的種族、派系、Hediff 與死亡判據寫入日誌，每行程最多 24 條。</GNH_LocalFixes_Toggle_pawnGenDeathProbe_Desc>
   <GNH_LocalFixes_Toggle_pawnGenRestorePartGuard>【53】世界生成期裝義體被誤判死亡</GNH_LocalFixes_Toggle_pawnGenRestorePartGuard>
   <GNH_LocalFixes_Toggle_pawnGenRestorePartGuard_Desc>問題：原版裝義體時會順手做一次死亡判定，可裝配還沒做完，角色當場被判死，派系領袖連生 120 次全敗。
 本項：只在「角色正在生成」時關掉那次多餘判定。</GNH_LocalFixes_Toggle_pawnGenRestorePartGuard_Desc>
@@ -285,15 +285,15 @@
   <GNH_LocalFixes_Toggle_rjwOrgasmPacing_Desc>問題：「更自然的性慾」接管 RJW 高潮計算後，性交次數為 0 時給一個永遠達不到的閾值，次數刷高後又只剩 12 tick 一輪，表現為鎖 0 或無限迴圈。
 本項：在它之後重算這兩個數，只修下限 0→1 與上限封頂兩個 bug。</GNH_LocalFixes_Toggle_rjwOrgasmPacing_Desc>
   <GNH_LocalFixes_Toggle_rjwOrgasmProbe>RJW 高潮取證（預設關閉）</GNH_LocalFixes_Toggle_rjwOrgasmProbe>
-  <GNH_LocalFixes_Toggle_rjwOrgasmProbe_Desc>問題：高潮數值異常時沒有現場資料，無法判斷是哪個環節算錯。
-本項：只讀勘探，在鏈路三處各掛一個取樣點，把當時的值原樣打進日誌，不 return false、不改任何欄位。</GNH_LocalFixes_Toggle_rjwOrgasmProbe_Desc>
-  <GNH_LocalFixes_Toggle_parsedIntLocator>定位「Parsed X as int」的來源檔案（預設關閉）</GNH_LocalFixes_Toggle_parsedIntLocator>
-  <GNH_LocalFixes_Toggle_parsedIntLocator_Desc>問題：約 40 條 Parsed 警告只知道欄位名、不知道來自哪個檔案，難定位。
-本項：純診斷，在小數解析時把「當前解析的 XML 檔案」一起打出來，不改變任何載入結果。</GNH_LocalFixes_Toggle_parsedIntLocator_Desc>
+  <GNH_LocalFixes_Toggle_rjwOrgasmProbe_Desc>問題：高潮節奏異常時缺少當下的數值，難以判斷哪一環算錯。
+本項：只讀取證，在高潮鏈路三處記錄輸入與結果，每種至多 15～40 條。</GNH_LocalFixes_Toggle_rjwOrgasmProbe_Desc>
+  <GNH_LocalFixes_Toggle_parsedIntLocator>定位「Parsed X as int」的來源（預設關閉）</GNH_LocalFixes_Toggle_parsedIntLocator>
+  <GNH_LocalFixes_Toggle_parsedIntLocator_Desc>問題：部分「Parsed X as int」警告只有欄位名，缺少來源檔案。
+本項：只讀診斷，在小數誤寫到整數欄位時同時記錄目前 XML 檔名。</GNH_LocalFixes_Toggle_parsedIntLocator_Desc>
 
   <GNH_LocalFixes_Toggle_allDiagnostics>全部診斷一起開（總控，預設關閉）</GNH_LocalFixes_Toggle_allDiagnostics>
-  <GNH_LocalFixes_Toggle_allDiagnostics_Desc>問題：四個只讀取證工具排查時常常要同時開兩三個，逐個點麻煩。
-本項：一鍵全開或全關；不替代各自開關，關掉它原來的勾選狀態不變。</GNH_LocalFixes_Toggle_allDiagnostics_Desc>
+  <GNH_LocalFixes_Toggle_allDiagnostics_Desc>問題：逐個開關診斷探針太麻煩。
+本項：一鍵全開或全關所有診斷探針（含衣物層探針）；子項全部開啟時總控自動勾選。</GNH_LocalFixes_Toggle_allDiagnostics_Desc>
   <GNH_LocalFixes_Toggle_backstoryTraitsNullGuard>【70】背景故事建立器一開啟就報空引用</GNH_LocalFixes_Toggle_backstoryTraitsNullGuard>
   <GNH_LocalFixes_Toggle_backstoryTraitsNullGuard_Desc>問題：該模組三個缺陷疊在一起，編輯器一開啟就拋空引用，「停用特性」「綁定特性」兩欄畫不出來。
 本項：讀盤後把仍是 null 的清單補成空清單，繪製前再兜一層。</GNH_LocalFixes_Toggle_backstoryTraitsNullGuard_Desc>
@@ -312,20 +312,12 @@
   <GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry>【75】原版光效覆蓋層貼圖變洋紅</GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry>
   <GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry_Desc>問題：Waylith 把原版「暗光/火焰/血族集會紅焰」三種覆蓋層的貼圖在資源就緒前就去讀，讀不到又照樣快取，於是永久顯示成洋紅方塊。
 本項：等資源就緒後重新載入這三張。</GNH_LocalFixes_Toggle_vanillaOverlayGraphicRetry_Desc>
-  <GNH_LocalFixes_Toggle_texAtlasProbe>【診斷】貼圖圖集斷點探針（預設關閉）</GNH_LocalFixes_Toggle_texAtlasProbe>
-  <GNH_LocalFixes_Toggle_texAtlasProbe_Desc>純診斷（默認關閉，只讀）。查「多圖集貼圖取不到」到底斷在哪一環：
-把 DataPath、虛擬層目錄、LoadAll 與 GetAllInFolder 的返回數、contentList 索引量一次打進日誌。
-只在資源就緒後跑一次，不改任何東西。要看結果就搜「【探針-圖集】」。</GNH_LocalFixes_Toggle_texAtlasProbe_Desc>
-  <GNH_LocalFixes_Toggle_apparelLayerProbe>【衣物層探針】記錄「不能一起穿」判定時的執行時資料</GNH_LocalFixes_Toggle_apparelLayerProbe>
-  <GNH_LocalFixes_Toggle_apparelLayerProbe_Desc>日誌裡出現一批「generated with apparel that cannot be worn together」時用的探針。
-
-現象：報的全是「圍裙 + 短裙」，但磁碟上 VAE_Apparel_Apron 的 layers 是 Middle、VAE_Apparel_Skirt 是 OnSkin。而 CanWearTogether 的第一關是「找共同層」，找不到就直接放行 —— 按程式碼根本不該報。
-
-★ 本項只在判定為「不能一起穿」時輸出一條，把兩件衣服的 defName、layers、bodyPartGroups、interfering 全打出來。
-
-★ 與其他診斷項不同，本項預設開啟：它只在罕見事件時輸出，而那個事件只在一次性生成大量派系領袖時出現，沒開就錯過現場了。
-
-★ 純唯讀：不改任何欄位，只多打幾行日誌。</GNH_LocalFixes_Toggle_apparelLayerProbe_Desc>
+  <GNH_LocalFixes_Toggle_texAtlasProbe>貼圖圖集斷點探針（預設關閉）</GNH_LocalFixes_Toggle_texAtlasProbe>
+  <GNH_LocalFixes_Toggle_texAtlasProbe_Desc>問題：1.7 多圖集貼圖讀取失敗時，難以區分是載入過早還是列舉鏈斷裂。
+本項：資源就緒後只讀取證一次，記錄目錄、貼圖數量與索引並給出判讀；搜尋日誌「【探針-圖集】」。</GNH_LocalFixes_Toggle_texAtlasProbe_Desc>
+  <GNH_LocalFixes_Toggle_apparelLayerProbe>衣物層探針（預設關閉）</GNH_LocalFixes_Toggle_apparelLayerProbe>
+  <GNH_LocalFixes_Toggle_apparelLayerProbe_Desc>問題：明明沒有共同層的衣物（如圍裙＋短裙）卻被報不能一起穿，日誌又缺少執行時資料。
+本項：只讀取證，在判定不能同穿時記錄兩件衣物的 defName、層、覆蓋部位與干擾組；預設關閉。</GNH_LocalFixes_Toggle_apparelLayerProbe_Desc>
   <GNH_LocalFixes_Toggle_graphicCollectionFallback>【圖集兜底】多圖集貼圖取不到（洋紅方塊）</GNH_LocalFixes_Toggle_graphicCollectionFallback>
   <GNH_LocalFixes_Toggle_graphicCollectionFallback_Desc>問題：1.7 上「一目錄多貼圖」的圖形取不到圖，顯示成洋紅方塊。
 本項：原版失敗時才介入 —— 反射枚舉虛擬層裡的檔案名，逐個單張直取再組裝回去。
