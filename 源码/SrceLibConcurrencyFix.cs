@@ -302,7 +302,9 @@ namespace GNH.LocalFixes
         /// <summary>
         /// 目标是否**完全**并发安全（作者自己修好了）。
         ///
-        /// 判据：**所有** ProbeFieldNames 里的字段，类型名或命名空间都含 "Concurrent"。
+        /// 判据：**所有** ProbeFieldNames 里的字段，其 `FieldType.Namespace` **恰等于** `System.Collections.Concurrent`。
+        /// （2026-12-19 主人拍板方案 B：不再按类型名 / 命名空间做子串匹配 —— 名字里含 "Concurrent" 的自制容器
+        ///   （如 `NonConcurrentDictionary`、`MyConcurrentWrapper`）并不保证线程安全，误退场会让真正的竞态失去保护。）
         /// 任何一个字段缺失 / 不是并发容器 → 返回 false（走装锁分支）。
         ///
         /// 不引用 SRCELib 任何类型 —— 只用反射读 FieldType。
@@ -328,10 +330,10 @@ namespace GNH.LocalFixes
                         return false;
                     }
                     Type ft = f.FieldType;
-                    bool isConcurrent =
-                        ft.Name.IndexOf("Concurrent", StringComparison.OrdinalIgnoreCase) >= 0
-                        || (ft.Namespace != null
-                            && ft.Namespace.IndexOf("Concurrent", StringComparison.OrdinalIgnoreCase) >= 0);
+                    // 2026-12-19 主人拍板方案 B：只认 .NET 官方并发集合命名空间（当前两版 SRCELib 的
+                    // activeComps / pawnsWithoutComp 都是 System.Collections.Concurrent.ConcurrentDictionary）。
+                    // 精确相等而不是子串 Contains —— 避免有人把字段换成名字像并发、实则普通的容器时误退场。
+                    bool isConcurrent = string.Equals(ft.Namespace, "System.Collections.Concurrent", StringComparison.Ordinal);
                     if (!isConcurrent)
                     {
                         return false;   // 只要有一个不是并发容器，就不退场
