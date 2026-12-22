@@ -50,6 +50,18 @@ namespace GNHSABodyPartFix
     //     · 改成「删掉 AI 翻译的缓存条目」→ 无效，它是运行时从云端拉译文，不落盘
     //   所以只能走「定期校正 + 反射」这条路。渲染是每帧，校正每 60 tick 一次，足够让后续渲染用上正确值。
     //
+    // ==========================================================================
+    // 【2026-12-22 独立巡检订正留痕】
+    // 上面「外星人完全不受影响」是 2026-12-13 当轮的事实，现已过时，保留原文作历史记录。
+    // 2026-12-22 实机 DEV: SA report 证明：AutoTranslator 后续把 adk.sar.alien / Wolfein /
+    // Passer / Koelime / Ayameduki / Miho 等外星种族及 SA 核心的 SizedApparel.* 逻辑字段
+    // 也写入了中文译文（BodyDef.partName/boneName/defaultHediffName/bodyPartOf、
+    // SkeletonDef.name、SizedApparelHediffDef.BodyPartOf 等）。Wolfein 报告曾全部位 none。
+    // 本组件只在 GameComponentTick 每 60 tick 修复 Human 与 SnowRabbit，**不覆盖 Wolfein**；
+    // 外星种族的根治是停用自动翻译对 SizedApparel.* 的注入（本轮已备份移除活动译文）。
+    // 因此：本组件继续作为 Human/SnowRabbit 的运行时兜底保留，绝不能拿它替代全种族治理。
+    // 本订正只改注释，不改任何编译后的 IL 与行为。
+    // ==========================================================================
     // 【自动让路】（三条，任一成立就什么都不做）
     //   1. 找不到 SA 的 `ApparelRecorderComp` → 该 pawn 直接跳过
     //   2. 找不到 `SizedApparelBodyPart` 或字段改名 → 反射返回 null → 记一条日志后跳过
