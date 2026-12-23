@@ -506,4 +506,24 @@
     <xpath>Defs/ThingDef[defName="TwilightChastityTechnology_LiquidNutrientPaste"]/../RimSimRestaurantExtension.Inventory.RestaurantProductDef[defName="RSR_PreparedFood"]/excludedThings[not(li[text()="TwilightChastityTechnology_LiquidNutrientPaste"])]</xpath>
     <value><li>TwilightChastityTechnology_LiquidNutrientPaste</li></value>
   </Operation>
+
+  <!-- ================================================================
+       K. Monolyn.MedievalChurch（墨诺灵：中世纪教会）× 两条专属背景故事
+          MNEG_UR31Apostle 与 MNEG_LordNobleBackstory 是 BackstoryDef，只写在
+          Story_Factions.xml 的 PawnKindDef.fixedAdultBackstories 里被点名使用，
+          原本就没有 spawnCategories，也没有写 shuffleable。1.7 的
+          BackstoryDef.shuffleable 默认 true，ConfigErrors() 于是在每次加载时
+          对两条各报一次「no spawn categories」。
+
+          修法：只给这两条补 shuffleable=false。没有 spawnCategories 本来就
+          不可能被随机抽中，补上只是让配置自检通过，不改派系、角色生成或
+          任何数值；两条 BackstoryDef 任意一条不存在时该条不成立，整段跳过。
+       ================================================================ -->
+  <Operation Class="PatchOperationAdd">
+    <success>Always</success>
+    <xpath>Defs/BackstoryDef[(defName="MNEG_UR31Apostle" or defName="MNEG_LordNobleBackstory") and not(shuffleable)]</xpath>
+    <value>
+      <shuffleable>false</shuffleable>
+    </value>
+  </Operation>
 </Patch>
