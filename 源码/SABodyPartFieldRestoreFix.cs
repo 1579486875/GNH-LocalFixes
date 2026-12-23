@@ -664,4 +664,99 @@ namespace GNHSABodyPartFix
             }
         }
     }
+
+    // ==========================================================================
+    // 【2026-12-23 长期防护】原生 SkeletonDef 中文注入的启动期还原（全种族）
+    // ==========================================================================
+    //
+    // 原版若干 SA 种族扩展（aya人工种族SA、NL体型兼容、希尔薇SA、战舰少女SA）
+    // 自带 ChineseSimplified\DefInjected\SizedApparel.SkeletonDef\*.xml，把骨骼的
+    // name 字段直接翻成「阴道」「乳房」「乳房2」「肛门」「阴茎」「睾丸」「腹部」「阴毛」。
+    // 这些是原生 DefInjected 注入，不是 AutoTranslator 运行时的 MemoryDrop，故
+    // AutoTranslatorSAFieldGuard 拦不到；SA 的 Skeleton.FindBone("Vagina") 会返回 null。
+    // 本类在 StaticConstructorOnStartup（全部 Def 和语言已加载、地图尚未创建）时，只对
+    // SizedApparel.SkeletonDef 里的中文骨骼名做确定性逆向还原。只改名字，不动坐标/部位/贴图。
+    // 纯反射、无第三方编译引用；SA 缺席或开关关闭时安静跳过；未知中文名保持原样不猜。
+    // ==========================================================================
+    [StaticConstructorOnStartup]
+    public static class SAFixNativeSkeletonGuard
+    {
+        private static readonly Dictionary<string, string> RestoreMap = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            { "阴道", "Vagina" }, { "乳房", "Breasts" }, { "乳房2", "Breasts2" }, { "肛门", "Anus" },
+            { "阴茎", "Penis" }, { "睾丸", "Balls" }, { "腹部", "Belly" }, { "阴毛", "PubicHair" },
+        };
+
+        static SAFixNativeSkeletonGuard()
+        {
+            try
+            {
+                if (!GNH.LocalFixes.LocalFixesMod.IsFixEnabled("saBodyPartFieldRestore")) return;
+                Type defType = GenTypes.GetTypeInAnyAssembly("SizedApparel.SkeletonDef");
+                if (defType == null) return;
+                Type dbType = typeof(DefDatabase<>).MakeGenericType(new Type[] { defType });
+                PropertyInfo allProp = dbType.GetProperty("AllDefsListForReading", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+                if (allProp == null)
+                {
+                    Log.Warning("[SAFixNative] 找不到 SkeletonDef 数据库，跳过原生骨骼名还原。");
+                    return;
+                }
+                IList defs = allProp.GetValue(null, null) as IList;
+                if (defs == null) return;
+                int fixedCount = 0;
+                for (int i = 0; i < defs.Count; i++)
+                {
+                    object def = defs[i];
+                    if (def == null) continue;
+                    IList skeletons = GetMember(def, "skeletons") as IList;
+                    if (skeletons == null) continue;
+                    for (int s = 0; s < skeletons.Count; s++)
+                    {
+                        object skel = skeletons[s];
+                        if (skel == null) continue;
+                        IList bones = GetMember(skel, "Bones") as IList;
+                        if (bones == null) continue;
+                        for (int b = 0; b < bones.Count; b++)
+                        {
+                            object bone = bones[b];
+                            if (bone == null) continue;
+                            string name = GetMember(bone, "name") as string;
+                            string en;
+                            if (string.IsNullOrEmpty(name) || !RestoreMap.TryGetValue(name, out en)) continue;
+                            FieldInfo field = bone.GetType().GetField("name", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                            if (field != null)
+                            {
+                                field.SetValue(bone, en);
+                                fixedCount++;
+                            }
+                        }
+                    }
+                }
+                if (fixedCount > 0)
+                    Log.Message("[GNH LocalFixes] SA 原生骨骼名还原：已修复 " + fixedCount.ToString() + " 个被 DefInjected 翻成中文的 SkeletonDef.name（全种族，仅名称）。");
+                else
+                    Log.Message("[GNH LocalFixes] SA 原生骨骼名还原：未发现需要还原的中文骨骼名。");
+            }
+            catch (Exception ex)
+            {
+                Log.Warning("[GNH LocalFixes] SA 原生骨骼名还原失败（已跳过，不影响其它补丁）：" + ex.Message);
+            }
+        }
+
+        /// <summary>同时取字段或属性，兼容作者把 name/Bones/skeletons 从字段改成属性。</summary>
+        private static object GetMember(object inst, string name)
+        {
+            if (inst == null) return null;
+            Type t = inst.GetType();
+            while (t != null)
+            {
+                FieldInfo f = t.GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                if (f != null) return f.GetValue(inst);
+                PropertyInfo p = t.GetProperty(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                if (p != null && p.CanRead) return p.GetValue(inst, null);
+                t = t.BaseType;
+            }
+            return null;
+        }
+    }
 }

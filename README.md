@@ -278,6 +278,8 @@ About.xml 里已经写好了 `loadAfter`，游戏的自动排序基本能处理�
 
 **2026-12-22 独立巡检订正**：`SA 身体部位字段恢复` 组件只处理 **Human 与 SnowRabbit**，不能覆盖 Wolfein 等外星种族。AutoTranslator 后续版本已把外星种族的 SA 逻辑字段也写入中文译文，需在自动翻译侧停用 `SizedApparel.*` 逻辑字段译文；详见 `源码/SABodyPartFieldRestoreFix.cs` 文件头订正留痕。本条仅订正文档，不改组件行为。
 
+**2026-12-23 长期防护升级**：在既有 `saBodyPartFieldRestore` 开关下新增 `AutoTranslatorSAFieldGuard`（源码 `源码/AutoTranslatorSAFieldGuardFix.cs`）：在 AutoTranslator 4.6 的 `ApplyDefBatch` 运行时内存注入入口，仅丢弃 `SizedApparel.*` 的结构字段（partName/boneName/defaultHediffName/bodyPartOf/customPath/defNameOverride/name/hediffName/varName/newHediffName/bodyPartName 等），保留 label/description 的自动翻译；Human/SnowRabbit 的每 60 tick 恢复仍作二道兜底。AutoTranslator 不在场或改版时反射自动让路。版本 1.4.95。另在 `StaticConstructorOnStartup` 由 `SAFixNativeSkeletonGuard` 还原原生 DefInjected 翻成中文的 `SkeletonDef.name`（全种族：aya人工种族SA/NL体型兼容/希尔薇SA/战舰少女SA 等，只恢复骨骼名，不动坐标/贴图）。
+
 > **★ 改动要重启游戏才生效。** 补丁一旦挂上就没法中途摘掉 —— 这个界面决定的是
 > 「下次启动游戏时装哪几项」，而不是运行时动态开关。改完请正常退出重进。
 

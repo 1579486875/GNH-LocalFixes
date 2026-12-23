@@ -943,7 +943,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 "SA 身体部位字段被 AI 翻译写坏（原独立 SA 修复，已并入）",
                 "AI 翻译把 Sized Apparel 的枚举/字段/骨骼名注入成中文后，智人阴部、阴茎不绘制，睾丸错位到躯干；乳房看似正常。\r\n\r\n"
                 + "本项按五个体型固定的骨骼与部位顺序，先在偏移计算前恢复被翻译的骨骼名/部位字段并补回骨骼绑定。"
-                + "只对 Human 与 SnowRabbit 生效（各用独立原始骨骼/部位表），其它外星人零影响；找不到 SA 类型、字段变化或非目标种族自动跳过；字段未污染时不写入。"
+                + "只对 Human 与 SnowRabbit 生效（各用独立原始骨骼/部位表）；另在启动时还原原生 DefInjected 翻成中文的 SkeletonDef 骨骼名（aya/NL/希尔薇/战舰少女等全种族），并挂 AutoTranslator 4.6 运行时内存注入入口守卫，拦截所有 SizedApparel.* 的结构字段（保留 label/description 机翻）；AutoTranslator 不在场或改版/字段未污染时安静跳过零写入。"
                 + "原独立模组 gnh.cn.cys.sabodypartfix 已停止开发并推荐停用，由本项接管。"),
 
             new Entry("keepLeaderTitle", GroupBehaviour,
@@ -1066,12 +1066,12 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
 
             new Entry("xmlConfigErrorCleanup", GroupXmlPatches,
                 "【33】配置自检噪音 + 字段级清理",
-                "一个文件里装着 9 节彼此独立的小修复（文件内用 A~I 编号，不用【N】—— 那会和全局修复编号撞车）："
+                "一个文件里装着 10 节彼此独立的小修复（文件内用 A~J 编号，不用【N】—— 那会和全局修复编号撞车）："
                 + "A 量子温控设备的通行性与射击/视线豁免、B softresin 被当成可装备物、"
                 + "C Sex_MC_UAP 标签里的方括号（问题出在汉化，不在模组本身）、"
                 + "D LT 贞操带/胸罩漏写耐久与可燃、E 两个基因分类的显示优先级撞号、"
                 + "F OA 会计记录写了不存在的字段、G 三条指向「本机不存在的 def」的交叉引用、"
-                + "H 缇瓦莱特两件贞操装备引用的缺失层补回、I 无限精液工坊漏加载的 PleasureDamage 伤害定义补回。"
+                + "H 缇瓦莱特两件贞操装备引用的缺失层补回、I 无限精液工坊漏加载的 PleasureDamage 伤害定义补回、J 餐厅套餐排除不能原版进食的营养凝胶（保留其物品、分类与原套餐算法）。"
                 + "\n\n每节都自带「目标不存在就整段不执行」的守卫，所以哪个模组没装都不会刷红字。",
                 xmlPatchFile: "ConfigErrorCleanup.xml"),
 

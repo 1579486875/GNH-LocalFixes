@@ -610,6 +610,11 @@ namespace GNH.LocalFixes
             // 本包已 loadAfter LH，构造到这里时它的 CanvasScale.Postfix 已就位；只包一层来源判定，不改其 DLL。
             TryInstall("lhBodyTypesOwnTextureOnly", "LHBodyTypesTextureScopeFix",
                 LHBodyTypesTextureScopeFix.Install);
+            // 2026-12-23 加：AutoTranslator 4.6 运行时内存注入的 SA 结构字段防护（同属 saBodyPartFieldRestore 开关；
+            // 外星星长期依赖的译文目录清理升级为自有补丁，保留 label/description 机翻）。
+            TryInstall("saBodyPartFieldRestore", "AutoTranslatorSAFieldGuard",
+                AutoTranslatorSAFieldGuard.Install);
+
             TryInstall("ritualObligationId", "RitualObligationIdFix",
                 RitualObligationIdFix.Install);
 

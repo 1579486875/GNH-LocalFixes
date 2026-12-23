@@ -479,4 +479,31 @@
     </match>
   </Operation>
 
+  <!-- ================================================================
+       J. RimSMF:Restaurant 边缘餐厅 × 缇瓦莱特贞操科技
+          工坊 3807662479 / RJW_玩法_缇瓦莱特贞操科技（lt.twilightchastitytechnology）
+
+          营养凝胶（TwilightChastityTechnology_LiquidNutrientPaste）的 ThingDef
+          上了 FoodMeals 分类，却没有 ingestible —— 不能走原版进食。
+          RSR 的 RSR_PreparedFood 在 deliveryMode=Consume、非 ingredientsOnly 时，
+          会对 Allows 命中的每个 FoodMeals 物检查 ingestible；于是开发者日志报
+          「RSR_PreparedFood：TwilightChastityTechnology_LiquidNutrientPaste 不能执行原版进食」，
+          而且若被选为套餐，顾客也无法正常吃。
+
+          修法：只把这一件不能吃的物品从 RSR_PreparedFood 的候选范围排除，
+          不动它的分类、不添加 ingestible、不改 RSR 的套餐算法，其他餐食照旧。
+          两条操作都带目标 ThingDef 存在性守卫并幂等；两模组任一缺席即不执行。
+       ================================================================ -->
+  <Operation Class="PatchOperationAdd">
+    <success>Always</success>
+    <xpath>Defs/ThingDef[defName="TwilightChastityTechnology_LiquidNutrientPaste"]/../RimSimRestaurantExtension.Inventory.RestaurantProductDef[defName="RSR_PreparedFood" and not(excludedThings)]</xpath>
+    <value>
+      <excludedThings><li>TwilightChastityTechnology_LiquidNutrientPaste</li></excludedThings>
+    </value>
+  </Operation>
+  <Operation Class="PatchOperationAdd">
+    <success>Always</success>
+    <xpath>Defs/ThingDef[defName="TwilightChastityTechnology_LiquidNutrientPaste"]/../RimSimRestaurantExtension.Inventory.RestaurantProductDef[defName="RSR_PreparedFood"]/excludedThings[not(li[text()="TwilightChastityTechnology_LiquidNutrientPaste"])]</xpath>
+    <value><li>TwilightChastityTechnology_LiquidNutrientPaste</li></value>
+  </Operation>
 </Patch>
