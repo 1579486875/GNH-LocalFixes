@@ -161,6 +161,7 @@ namespace GNH.LocalFixes
             {
                 Type templateType = AccessTools.TypeByName("BackstoryConstructor.BackstoryTemplate");
                 Type windowType = AccessTools.TypeByName("BackstoryConstructor.Window_BackstoryConstructor");
+                Type utilityType = AccessTools.TypeByName("BackstoryConstructor.Utility");
 
                 if (templateType == null && windowType == null)
                 {
@@ -195,12 +196,36 @@ namespace GNH.LocalFixes
                     }
                 }
 
+                // ── 2026-12-23 补充：生成背景故事前剔除模板里已不存在的特质引用 ─────────
+                //   旧模板可能保留已删模组（如 NMM_Exhibitionist）的 forcedTraits / disallowedTraits。
+                //   Utility..cctor 逐模板调用 MakeBackstoryDef；作者对每项直接 TraitDef.Named，
+                //   缺失特质会打 ERROR 并继续生成带 null def 的 BackstoryTrait。这里只在生成入口
+                //   过滤“当前 TraitDef 表中不存在”的字符串；有效项、模板、其它配置原样保留。
+                if (utilityType != null && templateType != null
+                    && forcedTraitsField != null && disallowedTraitsField != null)
+                {
+                    MethodInfo make = AccessTools.Method(utilityType, "MakeBackstoryDef", new Type[] { templateType });
+                    if (make != null)
+                    {
+                        LocalFixesMod.HarmonyInstance.Patch(
+                            make,
+                            prefix: new HarmonyMethod(typeof(BackstoryConstructorTraitsFix)
+                                .GetMethod(nameof(MakeBackstoryDefPrefix),
+                                    BindingFlags.Static | BindingFlags.NonPublic)));
+                        any = true;
+                    }
+                    else
+                    {
+                        Log.Warning("[GNH LocalFixes] 找不到 BackstoryConstructor.Utility.MakeBackstoryDef"
+                            + "（可能作者改版），模板悬空特质过滤未安装。");
+                    }
+                }
+
                 // ── 第二道防线：绘制时把 null 换成空列表 ──────────────────────
                 if (windowType != null)
                 {
                     // Utility.Traits 是「点 + 时能选什么」的来源，绘制前要清洗它，
                     // 所以先把字段反射到手（类型不在场就留 null，清洗时自动跳过）。
-                    Type utilityType = AccessTools.TypeByName("BackstoryConstructor.Utility");
                     if (utilityType != null)
                     {
                         utilityTraitsField = AccessTools.Field(utilityType, "Traits");
@@ -244,6 +269,59 @@ namespace GNH.LocalFixes
                 // 绝不让本项修复连累其它 76 项。
                 Log.Warning("[GNH LocalFixes] 「背景故事特性空引用」修复安装失败，本项不生效：" + ex);
             }
+        }
+
+        /// <summary>
+        /// MakeBackstoryDef Prefix：只剔除模板 forcedTraits/disallowedTraits 中当前 TraitDef 表
+        /// 已不存在的名称，避免旧配置（如 NMM_Exhibitionist）触发 TraitDef.Named 报错与空引用。
+        /// 有效条目、原列表对象和其它模板字段均保留；结构变化或异常时安静放行。
+        /// </summary>
+        private static void MakeBackstoryDefPrefix(object __0)
+        {
+            if (__0 == null || forcedTraitsField == null || disallowedTraitsField == null) return;
+            try
+            {
+                HashSet<string> valid = new HashSet<string>(StringComparer.Ordinal);
+                List<TraitDef> all = DefDatabase<TraitDef>.AllDefsListForReading;
+                if (all == null) return;
+                for (int i = 0; i < all.Count; i++)
+                {
+                    TraitDef td = all[i];
+                    if (td != null && !string.IsNullOrEmpty(td.defName)) valid.Add(td.defName);
+                }
+                int removedForced = CleanDanglingTraitRefs(forcedTraitsField.GetValue(__0) as List<string>, valid);
+                int removedBanned = CleanDanglingTraitRefs(disallowedTraitsField.GetValue(__0) as List<string>, valid);
+                if (removedForced + removedBanned > 0)
+                {
+                    Log.Message("[GNH LocalFixes] 背景故事模板「" + (__0.GetType().GetField("defName") != null
+                        ? (Convert.ToString(__0.GetType().GetField("defName").GetValue(__0)) ?? "?") : "?")
+                        + "」已剔除 " + (removedForced + removedBanned).ToString()
+                        + " 个当前不存在的特质引用（强制 " + removedForced.ToString()
+                        + " / 禁用 " + removedBanned.ToString() + "）；其余配置保留。");
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warning("[GNH LocalFixes] 背景故事模板悬空特质过滤失败（原样放行）：" + ex.Message);
+            }
+        }
+
+        /// <summary>原地清理列表里解析后 TraitDef.defName 不在有效集合中的项，返回移除数量。</summary>
+        private static int CleanDanglingTraitRefs(List<string> list, HashSet<string> valid)
+        {
+            if (list == null || list.Count == 0) return 0;
+            int removed = 0;
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                string item = list[i];
+                string name = string.IsNullOrEmpty(item) ? "" : item.Split('~')[0].Replace(" ", "").Trim();
+                if (name.Length == 0 || !valid.Contains(name))
+                {
+                    list.RemoveAt(i);
+                    removed++;
+                }
+            }
+            return removed;
         }
 
         /// <summary>

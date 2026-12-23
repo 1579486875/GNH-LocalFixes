@@ -529,7 +529,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "\n\n"
                 + "实测本机配置里 1,074 个模板**一个都没有**这两个键。「新建」出来的模板反而没事 —— 那条路径会显式 new 出两个列表。"
                 + "\n\n"
-                + "本项做两件事：读完盘后把仍是 null 的字段补成空列表（治本，之后游戏自己写盘就会把键写进去）；绘制前再把 null 参数换成空列表（第二道防线）。空列表与「没有禁用/绑定特性」语义完全一致，**不改动任何既有数据**。"
+                + "本项做三件事：① 读完盘后把仍是 null 的字段补成空列表（治本，之后游戏自己写盘就会把键写进去）；② 绘制前再把 null 参数换成空列表（第二道防线）；③ 生成背景故事前，只剔除模板 forcedTraits/disallowedTraits 中当前 TraitDef 表已不存在的名称（如旧 NMM_Exhibitionist 引用），不再触发 TraitDef.Named 报错/空引用；有效特质、模板与其他数据原样保留。"
                 + "\n\n"
                 + "找不到这个模组就安静跳过，不影响其它功能。"),
 
@@ -943,7 +943,7 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 "SA 身体部位字段被 AI 翻译写坏（原独立 SA 修复，已并入）",
                 "AI 翻译把 Sized Apparel 的枚举/字段/骨骼名注入成中文后，智人阴部、阴茎不绘制，睾丸错位到躯干；乳房看似正常。\r\n\r\n"
                 + "本项按五个体型固定的骨骼与部位顺序，先在偏移计算前恢复被翻译的骨骼名/部位字段并补回骨骼绑定。"
-                + "只对 Human 与 SnowRabbit 生效（各用独立原始骨骼/部位表）；另在启动时还原原生 DefInjected 翻成中文的 SkeletonDef 骨骼名（aya/NL/希尔薇/战舰少女等全种族），并挂 AutoTranslator 4.6 运行时内存注入入口守卫，拦截所有 SizedApparel.* 的结构字段（保留 label/description 机翻）；AutoTranslator 不在场或改版/字段未污染时安静跳过零写入。"
+                + "只对 Human 与 SnowRabbit 生效（各用独立原始骨骼/部位表）；另在启动时还原原生 DefInjected 翻成中文的 SkeletonDef 骨骼名（aya/NL/希尔薇/战舰少女等全种族），并挂 AutoTranslator 4.6 运行时内存注入入口守卫，拦截已确认的 SizedApparel.* 逻辑字段（partName/boneName/defaultHediffName/bodyPartOf/customPath 等11类与 SkeletonDef.name；保留 label/description 机翻）；AutoTranslator 不在场或改版/字段未污染时安静跳过零写入。"
                 + "原独立模组 gnh.cn.cys.sabodypartfix 已停止开发并推荐停用，由本项接管。"),
 
             new Entry("keepLeaderTitle", GroupBehaviour,

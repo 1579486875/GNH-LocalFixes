@@ -723,10 +723,8 @@ namespace GNHSABodyPartFix
                             string name = GetMember(bone, "name") as string;
                             string en;
                             if (string.IsNullOrEmpty(name) || !RestoreMap.TryGetValue(name, out en)) continue;
-                            FieldInfo field = bone.GetType().GetField("name", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                            if (field != null)
+                            if (SetMember(bone, "name", en))
                             {
-                                field.SetValue(bone, en);
                                 fixedCount++;
                             }
                         }
@@ -757,6 +755,31 @@ namespace GNHSABodyPartFix
                 t = t.BaseType;
             }
             return null;
+        }
+
+        /// <summary>按名称写回字段或可写属性，兼容作者把 Bone.name 从字段改成属性。</summary>
+        private static bool SetMember(object inst, string name, object value)
+        {
+            if (inst == null) return false;
+            Type t = inst.GetType();
+            while (t != null)
+            {
+                FieldInfo f = t.GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                if (f != null)
+                {
+                    if (f.IsInitOnly) return false;
+                    f.SetValue(inst, value);
+                    return true;
+                }
+                PropertyInfo p = t.GetProperty(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                if (p != null && p.CanWrite && p.GetIndexParameters().Length == 0)
+                {
+                    p.SetValue(inst, value, null);
+                    return true;
+                }
+                t = t.BaseType;
+            }
+            return false;
         }
     }
 }
