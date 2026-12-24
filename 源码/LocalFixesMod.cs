@@ -610,6 +610,11 @@ namespace GNH.LocalFixes
             // 本包已 loadAfter LH，构造到这里时它的 CanvasScale.Postfix 已就位；只包一层来源判定，不改其 DLL。
             TryInstall("lhBodyTypesOwnTextureOnly", "LHBodyTypesTextureScopeFix",
                 LHBodyTypesTextureScopeFix.Install);
+            // 【81】Rimefeller 的 HugsLib 重载 Postfix 在后台线程调用 MainTabWindow_Architect.CacheDesPanels()，
+            // 触发建筑师面板懒加载在非主线程读取贴图（12 条 ERROR）并引发 BAM 的反射异常。
+            // 非主线程调用时延后到主线程收尾时原样重放，不改 Rimefeller 本体。
+            TryInstall("rimefellerReloadOnMainThread", "RimefellerReloadThreadFix",
+                RimefellerReloadThreadFix.Install);
             // 2026-12-23 加：AutoTranslator 4.6 运行时内存注入的 SA 结构字段防护（同属 saBodyPartFieldRestore 开关；
             // 外星星长期依赖的译文目录清理升级为自有补丁，保留 label/description 机翻）。
             TryInstall("saBodyPartFieldRestore", "AutoTranslatorSAFieldGuard",

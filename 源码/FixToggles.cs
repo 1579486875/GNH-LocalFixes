@@ -935,6 +935,12 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "本项：仅放行 LH 自身贴图使用原放大逻辑，其他模组的贴图保持原尺寸；不改 LH 文件，未启用 LH 或关闭本项时不介入。",
                 "GNH.LocalFixes.LHBodyTypesTextureScopeFix"),
 
+            new Entry("rimefellerReloadOnMainThread", GroupCompat,
+                "【81】Rimefeller 经 HugsLib 在后台线程刷新建筑师面板导致跨线程报错",
+                "问题：Rimefeller（工坊 1321849735）给 HugsLib 的 LoadReloadInitialize 挂的 Postfix 会在后台线程执行，最后调用 MainTabWindow_Architect.CacheDesPanels()，触发建筑师面板懒加载与管线拆除按钮的贴图读取，造成 12 条「Tried to get a resource … from a different thread」ERROR 和 1 条 [BAM Tab Manager] 反射异常（共 13 条）。\n"
+                + "本项：仅当该 Postfix 不在主线程时跳过，并用 LongEventHandler.ExecuteWhenFinished 排到主线程收尾时原样重放；Rimefeller 的分类归整、建筑师面板刷新和其它模组的补丁都不变。未启用 Rimefeller、目标签名变化或玩家关闭本项时不介入。",
+                "GNH.LocalFixes.RimefellerReloadThreadFix"),
+
             // ---------------- 行为与设置 ----------------
             // ── 2026-12-18 合并原独立「GNH-SA 身体部位字段修复」为统一开关（不占修复编号）──
             //    保留 GNHSABodyPartFix.SAFixGameComponent / SAFixMapComponent 全名，旧存档组件引用可解析。
@@ -1505,6 +1511,8 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
             { "saBodyPartFieldRestore", "otyoty.sizedapparel" },
             // 【80】目标类型 SizedApparelBodyTypes.CanvasScale 属于 LordHades 的 LH 胸腹扩展。
             { "lhBodyTypesOwnTextureOnly", "hades.SizedApparelBodyTypes" },
+            // 【81】目标方法 Rimefeller.RimefellerMod.Postfix 属于 Dubs Rimefeller（工坊 1321849735）。
+            { "rimefellerReloadOnMainThread", "Dubwise.Rimefeller" },
         };
 
         /// <summary>

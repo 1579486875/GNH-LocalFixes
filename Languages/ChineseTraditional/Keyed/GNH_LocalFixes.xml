@@ -334,4 +334,7 @@
   <GNH_LocalFixes_Toggle_lhBodyTypesOwnTextureOnly>【80】LH 胸腹擴展誤放大其他種族高清 SA 貼圖</GNH_LocalFixes_Toggle_lhBodyTypesOwnTextureOnly>
   <GNH_LocalFixes_Toggle_lhBodyTypesOwnTextureOnly_Desc>問題：LH 胸腹擴展把其他種族正常的 1024／1200 像素等高清 SA 部件誤當成自身大畫布，按寬度÷512放大，導致雪兔等胸部、臀部與對位異常。
 本項：僅放行 LH 自身貼圖使用原放大邏輯，其他模組的貼圖保持原尺寸；不改 LH 檔案，未啟用 LH 或關閉本項時不介入。</GNH_LocalFixes_Toggle_lhBodyTypesOwnTextureOnly_Desc>
+  <GNH_LocalFixes_Toggle_rimefellerReloadOnMainThread>【81】Rimefeller 經 HugsLib 在背景執行緒重新整理建築師面板導致跨執行緒報錯</GNH_LocalFixes_Toggle_rimefellerReloadOnMainThread>
+  <GNH_LocalFixes_Toggle_rimefellerReloadOnMainThread_Desc>問題：Rimefeller（工作坊 1321849735）給 HugsLib 的 LoadReloadInitialize 掛的 Postfix 會在背景執行緒執行，最後呼叫 MainTabWindow_Architect.CacheDesPanels()，觸發建築師面板延遲載入與管線拆除按鈕的貼圖讀取，造成 12 條「Tried to get a resource … from a different thread」ERROR 和 1 條 [BAM Tab Manager] 反射例外（共 13 條）。
+本項：僅當該 Postfix 不在主執行緒時跳過，並用 LongEventHandler.ExecuteWhenFinished 排到主執行緒收尾時原樣重播；Rimefeller 的分類整理、建築師面板重新整理和其它模組的補丁都不變。未啟用 Rimefeller、目標簽名變更或玩家關閉本項時不介入。</GNH_LocalFixes_Toggle_rimefellerReloadOnMainThread_Desc>
 </LanguageData>
