@@ -938,8 +938,14 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
             new Entry("rimefellerReloadOnMainThread", GroupCompat,
                 "【81】Rimefeller 经 HugsLib 在后台线程刷新建筑师面板导致跨线程报错",
                 "问题：Rimefeller（工坊 1321849735）给 HugsLib 的 LoadReloadInitialize 挂的 Postfix 会在后台线程执行，最后调用 MainTabWindow_Architect.CacheDesPanels()，触发建筑师面板懒加载与管线拆除按钮的贴图读取，造成 12 条「Tried to get a resource … from a different thread」ERROR 和 1 条 [BAM Tab Manager] 反射异常（共 13 条）。\n"
-                + "本项：仅当该 Postfix 不在主线程时跳过，并用 LongEventHandler.ExecuteWhenFinished 排到主线程收尾时原样重放；Rimefeller 的分类归整、建筑师面板刷新和其它模组的补丁都不变。未启用 Rimefeller、目标签名变化或玩家关闭本项时不介入。",
+                + "本项：仅当该 Postfix 不在主线程时跳过，并用 LongEventHandler.ExecuteWhenFinished 排到主线程收尾再处理；若重放时仍处于启动期（Current.Game == null，尚无进行中的游戏），跳过本次重放以避免无游戏时刷新建筑师面板触发 BAM 的启动期空引用（Rimefeller 建筑分类已由其 1.7 定义自带，不受影响）；运行中发生定义重载时仍原样重放其分类归整与面板刷新。其它模组的补丁不变；未启用 Rimefeller、目标签名变化或玩家关闭本项时不介入。",
                 "GNH.LocalFixes.RimefellerReloadThreadFix"),
+
+            new Entry("lovePartnerNullRelationsGuard", GroupCompat,
+                "【82】ShameAndDesire 机械族无社交关系追踪器导致原版恋人查询空引用",
+                "问题：ShameAndDesire（核心/不忠等）在机械族目击或互动时直接调用原版 LovePartnerRelationUtility 的恋人查询；机械族没有社交关系追踪器（pawn.relations == null），原版查询直接解引用引发 NullReferenceException——2026-12-26 实测一次目击连刷 19 条 ERROR（LovePartnerRelationExists ×15、HasAnyLovePartner ×4），目击反应链被打断。\n"
+                + "本项：仅当传入的 Pawn 或其 relations 为 null 时，把 LovePartnerRelationExists / ExLovePartnerRelationExists / HasAnyLovePartner 按「没有恋人／前任」返回 false；正常 Pawn 一律走原逻辑，不改 S&D 与游戏本体文件，不吞其他异常。未启用 S&D 或关闭本项时不介入。",
+                "GNH.LocalFixes.LovePartnerNullRelationsGuard"),
 
             // ---------------- 行为与设置 ----------------
             // ── 2026-12-18 合并原独立「GNH-SA 身体部位字段修复」为统一开关（不占修复编号）──
@@ -1513,6 +1519,8 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
             { "lhBodyTypesOwnTextureOnly", "hades.SizedApparelBodyTypes" },
             // 【81】目标方法 Rimefeller.RimefellerMod.Postfix 属于 Dubs Rimefeller（工坊 1321849735）。
             { "rimefellerReloadOnMainThread", "Dubwise.Rimefeller" },
+            // 【82】调用点分布在 ShameAndDesire 五件套（核心/不忠/暴露/后宫/癖好）；任一子包在场都算目标可用（AnyModActive 支持 ; 分隔）。
+            { "lovePartnerNullRelationsGuard", "eagleowl.sd.core;eagleowl.sd.infidelity;eagleowl.sd.exposure;eagleowl.sd.harem;eagleowl.sd.preferences" },
         };
 
         /// <summary>

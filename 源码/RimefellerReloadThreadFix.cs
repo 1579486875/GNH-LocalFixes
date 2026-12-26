@@ -154,10 +154,29 @@ namespace GNH.LocalFixes
         /// <summary>
         /// 主线程重放：重新走一遍被 Harmony 标记的 RimefellerMod.Postfix()（此时 IsInMainThread 为 true，原方法本体执行）。
         /// 只允许排一次；任何异常只记一次警告，不向外抛到 LongEventHandler 的主线程收尾循环。
+        /// 2026-12-26 起：若重放时仍处于启动期（Current.Game == null，尚无进行中的游戏），跳过本次重放。
         /// </summary>
         private static void ReplayOnMainThread()
         {
             Interlocked.Exchange(ref replayScheduled, 0);
+
+            // 2026-12-26【81-P2】无游戏时不刷新建筑师面板：
+            // HugsLib 的 LoadReloadInitialize 在启动加载长事件收尾执行，此时 Current.Game 为 null。继续调用原
+            // Postfix 的 CacheDesPanels()，会走到 BamTabMover.CacheDesPanelsPostfix → BetterArchitect 反射
+            // → DesignationCategoryDef.ResolvedAllowedDesignators 首行 Current.Game.Rules → 空引用（BAM 的
+            // 1 条 TargetInvocationException，2026-12-26 20:11:00 实测仍在）。
+            // 实测 Rimefeller 1.2.2086（1.7 定义）：47 个非抽象 ThingDef 中 30 个本来就继承 Rimefeller 分类
+            // （与目标相同，原循环不碰），16 个分类为 null（原循环也跳过），唯一会被原循环改写的是油污
+            // Filth_OilSlick（不可拆除的地面类油污，designationCategory 写成空串）。无游戏时既不建
+            // 建筑师面板也不需要暴露该油污；跳过整段重放不会丢失任何正常建筑的分类归属。
+            // 若以后在运行中的游戏里发生定义重载（Current.Game != null），下面的原 Postfix 仍照常重放，
+            // 保留作者「归类 + 刷新建筑师面板」的原逻辑；玩家关闭【81】时本类根本不安装。
+            if (Current.Game == null)
+            {
+                LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【81】重放时尚无进行中的游戏（Current.Game == null）：跳过 Rimefeller 重载回调，避免无游戏时刷新建筑师面板触发 BAM 启动期空引用；其建筑分类已由 Rimefeller 定义自带。");
+                return;
+            }
+
             try
             {
                 MethodInfo method = targetPostfix;

@@ -615,6 +615,11 @@ namespace GNH.LocalFixes
             // 非主线程调用时延后到主线程收尾时原样重放，不改 Rimefeller 本体。
             TryInstall("rimefellerReloadOnMainThread", "RimefellerReloadThreadFix",
                 RimefellerReloadThreadFix.Install);
+            // 【82】ShameAndDesire 的机械族目击/互动路径直接查询原版 LovePartnerRelationUtility，
+            // 机械族没有社交关系追踪器（relations == null）→ 原版查询解引用 NRE（2026-12-26 一次目击 19 条 ERROR）。
+            // 仅对 relations 为 null 的入参按「没有恋人／前任」返回 false，正常 Pawn 一律放行原逻辑。
+            TryInstall("lovePartnerNullRelationsGuard", "LovePartnerNullRelationsGuard",
+                LovePartnerNullRelationsGuard.Install);
             // 2026-12-23 加：AutoTranslator 4.6 运行时内存注入的 SA 结构字段防护（同属 saBodyPartFieldRestore 开关；
             // 外星星长期依赖的译文目录清理升级为自有补丁，保留 label/description 机翻）。
             TryInstall("saBodyPartFieldRestore", "AutoTranslatorSAFieldGuard",
