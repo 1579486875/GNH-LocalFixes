@@ -624,6 +624,8 @@ namespace GNH.LocalFixes
             // 实际安装在 [StaticConstructorOnStartup] 里（必须晚于 RavenRace 的 PatchAll）；这里只占位接线，
             // 不能传实际 Install（会在构造函数期过早执行）；安装结果由 LateInstaller 自己记 FixReport。
             TryInstall("ravenRjwCompatSexHelperFix", "RavenRjwCompatSexInteractionFix", EmptyInstall, true);
+            // 【84】MilianChancellor 的 RegentImperium.Initialize 精确异常守卫（必须早于 CallAll 的静态构造，故在 Mod 构造函数即安装）。
+            TryInstall("milianChancellorShroudInitGuard", "MilianChancellorShroudInitGuardFix", MilianChancellorShroudInitGuardFix.Install);
             // 2026-12-23 加：AutoTranslator 4.6 运行时内存注入的 SA 结构字段防护（同属 saBodyPartFieldRestore 开关；
             // 外星星长期依赖的译文目录清理升级为自有补丁，保留 label/description 机翻）。
             TryInstall("saBodyPartFieldRestore", "AutoTranslatorSAFieldGuard",

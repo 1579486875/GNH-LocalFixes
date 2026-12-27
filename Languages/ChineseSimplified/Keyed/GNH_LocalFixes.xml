@@ -342,4 +342,7 @@
   <GNH_LocalFixes_Toggle_ravenRjwCompatSexHelperFix>【83】RavenRace NSFW 的 RJW 兼容补丁引用旧 API 导致性行为失败</GNH_LocalFixes_Toggle_ravenRjwCompatSexHelperFix>
   <GNH_LocalFixes_Toggle_ravenRjwCompatSexHelperFix_Desc>问题：RavenRace NSFW 的 RJW 兼容补丁按旧版 RJW 编译，引用了已不存在的 SexInteraction.get_Sextype()，性行为一进入互动选择就抛 MissingMethodException。
 本项：只解绑这一条坏 Prefix，换上兼容新版 RJW 的等价 Prefix，保留「手动选定互动强制应用」；作者重编修复后自动让路。</GNH_LocalFixes_Toggle_ravenRjwCompatSexHelperFix_Desc>
+  <GNH_LocalFixes_Toggle_milianChancellorShroudInitGuard>【84】MilianChancellor（代行者）初始化被新版 AriandelLibrary 补丁异常中断</GNH_LocalFixes_Toggle_milianChancellorShroudInitGuard>
+  <GNH_LocalFixes_Toggle_milianChancellorShroudInitGuard_Desc>问题：AriandelLibrary 更新后，MilianChancellor 初始化时对 AL_ShroudPower.CanCast 的补丁被 Harmony 拒绝，静态构造抛出 ArgumentException，导致代行者后续初始化全部中断。
+本项：仅拦下这一条异常，让其余初始化继续；ShroudPower 子功能仍待上游修复。AL_ShroudPower 恢复自行声明 CanCast 或该属性消失时自动让路。</GNH_LocalFixes_Toggle_milianChancellorShroudInitGuard_Desc>
 </LanguageData>

@@ -953,6 +953,12 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "本项：只解绑这一条坏 Prefix，换上兼容新版 RJW 的等价 Prefix，保留「手动选定互动强制应用」；作者重编修复后自动让路。",
                 "GNH.LocalFixes.RavenRjwCompatSexInteractionFix"),
 
+            new Entry("milianChancellorShroudInitGuard", GroupCompat,
+                "【84】MilianChancellor（代行者）初始化被新版 AriandelLibrary 补丁异常中断",
+                "问题：AriandelLibrary 更新后，MilianChancellor 初始化时对 AL_ShroudPower.CanCast 的补丁被 Harmony 拒绝，静态构造抛出 ArgumentException，导致代行者后续初始化全部中断。\n"
+                + "本项：仅拦下这一条异常，让其余初始化继续；ShroudPower 子功能仍待上游修复。AL_ShroudPower 恢复自行声明 CanCast 或该属性消失时自动让路。",
+                "GNH.LocalFixes.MilianChancellorShroudInitGuardFix"),
+
             // ---------------- 行为与设置 ----------------
             // ── 2026-12-18 合并原独立「GNH-SA 身体部位字段修复」为统一开关（不占修复编号）──
             //    保留 GNHSABodyPartFix.SAFixGameComponent / SAFixMapComponent 全名，旧存档组件引用可解析。
@@ -1527,6 +1533,8 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
             { "rimefellerReloadOnMainThread", "Dubwise.Rimefeller" },
             // 【83】坏 Prefix 来自 RavenRace NSFW 的 RJWCompat 子模块（packageId zuoyao.ravenracensfw）。
             { "ravenRjwCompatSexHelperFix", "zuoyao.ravenracensfw" },
+            // 【84】新版 AriandelLibrary 使 AL_ShroudPower.CanCast 变为继承 getter，Harmony 3 拒绝补丁；需要 MilianChancellor（eddie.milianchancellor）在场。
+            { "milianChancellorShroudInitGuard", "eddie.milianchancellor" },
             // 【82】调用点分布在 ShameAndDesire 五件套（核心/不忠/暴露/后宫/癖好）；任一子包在场都算目标可用（AnyModActive 支持 ; 分隔）。
             { "lovePartnerNullRelationsGuard", "eagleowl.sd.core;eagleowl.sd.infidelity;eagleowl.sd.exposure;eagleowl.sd.harem;eagleowl.sd.preferences" },
         };
