@@ -959,6 +959,12 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "本项：仅拦下这一条异常，让其余初始化继续；ShroudPower 子功能仍待上游修复。AL_ShroudPower 恢复自行声明 CanCast 或该属性消失时自动让路。",
                 "GNH.LocalFixes.MilianChancellorShroudInitGuardFix"),
 
+            new Entry("eltoroBestialLoversNullRelationsGuard", GroupCompat,
+                "【85】ElToro_BAddon 的 BestialLovers Postfix 未判 relations 为空导致机械族目击报错",
+                "问题：ElToro_BAddon 给原版恋人查询挂的 BestialLovers Postfix 没有判 first.relations 为空；S&D 让机械族目击时【82】已安全返回 false，但该 Postfix 仍解引用 relations，触发 NullReferenceException。\n"
+                + "本项：只在 first/second 为空或 first.relations 为空时跳过这个 Postfix，保留原有结果；正常 Pawn 的人兽恋三种关系判定不变。",
+                "GNH.LocalFixes.ElToroBestialLoversNullRelationsGuard"),
+
             // ---------------- 行为与设置 ----------------
             // ── 2026-12-18 合并原独立「GNH-SA 身体部位字段修复」为统一开关（不占修复编号）──
             //    保留 GNHSABodyPartFix.SAFixGameComponent / SAFixMapComponent 全名，旧存档组件引用可解析。
@@ -1535,6 +1541,8 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
             { "ravenRjwCompatSexHelperFix", "zuoyao.ravenracensfw" },
             // 【84】新版 AriandelLibrary 使 AL_ShroudPower.CanCast 变为继承 getter，Harmony 3 拒绝补丁；需要 MilianChancellor（eddie.milianchancellor）在场。
             { "milianChancellorShroudInitGuard", "eddie.milianchancellor" },
+            // 【85】ElToro_BAddon 的 BestialLovers Postfix 未判 first.relations 为空；需要 ElToro 的人兽杂交插件（eltoro.baddon）在场。
+            { "eltoroBestialLoversNullRelationsGuard", "eltoro.baddon" },
             // 【82】调用点分布在 ShameAndDesire 五件套（核心/不忠/暴露/后宫/癖好）；任一子包在场都算目标可用（AnyModActive 支持 ; 分隔）。
             { "lovePartnerNullRelationsGuard", "eagleowl.sd.core;eagleowl.sd.infidelity;eagleowl.sd.exposure;eagleowl.sd.harem;eagleowl.sd.preferences" },
         };

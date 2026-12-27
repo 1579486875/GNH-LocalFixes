@@ -345,4 +345,7 @@
   <GNH_LocalFixes_Toggle_milianChancellorShroudInitGuard>【84】MilianChancellor（代行者）初始化被新版 AriandelLibrary 补丁异常中断</GNH_LocalFixes_Toggle_milianChancellorShroudInitGuard>
   <GNH_LocalFixes_Toggle_milianChancellorShroudInitGuard_Desc>问题：AriandelLibrary 更新后，MilianChancellor 初始化时对 AL_ShroudPower.CanCast 的补丁被 Harmony 拒绝，静态构造抛出 ArgumentException，导致代行者后续初始化全部中断。
 本项：仅拦下这一条异常，让其余初始化继续；ShroudPower 子功能仍待上游修复。AL_ShroudPower 恢复自行声明 CanCast 或该属性消失时自动让路。</GNH_LocalFixes_Toggle_milianChancellorShroudInitGuard_Desc>
+  <GNH_LocalFixes_Toggle_eltoroBestialLoversNullRelationsGuard>【85】ElToro_BAddon 的 BestialLovers Postfix 未判 relations 为空导致机械族目击报错</GNH_LocalFixes_Toggle_eltoroBestialLoversNullRelationsGuard>
+  <GNH_LocalFixes_Toggle_eltoroBestialLoversNullRelationsGuard_Desc>问题：ElToro_BAddon 给原版恋人查询挂的 BestialLovers Postfix 没有判 first.relations 为空；ShameAndDesire 让机械族目击时【82】已安全返回 false，但该 Postfix 仍解引用 relations，触发 NullReferenceException。
+本项：只在 first/second 为空或 first.relations 为空时跳过这个 Postfix，保留原有结果；正常 Pawn 的人兽恋三种关系判定不变。</GNH_LocalFixes_Toggle_eltoroBestialLoversNullRelationsGuard_Desc>
 </LanguageData>

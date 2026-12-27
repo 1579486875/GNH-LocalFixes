@@ -626,6 +626,8 @@ namespace GNH.LocalFixes
             TryInstall("ravenRjwCompatSexHelperFix", "RavenRjwCompatSexInteractionFix", EmptyInstall, true);
             // 【84】MilianChancellor 的 RegentImperium.Initialize 精确异常守卫（必须早于 CallAll 的静态构造，故在 Mod 构造函数即安装）。
             TryInstall("milianChancellorShroudInitGuard", "MilianChancellorShroudInitGuardFix", MilianChancellorShroudInitGuardFix.Install);
+            // 【85】ElToro_BAddon 的 BestialLovers Postfix 空 relations/空参数守卫（LocalFixes 构造期即挂，早于 ElToro 启动时把它绑到原版查询）。
+            TryInstall("eltoroBestialLoversNullRelationsGuard", "ElToroBestialLoversNullRelationsGuard", ElToroBestialLoversNullRelationsGuard.Install);
             // 2026-12-23 加：AutoTranslator 4.6 运行时内存注入的 SA 结构字段防护（同属 saBodyPartFieldRestore 开关；
             // 外星星长期依赖的译文目录清理升级为自有补丁，保留 label/description 机翻）。
             TryInstall("saBodyPartFieldRestore", "AutoTranslatorSAFieldGuard",

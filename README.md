@@ -2,7 +2,7 @@
 
 > **多项针对性修复 —— 每一项都对应一次真实故障，每一项都独立生效。**
 
-> **当前版本：1.4.100** · 共 87 项修复，**96 个独立开关**（每一条都能在游戏设置里单独关；准确条数以设置界面顶部汇总为准）。`Patches\` 下 24 个 XML 补丁自 v1.4.10 起也各有开关。完整版本变迁见《技术说明.md》。
+> **当前版本：1.4.101** · 共 88 项修复，**97 个独立开关**（每一条都能在游戏设置里单独关；准确条数以设置界面顶部汇总为准）。`Patches\` 下 24 个 XML 补丁自 v1.4.10 起也各有开关。完整版本变迁见《技术说明.md》。
 
 | 项目 | 说明 |
 |---|---|
@@ -204,7 +204,7 @@ About.xml 里已经写好了 `loadAfter`，游戏的自动排序基本能处理�
 
 **不用做任何事。** 装好、启用、进游戏，它就自动开始工作了。
 
-### 96 个设置项（每一项都能单独关）
+### 97 个设置项（每一项都能单独关）
 
 **选项 → 模组设置 → 多模组红字修复补丁**
 
@@ -215,7 +215,7 @@ About.xml 里已经写好了 `loadAfter`，游戏的自动排序基本能处理�
 > 开关右侧会对**异常状态**做标注（正常项不标 —— 没标就是好的）：
 > 灰色「已关闭」= 你关掉了；暗黄「目标模组未启用」= 这一项要修的模组不在场（没装、或者装了没勾选，都算），它在空转。
 
-> ✅ **96 个开关覆盖全部 84 条编号**（编号与开关**不是严格一一对应**，两个方向都有）：
+> ✅ **97 个开关覆盖全部 85 条编号**（编号与开关**不是严格一一对应**，两个方向都有）：
 > - `xmlPatchGate` 本身不修任何问题、只是让 XML 补丁能单独关掉，所以它**不占编号**；
 > - 一条修复可能占两个开关（「乐器分组」「telanda 争用」各拆成两条，方便单独排查）；
 > - 一个开关也可能覆盖多条 —— 「配置自检噪音」这一个 XML 文件里装着 **11 节**彼此独立的小修复
@@ -238,7 +238,7 @@ About.xml 里已经写好了 `loadAfter`，游戏的自动排序基本能处理�
 
 **为什么改**：一段连续的长文字在游戏 UI 里会撑成一大块，玩家读三行就跳过了。
 
-**85 条的分段情况**（⚠ 这是 v1.4.84 做分段时的快照；之后又加了几条开关，本表未逐条重新统计 —— 上表三个数字之和 85 与当前 96 个开关的差，就是新增未计入的那几条）：
+**85 条的分段情况**（⚠ 这是 v1.4.84 做分段时的快照；之后又加了几条开关，本表未逐条重新统计 —— 上表三个数字之和 85 与当前 97 个开关的差，就是新增未计入的那几条）：
 
 | 情况 | 条数 | 说明 |
 |---|---:|---|
@@ -269,7 +269,7 @@ About.xml 里已经写好了 `loadAfter`，游戏的自动排序基本能处理�
 | **性能剖析（默认关闭，不占编号）** | 1 | 只有一项：关掉游戏自带的 DeepProfiler。**出厂默认关**——它省日志和内存，但也会让开发者模式的性能剖析失效 |
 | **崩溃与卡死** | 26 | 不修就会崩、卡死、或者「一处失败连累一片」的那些 |
 | **日志刷屏** | 19 | 只刷日志、不影响玩法的：神殿警告、RJW-Genes 调试输出、载具调试菜单、RJW PE 废弃定义、RI-Furniture 房间要求自检、实时绘制空引用、三处调试输出、读档 /fixPawn 报错、重复「可分配」组件、机械师带宽面板、世界生成 720 条「找不到玩家派系」、设施链接重复告警、鼠族基因扩展的调试输出、Def 描述首尾空白、TSIND 车库门静默、**空音效静默【73】**、**设置界面图标刷红字【74】**、RJW 技能排序扩展 |
-| **兼容与判定** | 15 | 射程计算、中文环境下 DLC 名判定失效、XmlExtensions FindMod、两个模组抢同一批 defName，外加 ExtraWeapon2 死亡回调护栏、淫妻与公牛的两条、无限精液工坊的组件引用、帝国头衔集合改动、**Graphic_Appearances 空引用兜底【72】**、**LH 胸腹扩展误放大外来高清 SA 贴图【80】**、**Rimefeller 后台线程刷新建筑师面板报错【81】**、**ShameAndDesire 机械族无社交关系导致恋人查询空引用【82】**、**RavenRace NSFW 的 RJW 兼容补丁引用旧 API 导致性行为失败【83】**、**MilianChancellor（代行者）初始化被新版 AriandelLibrary 补丁异常中断【84】**、**SA 身体部位字段恢复（原独立模组并入）** |
+| **兼容与判定** | 16 | 射程计算、中文环境下 DLC 名判定失效、XmlExtensions FindMod、两个模组抢同一批 defName，外加 ExtraWeapon2 死亡回调护栏、淫妻与公牛的两条、无限精液工坊的组件引用、帝国头衔集合改动、**Graphic_Appearances 空引用兜底【72】**、**LH 胸腹扩展误放大外来高清 SA 贴图【80】**、**Rimefeller 后台线程刷新建筑师面板报错【81】**、**ShameAndDesire 机械族无社交关系导致恋人查询空引用【82】**、**RavenRace NSFW 的 RJW 兼容补丁引用旧 API 导致性行为失败【83】**、**MilianChancellor（代行者）初始化被新版 AriandelLibrary 补丁异常中断【84】**、**ElToro_BAddon 的 BestialLovers Postfix 未判 relations 为空导致机械族目击报错【85】**、**SA 身体部位字段恢复（原独立模组并入）** |
 | **行为与设置** | 3 | 领袖头衔保护、抵消「月经体液」每次启动强制关设置、RJW 高潮节奏 |
 | **XML 补丁（可单独关闭）** | 25 | 24 个补丁文件各一项 + 组末的总控 `xmlPatchGate`（不占编号） |
 
@@ -287,6 +287,8 @@ About.xml 里已经写好了 `loadAfter`，游戏的自动排序基本能处理�
 **2026-12-27 新增【83】RavenRace NSFW 的 RJWCompat 坏 Prefix 兼容替换**：RavenRace NSFW v1.1.8 的 `1.7\RJWCompat\Assemblies\RJWCompat.dll` 里，`RavenRace.RJWCompat.Patch_SexInteractionHelper.Prefix` 按旧版 RJW 编译，IL 的 `IL_00ce: callvirt` 仍引用 `rjw.RjwSexTypeDef rjw.Modules.Interactions.SexInteraction::get_Sextype()`；当前 RJW 的 `Sextype` 返回 `rjw.xxx.rjwSextype`、旧类型已不存在，所以任何走到 `SexInteractionHelper.ChooseInteraction` 的 RJW 性行为（Boomalope 交配、虫族性侵等）都在 JIT 阶段抛 `MissingMethodException`（try/catch 接不住），toil 4 中断、结算不发生，每次失败再带 1 条 `JobDriver_SexBaseInitiator.End()` 次生 NRE。**本项不牺牲功能**：启动后自动检测坏 Prefix 的 IL 仍引用缺失签名，才在 `[StaticConstructorOnStartup]` 之后的 `LongEventHandler.ExecuteWhenFinished` 阶段，从 `ChooseInteraction` 上按 PatchMethod 精确 `Unpatch` 这一条，并挂上本包的等价 `ReplacementPrefix`——用当前 RJW 的属性反射读取 `Sextype` 打印日志、用静态缓存的反射复刻「玩家手动选定互动 → 强制应用」全流程；无选定互动时前几行直接放行（无反射、零分配、不 LINQ）。**自动让路**：若作者将来重编修好（IL 不再引用旧签名）或移除该 Prefix，本项跳过不解绑；RJW 未启用/接口缺失时安静跳过；作者修改后只有仍能确认旧 token 缺失才会动手，失败会回滚自己的补丁并记 Failed。只动 `Patch_SexInteractionHelper.Prefix`，不碰 RavenRace/RJW 其它补丁，不改任何第三方文件。另：设置界面中【81】【82】的简介已按统一风格精简（详细说明保留在本 README 与对应源码文件头）。版本 1.4.99。
 
 **2026-12-27 新增【84】MilianChancellor（代行者）静态构造被新版 AriandelLibrary 的 Harmony 补丁异常中断**：Steam 于 06:14 自动更新 `AriandelLibrary.dll` 后，`AriandelLibrary.AL_ShroudPower : AL_Ability : LegacyShroudAbility` 自己不再声明 `CanCast`（改由基类 `LegacyShroudAbility` 继承）；旧 `MilianChancellor.dll`（0.9.17）的 `Compatibility..cctor` 调 `RegentImperium.Initialize()`，后者用 `AccessTools.PropertyGetter(AL_ShroudPower,"CanCast")` 拿到继承 getter 并交给 Harmony 3 挂前缀，被 `IsDeclaredMember()` 拒绝，抛 `ArgumentException: You can only patch implemented methods/constructors. Patch the declared method virtual Verse.AcceptanceReport AriandelLibrary.Spell.LegacyShroudAbility::get_CanCast() instead.`；静态构造中断且被 CLR 缓存失败，后续调用 `Compatibility.IsChancellor` 的生成/技能流程再抛 `TypeInitializationException`。**本项（最小让步）**：只给 `RegentImperium.Initialize` 挂一个精确 Finalizer——仅当异常是 `ArgumentException` 且消息同时包含 `You can only patch implemented methods/constructors` 与 `AriandelLibrary.Spell.LegacyShroudAbility::get_CanCast` 时吞掉并记一次 INFO，让 cctor 继续执行 `RegentCombat.Initialize` / `RegentDefaults.Initialize` / `RegentWork.Enable` 与后续 Def 校验；其它异常原样返回。**代价（逐字写明）**：`Initialize` 在失败点之后的 ShroudPower 相关挂载（`GizmoDisabled` / `Activate` 重载）仍不会执行，该子功能原本就因崩溃不可用，本项不声称恢复它；要等上游修复。**自动让路与顺序**：MilianChancellor/AriandelLibrary 缺失，或 `AL_ShroudPower` 已自行声明 `CanCast`（getter 不再继承）或该属性消失时跳过不挂；作者以后用别的方式绕过则 Finalizer 空转放行。本项需 LocalFixes 排在 `eddie.milianchancellor` 之后（Mod 类按 activeMods 顺序构造，早于它时程序集尚未加载、TypeByName 会返回 null）；当前 ModsConfig 位次 1193 > 926，About.xml 的 `loadAfter` 已登记 `eddie.milianchancellor`。版本 1.4.100。
+
+**2026-12-27 新增【85】ElToro_BAddon 的 BestialLovers Postfix 空 relations 守卫**：13:30 全局日志扫描报告显示，真实会话 PID 5812 在 13:27:18/13:29:39 出现 16 条 S&D 机械族目击 NRE。栈顶全部是 `ElToro_BAddon.Patch_LovePartnerRelationExists_BestialLovers.Postfix(Pawn first, Pawn second, ref bool __result)`（ElToro_BAddon.dll 416,256 B / 2026-12-06 18:42:12）：原作者写的是 `if (!__result && first != null && first != null && (first.relations.DirectRelationExists(...)))`——把 `second != null` 笔误成第二个 `first != null`，且完全没有判 `first.relations`；机械族等非社交 Pawn 的 `relations == null` 是原版合法状态。【82】的 Prefix 已正确让原版查询安全返回 false（日志有 `【82】首次拦截`），但 Harmony 的 Postfix 链照常执行 ElToro 的这个 Postfix，它见到 `!__result && first != null` 就解引用 `first.relations` 再次 NRE；即【82】没失效，只是把同一底层缺陷推到了同链第三方 Postfix。**本项（保意图、零功能损失）**：不动第三方 DLL/XML、不回退【82】、不吞异常；在 LocalFixes Mod 构造期（当前 activeMods 位次 1193 > ElToro.BAddon 1043，About 已 loadAfter）给 ElToro 的这个 Postfix 方法本身加一个 Harmony Prefix：`first == null || second == null || first.relations == null` → 返回 false 跳过该 Postfix 方法体（不修改 `__result`，保留【82】/原版已算出的安全值），首次命中写一条 INFO；否则返回 true，作者的 MatingCompanion / ChosenPartner / LifePartner 三种 BestialLovers 关系判定原样执行。对 `second == null` 也跳过，是作者原代码笔误想表达的守卫本意。**自动让路**：ElToro_BAddon/目标 Postfix 缺失，或参数不再精确为 `(Pawn first, Pawn second, ref bool __result)` → 写 INFO 跳过；作者日后自行补判空后，本守卫对正常输入放行其新逻辑、对空输入跳过的正是其新逻辑也不会解引用的路径（不覆盖新逻辑）；关闭开关即不安装。热路径仅 3 个空引用判断，无 LINQ/分配。版本 1.4.101。
 
 > **★ 改动要重启游戏才生效。** 补丁一旦挂上就没法中途摘掉 —— 这个界面决定的是
 > 「下次启动游戏时装哪几项」，而不是运行时动态开关。改完请正常退出重进。
@@ -712,7 +714,7 @@ C:\Users\<你的用户名>\AppData\LocalLow\Ludeon Studios\RimWorld by Ludeon St
 | **只留 XML 补丁** | 删掉 `Assemblies\` 整个目录 |
 | **只留代码修复** | 删掉 `Patches\` 整个目录 |
 | **只留某几项 XML 补丁** | 进 `Patches\` 删掉对应的 `.xml` 文件（文件名即用途） |
-| **只留某几项修复** | **设置界面里逐项开关**（v1.4.0 起代码侧能单独关，v1.4.10 起 XML 补丁也能；共 96 个开关，每一处都有开关；改完重启生效） |
+| **只留某几项修复** | **设置界面里逐项开关**（v1.4.0 起代码侧能单独关，v1.4.10 起 XML 补丁也能；共 97 个开关，每一处都有开关；改完重启生效） |
 
 > ⚠ 改完记得重启游戏。
 
@@ -800,7 +802,7 @@ C:\Users\<你的用户名>\AppData\LocalLow\Ludeon Studios\RimWorld by Ludeon St
 本补丁包修的是**别人模组的 bug**。所以必然要回答一个问题：
 **如果那些作者自己修好了，本补丁会不会反过来把已经正常的代码改坏？**
 
-答案：**绝大多数会自动让路**。而且从 **v1.4.0** 起代码侧的修复都能在设置界面里单独关掉，**v1.4.10** 起 XML 补丁也能（现共 96 个开关）——
+答案：**绝大多数会自动让路**。而且从 **v1.4.0** 起代码侧的修复都能在设置界面里单独关掉，**v1.4.10** 起 XML 补丁也能（现共 97 个开关）——
 就算遇到这里没预料到的情况，你也可以自己把那一项关掉，不必等本补丁包更新。
 
 ### 三种「让路」机制
@@ -994,8 +996,8 @@ IL_0015: ret
 
 ## 修复清单
 
-八十四条编号修复互相独立，均为最小侵入。**代码侧 71 个开关 + XML 补丁 25 个开关**（诊断 7 + 崩溃 26 + 刷屏 19 + 兼容 15 + 行为 3 + 剖析 1 + XML 25 = 96）都能在设置界面里逐项开关
-（**84 条编号全部有独立开关**，编号 1–84；另加 **12** 个不带编号的开关 —— 7 个诊断 + `deepProfilerQuiet` + 两个图集兜底 + SA 身体部位字段修复（原独立模组并入） + `xmlPatchGate` 总闸，共 **96** 个。）
+八十五条编号修复互相独立，均为最小侵入。**代码侧 72 个开关 + XML 补丁 25 个开关**（诊断 7 + 崩溃 26 + 刷屏 19 + 兼容 16 + 行为 3 + 剖析 1 + XML 25 = 97）都能在设置界面里逐项开关
+（**85 条编号全部有独立开关**，编号 1–85；另加 **12** 个不带编号的开关 —— 7 个诊断 + `deepProfilerQuiet` + 两个图集兜底 + SA 身体部位字段修复（原独立模组并入） + `xmlPatchGate` 总闸，共 **97** 个。）
 
 > 最新的版本变化见《技术说明.md》开头的版本章节；下面这段起是**按版本倒序**保留的历史记录。
 
