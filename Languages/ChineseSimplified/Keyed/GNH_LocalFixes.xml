@@ -342,14 +342,13 @@
   <GNH_LocalFixes_Toggle_ravenRjwCompatSexHelperFix>【83】RavenRace NSFW 的 RJW 兼容补丁引用旧 API 导致性行为失败</GNH_LocalFixes_Toggle_ravenRjwCompatSexHelperFix>
   <GNH_LocalFixes_Toggle_ravenRjwCompatSexHelperFix_Desc>问题：RavenRace NSFW 的 RJW 兼容补丁按旧版 RJW 编译，引用了已不存在的 SexInteraction.get_Sextype()，性行为一进入互动选择就抛 MissingMethodException。
 本项：只解绑这一条坏 Prefix，换上兼容新版 RJW 的等价 Prefix，保留「手动选定互动强制应用」；作者重编修复后自动让路。</GNH_LocalFixes_Toggle_ravenRjwCompatSexHelperFix_Desc>
-  <GNH_LocalFixes_Toggle_milianChancellorShroudInitGuard>【84】MilianChancellor（代行者）初始化被新版 AriandelLibrary 补丁异常中断</GNH_LocalFixes_Toggle_milianChancellorShroudInitGuard>
-  <GNH_LocalFixes_Toggle_milianChancellorShroudInitGuard_Desc>问题：AriandelLibrary 更新后，MilianChancellor 初始化时对 AL_ShroudPower.CanCast 的补丁被 Harmony 拒绝，静态构造抛出 ArgumentException，导致代行者后续初始化全部中断。
-本项：仅拦下这一条异常，让其余初始化继续；ShroudPower 子功能仍待上游修复。AL_ShroudPower 恢复自行声明 CanCast 或该属性消失时自动让路。</GNH_LocalFixes_Toggle_milianChancellorShroudInitGuard_Desc>
-  <GNH_LocalFixes_Toggle_eltoroBestialLoversNullRelationsGuard>【85】ElToro_BAddon 的 BestialLovers Postfix 未判 relations 为空导致机械族目击报错</GNH_LocalFixes_Toggle_eltoroBestialLoversNullRelationsGuard>
-  <GNH_LocalFixes_Toggle_eltoroBestialLoversNullRelationsGuard_Desc>问题：ElToro_BAddon 给原版恋人查询挂的 BestialLovers Postfix 没有判 first.relations 为空；ShameAndDesire 让机械族目击时【82】已安全返回 false，但该 Postfix 仍解引用 relations，触发 NullReferenceException。
-本项：只在 first/second 为空或 first.relations 为空时跳过这个 Postfix，保留原有结果；正常 Pawn 的人兽恋三种关系判定不变。</GNH_LocalFixes_Toggle_eltoroBestialLoversNullRelationsGuard_Desc>
-  <GNH_LocalFixes_Toggle_autoTranslatorLegacyMeasureSummaryGuard>【86】AutoTranslator 旧版 UI 测量拦截在世界生成模组摘要窗内触发原生崩溃</GNH_LocalFixes_Toggle_autoTranslatorLegacyMeasureSummaryGuard>
-  <GNH_LocalFixes_Toggle_autoTranslatorLegacyMeasureSummaryGuard_Desc>问题：AutoTranslator 4.6 的旧版 UI 测量拦截（ResolveLegacyTextForMeasurement.Prefix）在生成世界加载界面绘制 ModSummaryWindow 时被 Text.CalcSize 高频调用，多份崩溃转储显示其 UIInterceptor 内触发原生 0xC0000005 访问违例。
-本项：仅在 ModSummaryWindow.DrawContents 绘制期间临时跳过这条旧版测量拦截，文本度量回到游戏原版；绘制结束即恢复，普通游戏界面照常。只针对已知受影响的 AutoTranslator MVID，作者更新后自动让路；若更新后生成世界仍崩，请反馈新版本日志与 MVID。
-注意：原生 AV 的确切根因尚待作者确认，本项只避开已定位的崩溃窗口，不保证其它界面或其它根因不再崩，仍需长期观察。</GNH_LocalFixes_Toggle_autoTranslatorLegacyMeasureSummaryGuard_Desc>
+  <GNH_LocalFixes_Toggle_milianChancellorShroudInitGuard>【84】MilianChancellor（代行者）初始化被新版 AriandelLibrary 打断</GNH_LocalFixes_Toggle_milianChancellorShroudInitGuard>
+  <GNH_LocalFixes_Toggle_milianChancellorShroudInitGuard_Desc>问题：新版 AriandelLibrary 让 MilianChancellor 的初始化补丁被 Harmony 拒绝，代行者后续初始化中断。
+本项：只拦下这一条异常，让其余初始化继续；ShroudPower 相关功能仍待作者修复。</GNH_LocalFixes_Toggle_milianChancellorShroudInitGuard_Desc>
+  <GNH_LocalFixes_Toggle_eltoroBestialLoversNullRelationsGuard>【85】ElToro 的 BestialLovers 补丁在机械族目击时报空引用</GNH_LocalFixes_Toggle_eltoroBestialLoversNullRelationsGuard>
+  <GNH_LocalFixes_Toggle_eltoroBestialLoversNullRelationsGuard_Desc>问题：ElToro 的 BestialLovers 补丁没有先检查角色是否有社交关系表，机械族被目击时触发空引用。
+本项：只在没有关系表或参数为空时跳过该补丁；正常角色的人兽恋关系判定不变。</GNH_LocalFixes_Toggle_eltoroBestialLoversNullRelationsGuard_Desc>
+  <GNH_LocalFixes_Toggle_autoTranslatorLegacyMeasureSummaryGuard>【86】AutoTranslator 旧版 UI 拦截在世界生成时触发原生崩溃</GNH_LocalFixes_Toggle_autoTranslatorLegacyMeasureSummaryGuard>
+  <GNH_LocalFixes_Toggle_autoTranslatorLegacyMeasureSummaryGuard_Desc>问题：AutoTranslator 的旧版 UI 测量拦截在世界生成加载界面的模组摘要窗中触发原生崩溃。
+本项：只在绘制该窗口时暂时跳过这条拦截，按原版测量文字；绘制结束立即恢复，普通界面照常。</GNH_LocalFixes_Toggle_autoTranslatorLegacyMeasureSummaryGuard_Desc>
 </LanguageData>
