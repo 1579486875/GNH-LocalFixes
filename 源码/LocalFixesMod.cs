@@ -630,6 +630,8 @@ namespace GNH.LocalFixes
             TryInstall("eltoroBestialLoversNullRelationsGuard", "ElToroBestialLoversNullRelationsGuard", ElToroBestialLoversNullRelationsGuard.Install);
             // 【86】AutoTranslator 4.6 旧版 UI 测量拦截：ModSummaryWindow.DrawContents 绘制期间临时跳过，避免世界生成/加载界面上的原生 AV 崩溃链。
             TryInstall("autoTranslatorLegacyMeasureSummaryGuard", "AutoTranslatorLegacyMeasureSummaryGuard", AutoTranslatorLegacyMeasureSummaryGuard.Install);
+            // 【87】VoidUniverseVGE 的引擎足印 Postfix：仅 Find.CurrentMap 为空的 GenStep 空引用，用传入 map 按作者原逻辑回退。
+            TryInstall("voidUniverseFootprintCurrentMapGuard", "VoidUniverseFootprintCurrentMapGuard", VoidUniverseFootprintCurrentMapGuard.Install);
             // 2026-12-23 加：AutoTranslator 4.6 运行时内存注入的 SA 结构字段防护（同属 saBodyPartFieldRestore 开关；
             // 外星星长期依赖的译文目录清理升级为自有补丁，保留 label/description 机翻）。
             TryInstall("saBodyPartFieldRestore", "AutoTranslatorSAFieldGuard",

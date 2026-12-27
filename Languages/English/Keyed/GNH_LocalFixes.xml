@@ -352,4 +352,7 @@ This fix: skips that patch only when the tracker or arguments are null; normal p
   <GNH_LocalFixes_Toggle_autoTranslatorLegacyMeasureSummaryGuard>[86] AutoTranslator legacy UI interception crashes during world generation</GNH_LocalFixes_Toggle_autoTranslatorLegacyMeasureSummaryGuard>
   <GNH_LocalFixes_Toggle_autoTranslatorLegacyMeasureSummaryGuard_Desc>Problem: AutoTranslator's legacy UI measurement interception causes a native crash in the mod summary window on the world-generation loading screen.
 This fix: skips that interception only while this window is drawn, so text is measured as vanilla; interception resumes as soon as drawing ends. Normal UI is unchanged.</GNH_LocalFixes_Toggle_autoTranslatorLegacyMeasureSummaryGuard_Desc>
+  <GNH_LocalFixes_Toggle_voidUniverseFootprintCurrentMapGuard>[87] VoidUniverseVGE reads a null CurrentMap while generating a new map</GNH_LocalFixes_Toggle_voidUniverseFootprintCurrentMapGuard>
+  <GNH_LocalFixes_Toggle_voidUniverseFootprintCurrentMapGuard_Desc>Problem: VoidUniverseVGE's engine-footprint patch reads Find.CurrentMap during map generation, when no current map exists yet, causing a null-reference error.
+This fix: only when that error occurs and the supplied map is valid, uses that map to finish the same footprint check; on normal maps the author's original patch still runs.</GNH_LocalFixes_Toggle_voidUniverseFootprintCurrentMapGuard_Desc>
 </LanguageData>

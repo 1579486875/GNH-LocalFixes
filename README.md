@@ -2,7 +2,7 @@
 
 > **多项针对性修复 —— 每一项都对应一次真实故障，每一项都独立生效。**
 
-> **当前版本：1.4.102** · 共 89 项修复，**98 个独立开关**（每一条都能在游戏设置里单独关；准确条数以设置界面顶部汇总为准）。`Patches\` 下 24 个 XML 补丁自 v1.4.10 起也各有开关。完整版本变迁见《技术说明.md》。
+> **当前版本：1.4.103** · 共 90 项修复，**99 个独立开关**（每一条都能在游戏设置里单独关；准确条数以设置界面顶部汇总为准）。`Patches\` 下 24 个 XML 补丁自 v1.4.10 起也各有开关。完整版本变迁见《技术说明.md》。
 
 | 项目 | 说明 |
 |---|---|
@@ -204,7 +204,7 @@ About.xml 里已经写好了 `loadAfter`，游戏的自动排序基本能处理�
 
 **不用做任何事。** 装好、启用、进游戏，它就自动开始工作了。
 
-### 98 个设置项（每一项都能单独关）
+### 99 个设置项（每一项都能单独关）
 
 **选项 → 模组设置 → 多模组红字修复补丁**
 
@@ -215,7 +215,7 @@ About.xml 里已经写好了 `loadAfter`，游戏的自动排序基本能处理�
 > 开关右侧会对**异常状态**做标注（正常项不标 —— 没标就是好的）：
 > 灰色「已关闭」= 你关掉了；暗黄「目标模组未启用」= 这一项要修的模组不在场（没装、或者装了没勾选，都算），它在空转。
 
-> ✅ **98 个开关覆盖全部 86 条编号**（编号与开关**不是严格一一对应**，两个方向都有）：
+> ✅ **99 个开关覆盖全部 87 条编号**（编号与开关**不是严格一一对应**，两个方向都有）：
 > - `xmlPatchGate` 本身不修任何问题、只是让 XML 补丁能单独关掉，所以它**不占编号**；
 > - 一条修复可能占两个开关（「乐器分组」「telanda 争用」各拆成两条，方便单独排查）；
 > - 一个开关也可能覆盖多条 —— 「配置自检噪音」这一个 XML 文件里装着 **11 节**彼此独立的小修复
@@ -238,7 +238,7 @@ About.xml 里已经写好了 `loadAfter`，游戏的自动排序基本能处理�
 
 **为什么改**：一段连续的长文字在游戏 UI 里会撑成一大块，玩家读三行就跳过了。
 
-**85 条的分段情况**（⚠ 这是 v1.4.84 做分段时的快照；之后又加了几条开关，本表未逐条重新统计 —— 上表三个数字之和 85 与当前 98 个开关的差，就是新增未计入的那几条）：
+**85 条的分段情况**（⚠ 这是 v1.4.84 做分段时的快照；之后又加了几条开关，本表未逐条重新统计 —— 上表三个数字之和 85 与当前 99 个开关的差，就是新增未计入的那几条）：
 
 | 情况 | 条数 | 说明 |
 |---|---:|---|
@@ -269,7 +269,7 @@ About.xml 里已经写好了 `loadAfter`，游戏的自动排序基本能处理�
 | **性能剖析（默认关闭，不占编号）** | 1 | 只有一项：关掉游戏自带的 DeepProfiler。**出厂默认关**——它省日志和内存，但也会让开发者模式的性能剖析失效 |
 | **崩溃与卡死** | 26 | 不修就会崩、卡死、或者「一处失败连累一片」的那些 |
 | **日志刷屏** | 19 | 只刷日志、不影响玩法的：神殿警告、RJW-Genes 调试输出、载具调试菜单、RJW PE 废弃定义、RI-Furniture 房间要求自检、实时绘制空引用、三处调试输出、读档 /fixPawn 报错、重复「可分配」组件、机械师带宽面板、世界生成 720 条「找不到玩家派系」、设施链接重复告警、鼠族基因扩展的调试输出、Def 描述首尾空白、TSIND 车库门静默、**空音效静默【73】**、**设置界面图标刷红字【74】**、RJW 技能排序扩展 |
-| **兼容与判定** | 17 | 射程计算、中文环境下 DLC 名判定失效、XmlExtensions FindMod、两个模组抢同一批 defName，外加 ExtraWeapon2 死亡回调护栏、淫妻与公牛的两条、无限精液工坊的组件引用、帝国头衔集合改动、**Graphic_Appearances 空引用兜底【72】**、**LH 胸腹扩展误放大外来高清 SA 贴图【80】**、**Rimefeller 后台线程刷新建筑师面板报错【81】**、**ShameAndDesire 机械族无社交关系导致恋人查询空引用【82】**、**RavenRace NSFW 的 RJW 兼容补丁引用旧 API 导致性行为失败【83】**、**MilianChancellor（代行者）初始化被新版 AriandelLibrary 补丁异常中断【84】**、**ElToro_BAddon 的 BestialLovers Postfix 未判 relations 为空导致机械族目击报错【85】**、**AutoTranslator 旧版 UI 测量拦截在 ModSummaryWindow 绘制期间的原生崩溃守卫【86】**、**SA 身体部位字段恢复（原独立模组并入）** |
+| **兼容与判定** | 18 | 射程计算、中文环境下 DLC 名判定失效、XmlExtensions FindMod、两个模组抢同一批 defName，外加 ExtraWeapon2 死亡回调护栏、淫妻与公牛的两条、无限精液工坊的组件引用、帝国头衔集合改动、**Graphic_Appearances 空引用兜底【72】**、**LH 胸腹扩展误放大外来高清 SA 贴图【80】**、**Rimefeller 后台线程刷新建筑师面板报错【81】**、**ShameAndDesire 机械族无社交关系导致恋人查询空引用【82】**、**RavenRace NSFW 的 RJW 兼容补丁引用旧 API 导致性行为失败【83】**、**MilianChancellor（代行者）初始化被新版 AriandelLibrary 补丁异常中断【84】**、**ElToro_BAddon 的 BestialLovers Postfix 未判 relations 为空导致机械族目击报错【85】**、**AutoTranslator 旧版 UI 测量拦截在 ModSummaryWindow 绘制期间的原生崩溃守卫【86】**、**VoidUniverseVGE 引擎足印补丁在生成新地图时误用 Find.CurrentMap 的空引用守卫【87】**、**SA 身体部位字段恢复（原独立模组并入）** |
 | **行为与设置** | 3 | 领袖头衔保护、抵消「月经体液」每次启动强制关设置、RJW 高潮节奏 |
 | **XML 补丁（可单独关闭）** | 25 | 24 个补丁文件各一项 + 组末的总控 `xmlPatchGate`（不占编号） |
 
@@ -291,6 +291,8 @@ About.xml 里已经写好了 `loadAfter`，游戏的自动排序基本能处理�
 **2026-12-27 新增【85】ElToro_BAddon 的 BestialLovers Postfix 空 relations 守卫**：13:30 全局日志扫描报告显示，真实会话 PID 5812 在 13:27:18/13:29:39 出现 16 条 S&D 机械族目击 NRE。栈顶全部是 `ElToro_BAddon.Patch_LovePartnerRelationExists_BestialLovers.Postfix(Pawn first, Pawn second, ref bool __result)`（ElToro_BAddon.dll 416,256 B / 2026-12-06 18:42:12）：原作者写的是 `if (!__result && first != null && first != null && (first.relations.DirectRelationExists(...)))`——把 `second != null` 笔误成第二个 `first != null`，且完全没有判 `first.relations`；机械族等非社交 Pawn 的 `relations == null` 是原版合法状态。【82】的 Prefix 已正确让原版查询安全返回 false（日志有 `【82】首次拦截`），但 Harmony 的 Postfix 链照常执行 ElToro 的这个 Postfix，它见到 `!__result && first != null` 就解引用 `first.relations` 再次 NRE；即【82】没失效，只是把同一底层缺陷推到了同链第三方 Postfix。**本项（保意图、零功能损失）**：不动第三方 DLL/XML、不回退【82】、不吞异常；在 LocalFixes Mod 构造期（当前 activeMods 位次 1193 > ElToro.BAddon 1043，About 已 loadAfter）给 ElToro 的这个 Postfix 方法本身加一个 Harmony Prefix：`first == null || second == null || first.relations == null` → 返回 false 跳过该 Postfix 方法体（不修改 `__result`，保留【82】/原版已算出的安全值），首次命中写一条 INFO；否则返回 true，作者的 MatingCompanion / ChosenPartner / LifePartner 三种 BestialLovers 关系判定原样执行。对 `second == null` 也跳过，是作者原代码笔误想表达的守卫本意。**自动让路**：ElToro_BAddon/目标 Postfix 缺失，或参数不再精确为 `(Pawn first, Pawn second, ref bool __result)` → 写 INFO 跳过；作者日后自行补判空后，本守卫对正常输入放行其新逻辑、对空输入跳过的正是其新逻辑也不会解引用的路径（不覆盖新逻辑）；关闭开关即不安装。热路径仅 3 个空引用判断，无 LINQ/分配。版本 1.4.101。
 
 **2026-12-27 新增【86】AutoTranslator 4.6 旧版 UI 测量拦截在 ModSummaryWindow 绘制期间的原生 AV 崩溃守卫**：19:44 崩溃分析报告实证——生成世界加载界面下方的 `Verse.ModSummaryWindow` 每行文字高频调用 `Verse.Text.CalcSize`，被 AutoTranslator `ResolveLegacyTextForMeasurement.Prefix`（全局挂 `Text/GenUI/GUIStyle` 的 `CalcSize/CalcHeight/GetWidthCached`）接管后进入 `UIInterceptor`，在主线程 JIT 代码中触发进程级 `0xC0000005` 访问违例；12-17/18/19/23/27 至少 5 份 dump 同一崩溃家族（落点分别在 NormalizeChineseVariant、EqualityComparer、ConcurrentDictionary、Regex、GC 分配），与任何 Def 或红字无关。**保意图修法**：不改 AutoTranslator DLL/设置、不全局关闭作者的旧版 UI 拦截。给原版私有静态 `Verse.ModSummaryWindow.DrawContents(Rect)` 挂最薄的作用域 Prefix/Finalizer 维护 `[ThreadStatic] summaryDrawDepth`；再给 AutoTranslator 的 `ResolveLegacyTextForMeasurement.Prefix(object[])` 方法本身挂嵌套 Harmony Prefix（与【85】同机制）：仅当 `summaryDrawDepth > 0`（正在绘制 ModSummaryWindow）时返回 false 跳过作者旧版测量 Prefix，文本度量回到游戏原版；绘制结束（正常或异常退出都由 Finalizer 还原、不吞异常）后返回 true，作者原拦截一字节不改地执行——普通界面、工具提示、其它加载画面文字的实时 UI 翻译测量照常。**让步**：仅 ModSummaryWindow 绘制期间，已被旧版拦截缓存译文的文字量宽/量高按原文而非译文计算，该加载画面窗口可能轻微宽度偏差/截断/留白，离开加载界面立即结束；不改显示内容/存档。**自动让路**：只对已知受影响二进制 MVID `1a8778a5db434dcaa7fd873846d34878`（1.7 AutoTranslator DLL 2,771,456 B / 2026-12-21 19:26:03）生效；作者更新后 MVID 变化即写 INFO 自动让路、完全不挂；类型/Prefix/DrawContents 缺失或签名变化安静跳过；安装后复核两处 Harmony 补丁表，失败回滚并交 FixReport 记 Failed；独立开关 `autoTranslatorLegacyMeasureSummaryGuard`；About loadAfter 已登记 `Auto.AITranslation.Core`。版本 1.4.102。**边界（如实声明、不夸大）**：原生 AV 的确切根因（UIInterceptor 数据竞争 / GC 堆损坏 / 注入副作用等）尚未由 AutoTranslator 作者确证，本项是按崩溃栈做的**症状级规避**，不是修复 UIInterceptor 根本缺陷；历史 5 份 dump 都落在 ModSummaryWindow，但同一 DLL 在其它高频 CalcSize 界面理论上仍可能触发同类 AV，本项只关闭已定位窗口，**不保证其它界面或其它根因不再崩**，需长期实机观察。MVID allowlist 是保守方向（宁漏勿伤）：不覆盖同版本号但不同构建来源/跨平台的其它 MVID，也不对未知新版本自动生效；作者更新后本项**一次装配期 INFO 日志**自动让路、不再挂载，若更新后生成世界仍出现同类崩溃，请把新 `Player.log` 与崩溃转储里的新 MVID 反馈给维护者，人工确认后再追加到受影响清单。
+
+**2026-12-28 新增【87】VoidUniverseVGE 的引擎足印 Postfix 在新地图生成阶段误用 Find.CurrentMap 的空引用守卫**：00:30:35 崩溃诊断的日志里，第一次 Quickstarter 地图（涅瓦莲逆重飞船探索队）生成时出现 `Error in GenStep: NullReferenceException`，栈顶为工坊 3587277884《Dlc collaboration - Void universe》（`HaiLuan.VoidUniverse`）的 `VoidUniverseVGE.Patch_InsideFootprint.postfix(ref bool __result, IntVec3 loc, Map map)`（`1.7\VGE\Assemblies\VoidUniverseVGE.dll`，8,704 B，2026-10-13，源码行 `Patch_DrawSubstructureFootprint.cs:77`）。反编译与 IL：作者虽然收到 `map` 参数，方法体却两次直接 `call Find::get_CurrentMap()` 取 `listerThings`（IL_0014、IL_002e）；新地图 GenStep 时 `Find.CurrentMap` 仍为 null，于是链式访问抛 NRE。游戏引擎捕获了该 GenStep 异常并继续进入地图（它不是 00:30:35 的进程级 `ExecutionEngineException` 崩溃）。**修法（保意图 · 只纠正异常路径的地图来源）**：不改第三方 DLL/XML、不重写正常路径。给外层原版 `RimWorld.GravshipUtility.InsideFootprint` 挂 Finalizer（原方法返回 bool，可合法注入 `ref bool __result` 与参数 `loc/map`；作者 postfix 返回 void，首版直接给它挂带 `ref __result` 的 Finalizer 会被 Harmony 以 A void operation has no result 拒绝，已实机验证后改为外层方案）：正常返回（`__exception == null`）原样返回、作者代码零改动；仅当异常是 `NullReferenceException` 且 `Find.CurrentMap == null`、传入的 `map` 有效时，按作者同一逻辑重算——取 `map.listerThings` 中 `VGEDefOf.VGE_GravhulkEngine` / `VGEDefOf.VGE_GravjumperEngine` 两种引擎（反射作者 `VGEDefOf` 静态字段，不新造 Def），逐一同作者公开静态 `GetRadius(Thing)` 计算半径，仅当原本 `!__result && loc.InHorDistOf(engine.Position, radius)` 成立时置 `__result=true`；只吞这一条已确认的生成期 NRE 并写一次 INFO。其它异常、或 `Find.CurrentMap` 非空/map 无效时原样返回 `__exception`；回退自身若失败则保留原始异常上抛、不掩盖。**自动让路**：安装前扫描第三方 postfix 的 IL，用模块 `ResolveMethod` 解析每个 call/callvirt 的真实目标（外部方法在 IL 中是 MemberRef token，不能与 MethodDef token 直接比数值），确认仍调用 `Verse.Find.get_CurrentMap`；作者日后改用 `map` 参数后该调用消失 → 写 INFO 自动让路、不挂 Finalizer。回退仅在异常 `StackTrace` 明确含 `VoidUniverseVGE.Patch_InsideFootprint` 时执行，不吞其它异常。目标类型/签名/`GetRadius(Thing)` 缺失也 INFO 跳过；安装后 `Harmony.GetPatchInfo` 复核 Finalizer，失败 Unpatch 回滚并交 FixReport 记 Failed。独立开关 `voidUniverseFootprintCurrentMapGuard`（兼容组紧接【86】），`requiresModById=hailuan.voiduniverse`，About loadAfter 新增 `HaiLuan.VoidUniverse`（本机位次 232 < LocalFixes 1199）。**边界**：仅修「Find.CurrentMap 为空导致 NRE」这一条生成期路径；若作者在 `Find.CurrentMap` 非空但指向另一张地图时仍读取旧地图，本项不改变其行为（正常路径照旧），需上游改为使用 `map` 参数；不解决 00:30:35 的 ExecutionEngineException 崩溃或 19:44 的 AutoTranslator UI AV。热路径正常路径只多一次 Finalizer 判空；回退只在原本必崩的生成路径运行，首次写 INFO。版本 1.4.103。另：v1.4.102 精简了设置界面【84】【85】【86】三语文案（详见技术说明）。
 
 > **★ 改动要重启游戏才生效。** 补丁一旦挂上就没法中途摘掉 —— 这个界面决定的是
 > 「下次启动游戏时装哪几项」，而不是运行时动态开关。改完请正常退出重进。
@@ -716,7 +718,7 @@ C:\Users\<你的用户名>\AppData\LocalLow\Ludeon Studios\RimWorld by Ludeon St
 | **只留 XML 补丁** | 删掉 `Assemblies\` 整个目录 |
 | **只留代码修复** | 删掉 `Patches\` 整个目录 |
 | **只留某几项 XML 补丁** | 进 `Patches\` 删掉对应的 `.xml` 文件（文件名即用途） |
-| **只留某几项修复** | **设置界面里逐项开关**（v1.4.0 起代码侧能单独关，v1.4.10 起 XML 补丁也能；共 98 个开关，每一处都有开关；改完重启生效） |
+| **只留某几项修复** | **设置界面里逐项开关**（v1.4.0 起代码侧能单独关，v1.4.10 起 XML 补丁也能；共 99 个开关，每一处都有开关；改完重启生效） |
 
 > ⚠ 改完记得重启游戏。
 
@@ -804,7 +806,7 @@ C:\Users\<你的用户名>\AppData\LocalLow\Ludeon Studios\RimWorld by Ludeon St
 本补丁包修的是**别人模组的 bug**。所以必然要回答一个问题：
 **如果那些作者自己修好了，本补丁会不会反过来把已经正常的代码改坏？**
 
-答案：**绝大多数会自动让路**。而且从 **v1.4.0** 起代码侧的修复都能在设置界面里单独关掉，**v1.4.10** 起 XML 补丁也能（现共 98 个开关）——
+答案：**绝大多数会自动让路**。而且从 **v1.4.0** 起代码侧的修复都能在设置界面里单独关掉，**v1.4.10** 起 XML 补丁也能（现共 99 个开关）——
 就算遇到这里没预料到的情况，你也可以自己把那一项关掉，不必等本补丁包更新。
 
 ### 三种「让路」机制
@@ -998,8 +1000,8 @@ IL_0015: ret
 
 ## 修复清单
 
-八十六条编号修复互相独立，均为最小侵入。**代码侧 73 个开关 + XML 补丁 25 个开关**（诊断 7 + 崩溃 26 + 刷屏 19 + 兼容 17 + 行为 3 + 剖析 1 + XML 25 = 98）都能在设置界面里逐项开关
-（**86 条编号全部有独立开关**，编号 1–86；另加 **12** 个不带编号的开关 —— 7 个诊断 + `deepProfilerQuiet` + 两个图集兜底 + SA 身体部位字段修复（原独立模组并入） + `xmlPatchGate` 总闸，共 **98** 个。）
+八十七条编号修复互相独立，均为最小侵入。**代码侧 74 个开关 + XML 补丁 25 个开关**（诊断 7 + 崩溃 26 + 刷屏 19 + 兼容 18 + 行为 3 + 剖析 1 + XML 25 = 99）都能在设置界面里逐项开关
+（**87 条编号全部有独立开关**，编号 1–87；另加 **12** 个不带编号的开关 —— 7 个诊断 + `deepProfilerQuiet` + 两个图集兜底 + SA 身体部位字段修复（原独立模组并入） + `xmlPatchGate` 总闸，共 **99** 个。）
 
 > 最新的版本变化见《技术说明.md》开头的版本章节；下面这段起是**按版本倒序**保留的历史记录。
 
