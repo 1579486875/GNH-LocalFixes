@@ -68,6 +68,30 @@ namespace GNH.LocalFixes
             }
         }
 
+        /// <summary>
+        /// 记一条「延迟安装最终失败」：用于先被占位 TryInstall 记过 Loaded、之后真正安装失败并已回滚的项（如【83】）。
+        /// 与 MarkFailed 不同，本方法会把先前占位的 loaded 移除并写入 failed，使界面/汇总如实显示「安装失败」。
+        /// </summary>
+        internal static void MarkFailedAfterLoaded(string id)
+        {
+            if (id.NullOrEmpty())
+            {
+                return;
+            }
+            try
+            {
+                lock (gate)
+                {
+                    loaded.Remove(id);
+                    failed.Add(id);
+                }
+            }
+            catch (Exception)
+            {
+                // 记账失败绝不影响回滚本身。
+            }
+        }
+
         /// <summary>记一条「安装失败」。同一 Id 重复调用无副作用。</summary>
         internal static void MarkFailed(string id)
         {

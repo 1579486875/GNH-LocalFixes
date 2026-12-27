@@ -620,6 +620,10 @@ namespace GNH.LocalFixes
             // 仅对 relations 为 null 的入参按「没有恋人／前任」返回 false，正常 Pawn 一律放行原逻辑。
             TryInstall("lovePartnerNullRelationsGuard", "LovePartnerNullRelationsGuard",
                 LovePartnerNullRelationsGuard.Install);
+            // 【83】RavenRace NSFW 的 RJWCompat 坏 Prefix（ChooseInteraction）兼容替换。
+            // 实际安装在 [StaticConstructorOnStartup] 里（必须晚于 RavenRace 的 PatchAll）；这里只占位接线，
+            // 不能传实际 Install（会在构造函数期过早执行）；安装结果由 LateInstaller 自己记 FixReport。
+            TryInstall("ravenRjwCompatSexHelperFix", "RavenRjwCompatSexInteractionFix", EmptyInstall, true);
             // 2026-12-23 加：AutoTranslator 4.6 运行时内存注入的 SA 结构字段防护（同属 saBodyPartFieldRestore 开关；
             // 外星星长期依赖的译文目录清理升级为自有补丁，保留 label/description 机翻）。
             TryInstall("saBodyPartFieldRestore", "AutoTranslatorSAFieldGuard",
@@ -1223,7 +1227,7 @@ namespace GNH.LocalFixes
         /// <param name="toggleId">设置界面那个开关的 id（<c>FixToggles</c> 里登记的）。</param>
         /// <param name="name">日志里显示用的名字。</param>
         /// <param name="install">真正干活的委托；不需要在构造期干活时传 <see cref="EmptyInstall"/>。</param>
-        private static void TryInstall(string toggleId, string name, Action install)
+        private static void TryInstall(string toggleId, string name, Action install, bool deferReport = false)
         {
             if (!IsFixEnabled(toggleId))
             {
@@ -1236,7 +1240,11 @@ namespace GNH.LocalFixes
                 install();
                 // 记账：这一项这次确实装上了。「装上了」与「玩家开着」是两件事 ——
                 // 前者还可能因为目标方法签名变了而失败，设置界面读的就是这份账本。
-                FixReport.MarkLoaded(toggleId);
+                // deferReport=true：留给延迟安装方（如【83】）按真实结果自己记账，避免占位阶段就先标已装载。
+                if (!deferReport)
+                {
+                    FixReport.MarkLoaded(toggleId);
+                }
             }
             catch (Exception ex)
             {

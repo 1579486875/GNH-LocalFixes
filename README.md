@@ -2,7 +2,7 @@
 
 > **多项针对性修复 —— 每一项都对应一次真实故障，每一项都独立生效。**
 
-> **当前版本：1.4.98** · 共 85 项修复，**94 个独立开关**（每一条都能在游戏设置里单独关；准确条数以设置界面顶部汇总为准）。`Patches\` 下 24 个 XML 补丁自 v1.4.10 起也各有开关。完整版本变迁见《技术说明.md》。
+> **当前版本：1.4.99** · 共 86 项修复，**95 个独立开关**（每一条都能在游戏设置里单独关；准确条数以设置界面顶部汇总为准）。`Patches\` 下 24 个 XML 补丁自 v1.4.10 起也各有开关。完整版本变迁见《技术说明.md》。
 
 | 项目 | 说明 |
 |---|---|
@@ -204,7 +204,7 @@ About.xml 里已经写好了 `loadAfter`，游戏的自动排序基本能处理�
 
 **不用做任何事。** 装好、启用、进游戏，它就自动开始工作了。
 
-### 94 个设置项（每一项都能单独关）
+### 95 个设置项（每一项都能单独关）
 
 **选项 → 模组设置 → 多模组红字修复补丁**
 
@@ -215,7 +215,7 @@ About.xml 里已经写好了 `loadAfter`，游戏的自动排序基本能处理�
 > 开关右侧会对**异常状态**做标注（正常项不标 —— 没标就是好的）：
 > 灰色「已关闭」= 你关掉了；暗黄「目标模组未启用」= 这一项要修的模组不在场（没装、或者装了没勾选，都算），它在空转。
 
-> ✅ **94 个开关覆盖全部 82 条编号**（编号与开关**不是严格一一对应**，两个方向都有）：
+> ✅ **95 个开关覆盖全部 83 条编号**（编号与开关**不是严格一一对应**，两个方向都有）：
 > - `xmlPatchGate` 本身不修任何问题、只是让 XML 补丁能单独关掉，所以它**不占编号**；
 > - 一条修复可能占两个开关（「乐器分组」「telanda 争用」各拆成两条，方便单独排查）；
 > - 一个开关也可能覆盖多条 —— 「配置自检噪音」这一个 XML 文件里装着 **11 节**彼此独立的小修复
@@ -238,7 +238,7 @@ About.xml 里已经写好了 `loadAfter`，游戏的自动排序基本能处理�
 
 **为什么改**：一段连续的长文字在游戏 UI 里会撑成一大块，玩家读三行就跳过了。
 
-**85 条的分段情况**（⚠ 这是 v1.4.84 做分段时的快照；之后又加了几条开关，本表未逐条重新统计 —— 上表三个数字之和 85 与当前 94 个开关的差，就是新增未计入的那几条）：
+**85 条的分段情况**（⚠ 这是 v1.4.84 做分段时的快照；之后又加了几条开关，本表未逐条重新统计 —— 上表三个数字之和 85 与当前 95 个开关的差，就是新增未计入的那几条）：
 
 | 情况 | 条数 | 说明 |
 |---|---:|---|
@@ -269,7 +269,7 @@ About.xml 里已经写好了 `loadAfter`，游戏的自动排序基本能处理�
 | **性能剖析（默认关闭，不占编号）** | 1 | 只有一项：关掉游戏自带的 DeepProfiler。**出厂默认关**——它省日志和内存，但也会让开发者模式的性能剖析失效 |
 | **崩溃与卡死** | 26 | 不修就会崩、卡死、或者「一处失败连累一片」的那些 |
 | **日志刷屏** | 19 | 只刷日志、不影响玩法的：神殿警告、RJW-Genes 调试输出、载具调试菜单、RJW PE 废弃定义、RI-Furniture 房间要求自检、实时绘制空引用、三处调试输出、读档 /fixPawn 报错、重复「可分配」组件、机械师带宽面板、世界生成 720 条「找不到玩家派系」、设施链接重复告警、鼠族基因扩展的调试输出、Def 描述首尾空白、TSIND 车库门静默、**空音效静默【73】**、**设置界面图标刷红字【74】**、RJW 技能排序扩展 |
-| **兼容与判定** | 13 | 射程计算、中文环境下 DLC 名判定失效、XmlExtensions FindMod、两个模组抢同一批 defName，外加 ExtraWeapon2 死亡回调护栏、淫妻与公牛的两条、无限精液工坊的组件引用、帝国头衔集合改动、**Graphic_Appearances 空引用兜底【72】**、**LH 胸腹扩展误放大外来高清 SA 贴图【80】**、**Rimefeller 后台线程刷新建筑师面板报错【81】**、**ShameAndDesire 机械族无社交关系导致恋人查询空引用【82】**、**SA 身体部位字段恢复（原独立模组并入）** |
+| **兼容与判定** | 14 | 射程计算、中文环境下 DLC 名判定失效、XmlExtensions FindMod、两个模组抢同一批 defName，外加 ExtraWeapon2 死亡回调护栏、淫妻与公牛的两条、无限精液工坊的组件引用、帝国头衔集合改动、**Graphic_Appearances 空引用兜底【72】**、**LH 胸腹扩展误放大外来高清 SA 贴图【80】**、**Rimefeller 后台线程刷新建筑师面板报错【81】**、**ShameAndDesire 机械族无社交关系导致恋人查询空引用【82】**、**RavenRace NSFW 的 RJW 兼容补丁引用旧 API 导致性行为失败【83】**、**SA 身体部位字段恢复（原独立模组并入）** |
 | **行为与设置** | 3 | 领袖头衔保护、抵消「月经体液」每次启动强制关设置、RJW 高潮节奏 |
 | **XML 补丁（可单独关闭）** | 25 | 24 个补丁文件各一项 + 组末的总控 `xmlPatchGate`（不占编号） |
 
@@ -283,6 +283,8 @@ About.xml 里已经写好了 `loadAfter`，游戏的自动排序基本能处理�
 **2026-12-24 新增【81】Rimefeller 的后台线程重载回调改主线程**：Rimefeller 给 HugsLib 的 `LoadReloadInitialize` 挂了 Postfix，而 HugsLib 把这个长事件放到后台线程运行；Postfix 末尾的 `MainTabWindow_Architect.CacheDesPanels()` 会在非主线程触发建筑师面板懒加载与管线拆除按钮的贴图读取 → 每次启动 12 条跨线程 ERROR + 1 条 [BAM Tab Manager] TargetInvocationException（共 13 条）。本项仅在 `Rimefeller.RimefellerMod.Postfix` 被非主线程调用时跳过，并用 `LongEventHandler.ExecuteWhenFinished` 排到主线程收尾时原样重放；其余模组的 Postfix 不受影响，Rimefeller 的分类归整与面板刷新照做。未启用 Rimefeller、签名不符或手动关闭本项即不介入。实测（quicktest PID 47044）：12 条跨线程贴图 ERROR 归零；同链的 BAM TargetInvocationException 仍留 1 条——它是独立根因（启动期 Current.Game 为 null 时 BamTabMover 枚举 ResolvedAllowedDesignators 取 Current.Game.Rules 空引用）。【2026-12-26 已纳入本项】重放时若 `Current.Game == null`（启动期尚无进行中的游戏）则跳过本次重放并写 INFO 日志，BAM 的启动期报错随之消失；运行中定义重载（`Current.Game != null`）仍原样重放。依据：Rimefeller 1.2.2086 的 1.7 定义中 47 个非抽象 ThingDef 有 30 个本就自带 Rimefeller 分类、16 个分类为 null（原循环也跳过），唯一被原循环改写的是不可拆除的油污 `Filth_OilSlick`（空串分类），故启动期跳过不会丢失任何正常建筑分类。版本 1.4.98。
 
 **2026-12-26 新增【82】ShameAndDesire 机械族目击不再触发原版恋人查询空引用**：S&D（核心/不忠等）在机械族目击裸体、被目击、宾客反应等路径里直接调用原版 `LovePartnerRelationUtility.LovePartnerRelationExists` / `HasAnyLovePartner`，而机械族没有社交关系追踪器（`pawn.relations == null`，原版 `Pawn.SpawnSetup` 自己就判 `relations != null`，是合法状态），原版查询解引用即 NRE——12-26 20:34 一次机械族目击连刷 **19 条 ERROR**（栈顶：`LovePartnerRelationExists` 15 条、`HasAnyLovePartner` 4 条）。本项给原版三个查询 `LovePartnerRelationExists` / `ExLovePartnerRelationExists` / `HasAnyLovePartner` 各挂一个 Harmony Prefix：只在 `pawn/first/second == null` 或 `first.relations == null` 时按「没有恋人／前任」返回 `false`，正常 Pawn 一律走原逻辑；不改 S&D 或游戏本体文件，不吞异常，不改 `IsLovePartnerRelation` 等纯 Def 判断。S&D 五件套全量反编译里，会解引用 relations 的 `LovePartnerRelationUtility` 调用只有这三类（其余仅 `IsLovePartnerRelation` 纯 Def 判断），全部被守卫。原版 1.6 与 1.7 的三个方法签名经反编译核对一致（编译基线钉 1.6）；未启用 S&D（`eagleowl.sd.core`）时不显示该开关的消耗提示，前缀挂在原版方法上、S&D 不在时只是恒放行零副作用；手动关闭本项则根本不安装。**边界**：S&D 自身另有 42 行（21 个文件）对 `pawn.relations.` 的直接访问（如 `InfoHelper.cs:955`、`Envy.cs:193`），本项不守卫那些路径；若机械族以被看者等身份进入可能另露新条目，属上游缺陷、非本项失效。版本 1.4.98。
+
+**2026-12-27 新增【83】RavenRace NSFW 的 RJWCompat 坏 Prefix 兼容替换**：RavenRace NSFW v1.1.8 的 `1.7\RJWCompat\Assemblies\RJWCompat.dll` 里，`RavenRace.RJWCompat.Patch_SexInteractionHelper.Prefix` 按旧版 RJW 编译，IL 的 `IL_00ce: callvirt` 仍引用 `rjw.RjwSexTypeDef rjw.Modules.Interactions.SexInteraction::get_Sextype()`；当前 RJW 的 `Sextype` 返回 `rjw.xxx.rjwSextype`、旧类型已不存在，所以任何走到 `SexInteractionHelper.ChooseInteraction` 的 RJW 性行为（Boomalope 交配、虫族性侵等）都在 JIT 阶段抛 `MissingMethodException`（try/catch 接不住），toil 4 中断、结算不发生，每次失败再带 1 条 `JobDriver_SexBaseInitiator.End()` 次生 NRE。**本项不牺牲功能**：启动后自动检测坏 Prefix 的 IL 仍引用缺失签名，才在 `[StaticConstructorOnStartup]` 之后的 `LongEventHandler.ExecuteWhenFinished` 阶段，从 `ChooseInteraction` 上按 PatchMethod 精确 `Unpatch` 这一条，并挂上本包的等价 `ReplacementPrefix`——用当前 RJW 的属性反射读取 `Sextype` 打印日志、用静态缓存的反射复刻「玩家手动选定互动 → 强制应用」全流程；无选定互动时前几行直接放行（无反射、零分配、不 LINQ）。**自动让路**：若作者将来重编修好（IL 不再引用旧签名）或移除该 Prefix，本项跳过不解绑；RJW 未启用/接口缺失时安静跳过；作者修改后只有仍能确认旧 token 缺失才会动手，失败会回滚自己的补丁并记 Failed。只动 `Patch_SexInteractionHelper.Prefix`，不碰 RavenRace/RJW 其它补丁，不改任何第三方文件。另：设置界面中【81】【82】的简介已按统一风格精简（详细说明保留在本 README 与对应源码文件头）。版本 1.4.99。
 
 > **★ 改动要重启游戏才生效。** 补丁一旦挂上就没法中途摘掉 —— 这个界面决定的是
 > 「下次启动游戏时装哪几项」，而不是运行时动态开关。改完请正常退出重进。
@@ -708,7 +710,7 @@ C:\Users\<你的用户名>\AppData\LocalLow\Ludeon Studios\RimWorld by Ludeon St
 | **只留 XML 补丁** | 删掉 `Assemblies\` 整个目录 |
 | **只留代码修复** | 删掉 `Patches\` 整个目录 |
 | **只留某几项 XML 补丁** | 进 `Patches\` 删掉对应的 `.xml` 文件（文件名即用途） |
-| **只留某几项修复** | **设置界面里逐项开关**（v1.4.0 起代码侧能单独关，v1.4.10 起 XML 补丁也能；共 94 个开关，每一处都有开关；改完重启生效） |
+| **只留某几项修复** | **设置界面里逐项开关**（v1.4.0 起代码侧能单独关，v1.4.10 起 XML 补丁也能；共 95 个开关，每一处都有开关；改完重启生效） |
 
 > ⚠ 改完记得重启游戏。
 
@@ -796,7 +798,7 @@ C:\Users\<你的用户名>\AppData\LocalLow\Ludeon Studios\RimWorld by Ludeon St
 本补丁包修的是**别人模组的 bug**。所以必然要回答一个问题：
 **如果那些作者自己修好了，本补丁会不会反过来把已经正常的代码改坏？**
 
-答案：**绝大多数会自动让路**。而且从 **v1.4.0** 起代码侧的修复都能在设置界面里单独关掉，**v1.4.10** 起 XML 补丁也能（现共 94 个开关）——
+答案：**绝大多数会自动让路**。而且从 **v1.4.0** 起代码侧的修复都能在设置界面里单独关掉，**v1.4.10** 起 XML 补丁也能（现共 95 个开关）——
 就算遇到这里没预料到的情况，你也可以自己把那一项关掉，不必等本补丁包更新。
 
 ### 三种「让路」机制
@@ -990,8 +992,8 @@ IL_0015: ret
 
 ## 修复清单
 
-八十二条编号修复互相独立，均为最小侵入。**代码侧 69 个开关 + XML 补丁 25 个开关**（诊断 7 + 崩溃 26 + 刷屏 19 + 兼容 13 + 行为 3 + 剖析 1 + XML 25 = 94）都能在设置界面里逐项开关
-（**82 条编号全部有独立开关**，编号 1–82；另加 **12** 个不带编号的开关 —— 7 个诊断 + `deepProfilerQuiet` + 两个图集兜底 + SA 身体部位字段修复（原独立模组并入） + `xmlPatchGate` 总闸，共 **94** 个。）
+八十三条编号修复互相独立，均为最小侵入。**代码侧 70 个开关 + XML 补丁 25 个开关**（诊断 7 + 崩溃 26 + 刷屏 19 + 兼容 14 + 行为 3 + 剖析 1 + XML 25 = 95）都能在设置界面里逐项开关
+（**83 条编号全部有独立开关**，编号 1–83；另加 **12** 个不带编号的开关 —— 7 个诊断 + `deepProfilerQuiet` + 两个图集兜底 + SA 身体部位字段修复（原独立模组并入） + `xmlPatchGate` 总闸，共 **95** 个。）
 
 > 最新的版本变化见《技术说明.md》开头的版本章节；下面这段起是**按版本倒序**保留的历史记录。
 

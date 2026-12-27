@@ -334,10 +334,13 @@
   <GNH_LocalFixes_Toggle_lhBodyTypesOwnTextureOnly>【80】LH 胸腹擴展誤放大其他種族高清 SA 貼圖</GNH_LocalFixes_Toggle_lhBodyTypesOwnTextureOnly>
   <GNH_LocalFixes_Toggle_lhBodyTypesOwnTextureOnly_Desc>問題：LH 胸腹擴展把其他種族正常的 1024／1200 像素等高清 SA 部件誤當成自身大畫布，按寬度÷512放大，導致雪兔等胸部、臀部與對位異常。
 本項：僅放行 LH 自身貼圖使用原放大邏輯，其他模組的貼圖保持原尺寸；不改 LH 檔案，未啟用 LH 或關閉本項時不介入。</GNH_LocalFixes_Toggle_lhBodyTypesOwnTextureOnly_Desc>
-  <GNH_LocalFixes_Toggle_rimefellerReloadOnMainThread>【81】Rimefeller 經 HugsLib 在背景執行緒重新整理建築師面板導致跨執行緒報錯</GNH_LocalFixes_Toggle_rimefellerReloadOnMainThread>
-  <GNH_LocalFixes_Toggle_rimefellerReloadOnMainThread_Desc>問題：Rimefeller（工作坊 1321849735）給 HugsLib 的 LoadReloadInitialize 掛的 Postfix 會在背景執行緒執行，最後呼叫 MainTabWindow_Architect.CacheDesPanels()，觸發建築師面板延遲載入與管線拆除按鈕的貼圖讀取，造成 12 條「Tried to get a resource … from a different thread」ERROR 和 1 條 [BAM Tab Manager] 反射例外（共 13 條）。
-本項：僅當該 Postfix 不在主執行緒時跳過，並用 LongEventHandler.ExecuteWhenFinished 排到主執行緒收尾再處理；若重播時仍處於啟動期（Current.Game == null，尚無進行中的遊戲），跳過本次重播以避免無遊戲時重新整理建築師面板觸發 BAM 的啟動期空引用（Rimefeller 建築分類已由其 1.7 定義自帶，不受影響）；執行中發生定義重載時仍原樣重播其分類整理與面板重新整理。其它模組的補丁不變；未啟用 Rimefeller、目標簽名變更或玩家關閉本項時不介入。</GNH_LocalFixes_Toggle_rimefellerReloadOnMainThread_Desc>
-  <GNH_LocalFixes_Toggle_lovePartnerNullRelationsGuard>【82】ShameAndDesire 機械族無社交關係追蹤器導致原版戀人查詢空引用</GNH_LocalFixes_Toggle_lovePartnerNullRelationsGuard>
-  <GNH_LocalFixes_Toggle_lovePartnerNullRelationsGuard_Desc>問題：ShameAndDesire（核心/不忠等）在機械族目擊或互動時直接呼叫原版 LovePartnerRelationUtility 的戀人查詢；機械族沒有社交關係追蹤器（pawn.relations == null），原版查詢直接解引用引發 NullReferenceException——2026-12-26 實測一次目擊連刷 19 條 ERROR（LovePartnerRelationExists ×15、HasAnyLovePartner ×4），目擊反應鏈被打斷。
-本項：僅當傳入的 Pawn 或其 relations 為 null 時，把 LovePartnerRelationExists / ExLovePartnerRelationExists / HasAnyLovePartner 按「沒有戀人／前任」返回 false；正常 Pawn 一律走原邏輯，不改 ShameAndDesire 與遊戲本體檔案，不吞其他異常。未啟用 ShameAndDesire 或關閉本項時不介入。</GNH_LocalFixes_Toggle_lovePartnerNullRelationsGuard_Desc>
+  <GNH_LocalFixes_Toggle_rimefellerReloadOnMainThread>【81】Rimefeller 背景執行緒重新整理建築師面板導致報錯</GNH_LocalFixes_Toggle_rimefellerReloadOnMainThread>
+  <GNH_LocalFixes_Toggle_rimefellerReloadOnMainThread_Desc>問題：Rimefeller 經 HugsLib 在背景執行緒重新整理建築師面板，啟動時觸發 12 條跨執行緒貼圖報錯和 1 條 BAM 異常。
+本項：把重新整理延後到主執行緒；還沒進入遊戲時跳過，避免 BAM 啟動期空引用。</GNH_LocalFixes_Toggle_rimefellerReloadOnMainThread_Desc>
+  <GNH_LocalFixes_Toggle_lovePartnerNullRelationsGuard>【82】ShameAndDesire 機械族目擊觸發戀人查詢空引用</GNH_LocalFixes_Toggle_lovePartnerNullRelationsGuard>
+  <GNH_LocalFixes_Toggle_lovePartnerNullRelationsGuard_Desc>問題：ShameAndDesire 在機械族目擊或互動時查詢戀人，但機械族沒有社交關係表，觸發 NullReferenceException（實測一次目擊 19 條）。
+本項：無社交關係表的角色一律按「沒有戀人／前任」處理；正常角色邏輯不變，不改 ShameAndDesire 原檔案。</GNH_LocalFixes_Toggle_lovePartnerNullRelationsGuard_Desc>
+  <GNH_LocalFixes_Toggle_ravenRjwCompatSexHelperFix>【83】RavenRace NSFW 的 RJW 相容補丁引用舊 API 導致性行為失敗</GNH_LocalFixes_Toggle_ravenRjwCompatSexHelperFix>
+  <GNH_LocalFixes_Toggle_ravenRjwCompatSexHelperFix_Desc>問題：RavenRace NSFW 的 RJW 相容補丁按舊版 RJW 編譯，引用了已不存在的 SexInteraction.get_Sextype()，性行為一進入互動選擇就拋 MissingMethodException。
+本項：只解綁這一條壞 Prefix，換上相容新版 RJW 的等價 Prefix，保留「手動選定互動強制應用」；作者重編修復後自動讓路。</GNH_LocalFixes_Toggle_ravenRjwCompatSexHelperFix_Desc>
 </LanguageData>
