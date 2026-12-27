@@ -628,6 +628,8 @@ namespace GNH.LocalFixes
             TryInstall("milianChancellorShroudInitGuard", "MilianChancellorShroudInitGuardFix", MilianChancellorShroudInitGuardFix.Install);
             // 【85】ElToro_BAddon 的 BestialLovers Postfix 空 relations/空参数守卫（LocalFixes 构造期即挂，早于 ElToro 启动时把它绑到原版查询）。
             TryInstall("eltoroBestialLoversNullRelationsGuard", "ElToroBestialLoversNullRelationsGuard", ElToroBestialLoversNullRelationsGuard.Install);
+            // 【86】AutoTranslator 4.6 旧版 UI 测量拦截：ModSummaryWindow.DrawContents 绘制期间临时跳过，避免世界生成/加载界面上的原生 AV 崩溃链。
+            TryInstall("autoTranslatorLegacyMeasureSummaryGuard", "AutoTranslatorLegacyMeasureSummaryGuard", AutoTranslatorLegacyMeasureSummaryGuard.Install);
             // 2026-12-23 加：AutoTranslator 4.6 运行时内存注入的 SA 结构字段防护（同属 saBodyPartFieldRestore 开关；
             // 外星星长期依赖的译文目录清理升级为自有补丁，保留 label/description 机翻）。
             TryInstall("saBodyPartFieldRestore", "AutoTranslatorSAFieldGuard",

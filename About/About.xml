@@ -4,18 +4,18 @@
   <author>大赢经直插白皮赢道</author>
   <packageId>gnh.cn.cys.localfixes</packageId>
   <url>https://github.com/1579486875/GNH-LocalFixes</url>
-  <modVersion>1.4.101</modVersion>
+  <modVersion>1.4.102</modVersion>
   <supportedVersions>
     <li>1.6</li>
     <li>1.7</li>
   </supportedVersions>
   <description>RimWorld 装了几百上千个模组之后，总会撞上这类毛病：某个模组自己写错一行，或者两个模组抢同一个东西。游戏不崩，只是日志刷满屏、某个功能悄悄失效、玩着玩着莫名卡顿。
 
-报给作者要等，自己又改不动。这个补丁把它们一条条揪出来修掉：现在 88 条修复（其中 85 条保留原编号）+ 8 个工具项，条条独立、条条可关。
+报给作者要等，自己又改不动。这个补丁把它们一条条揪出来修掉：现在 89 条修复（其中 86 条保留原编号）+ 8 个工具项，条条独立、条条可关。
 
 原名「多模组兼容修复补丁」，2026-11-11 改名「多模组红字修复补丁」，功能与开关未变。
 
-■ 修复速览（85 条，编号与设置界面一一对应）
+■ 修复速览（86 条，编号与设置界面一一对应）
 
 【1】坏程序集不再拖垮整批补丁
 【2】射程计算空引用
@@ -102,6 +102,8 @@
 【83】RavenRace NSFW 的 RJW 兼容补丁引用旧 API 导致性行为失败
 【84】MilianChancellor（代行者）初始化被新版 AriandelLibrary 补丁异常中断
 【85】ElToro_BAddon 的 BestialLovers Postfix 未判 relations 为空导致机械族目击报错
+【86】AutoTranslator 旧版 UI 测量拦截在 ModSummaryWindow 绘制期间触发原生崩溃（临时跳过量宽，保作者其它 UI 拦截）
+    （边界：原生 AV 根因尚待 AutoTranslator 作者确认；本项仅在模组摘要窗绘制期间避开已定位崩溃链，不保证其它界面或其它根因不再崩。作者更新后按 MVID 自动让路；若更新后生成世界仍崩，请反馈新版本日志与 MVID。）
 让 XML 补丁也能单独关闭（总控）
 
 ⚠ 清单从代码的开关表自动生成（tools 下的脚本），不是手写维护的第二份 —— 编号或措辞一改，重跑一次就同步，不会与实物脱节。
@@ -131,13 +133,13 @@
 「给已有 Def 补字段」或「删掉失效引用」，运行时补丁只改内存。
 所以**随时可以卸载**，取消勾选或把文件夹移出 Mods\ 即可，存档不受影响。
 
-■ 设置界面：97 个开关，分七组
+■ 设置界面：98 个开关，分七组
 
 · 诊断工具（最上面，默认关闭）—— 7 个
 · 性能剖析（默认关闭）—— 1 个
 · 崩溃与卡死 —— 26 个
 · 日志刷屏 —— 19 个
-· 兼容与判定 —— 16 个
+· 兼容与判定 —— 17 个
 · 行为与设置 —— 3 个
 · XML 补丁（可单独关闭）—— 25 个
 
@@ -157,6 +159,10 @@
         <li>Aoba.Fortress.Industrial.Citadel</li>
         <li>arandomkiwi.guardsforme</li>
         <li>Ariandel.MiliraImperium</li>
+        <!-- 【86】AutoTranslator 4.6（Auto.AITranslation.Core，工坊 3721659501，本机位次 1183）：
+        要给它的 ResolveLegacyTextForMeasurement.Prefix 挂嵌套守卫，并给它打补丁的原版 Text.CalcSize 路径降风险；
+        需保证 AutoTranslator 程序集已加载、在本模组（位次 1193）之前；这里登记 loadAfter 让排序器也把我们放它后面。 -->
+        <li>Auto.AITranslation.Core</li>
         <li>betaforher.hotwiferjw</li>
         <li>brrainz.achtung</li>
         <li>brrainz.cameraplus</li>

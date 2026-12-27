@@ -965,6 +965,12 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "本项：只在 first/second 为空或 first.relations 为空时跳过这个 Postfix，保留原有结果；正常 Pawn 的人兽恋三种关系判定不变。",
                 "GNH.LocalFixes.ElToroBestialLoversNullRelationsGuard"),
 
+            new Entry("autoTranslatorLegacyMeasureSummaryGuard", GroupCompat,
+                "【86】AutoTranslator 旧版 UI 测量拦截在世界生成模组摘要窗内触发原生崩溃",
+                "问题：AutoTranslator 4.6 的旧版 UI 测量拦截（ResolveLegacyTextForMeasurement.Prefix）在生成世界加载界面绘制 ModSummaryWindow 时被 Text.CalcSize 高频调用，多份崩溃转储显示其 UIInterceptor 内触发原生 0xC0000005 访问违例。\n"
+                + "本项：仅在 ModSummaryWindow.DrawContents 绘制期间临时跳过这条旧版测量拦截，文本度量回到游戏原版；绘制结束即恢复，普通游戏界面照常。只针对已知受影响的 AutoTranslator MVID，作者更新后自动让路；若更新后生成世界仍崩，请反馈新版本日志与 MVID。\n注意：原生 AV 的确切根因尚待作者确认，本项只避开已定位的崩溃窗口，不保证其它界面或其它根因不再崩，仍需长期观察。",
+                "GNH.LocalFixes.AutoTranslatorLegacyMeasureSummaryGuard"),
+
             // ---------------- 行为与设置 ----------------
             // ── 2026-12-18 合并原独立「GNH-SA 身体部位字段修复」为统一开关（不占修复编号）──
             //    保留 GNHSABodyPartFix.SAFixGameComponent / SAFixMapComponent 全名，旧存档组件引用可解析。
@@ -1543,6 +1549,8 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
             { "milianChancellorShroudInitGuard", "eddie.milianchancellor" },
             // 【85】ElToro_BAddon 的 BestialLovers Postfix 未判 first.relations 为空；需要 ElToro 的人兽杂交插件（eltoro.baddon）在场。
             { "eltoroBestialLoversNullRelationsGuard", "eltoro.baddon" },
+            // 【86】AutoTranslator 4.6 旧版 UI 测量拦截在世界生成模组摘要窗内触发原生 AV；需要 AI 智能漢化網絡 / AutoTranslatorCore 在场。
+            { "autoTranslatorLegacyMeasureSummaryGuard", "auto.aitranslation.core" },
             // 【82】调用点分布在 ShameAndDesire 五件套（核心/不忠/暴露/后宫/癖好）；任一子包在场都算目标可用（AnyModActive 支持 ; 分隔）。
             { "lovePartnerNullRelationsGuard", "eagleowl.sd.core;eagleowl.sd.infidelity;eagleowl.sd.exposure;eagleowl.sd.harem;eagleowl.sd.preferences" },
         };
