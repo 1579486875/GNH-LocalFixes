@@ -103,8 +103,8 @@
 【84】MilianChancellor（代行者）初始化被新版 AriandelLibrary 补丁异常中断
 【85】ElToro_BAddon 的 BestialLovers Postfix 未判 relations 为空导致机械族目击报错
 【86】AutoTranslator 旧版 UI 测量拦截在 ModSummaryWindow 绘制期间触发原生崩溃（临时跳过量宽，保作者其它 UI 拦截）
-【87】VoidUniverseVGE 新地图生成时误用当前地图导致空引用
     （边界：原生 AV 根因尚待 AutoTranslator 作者确认；本项仅在模组摘要窗绘制期间避开已定位崩溃链，不保证其它界面或其它根因不再崩。作者更新后按 MVID 自动让路；若更新后生成世界仍崩，请反馈新版本日志与 MVID。）
+【87】VoidUniverseVGE 新地图生成时误用当前地图导致空引用
 让 XML 补丁也能单独关闭（总控）
 
 ⚠ 清单从代码的开关表自动生成（tools 下的脚本），不是手写维护的第二份 —— 编号或措辞一改，重跑一次就同步，不会与实物脱节。
