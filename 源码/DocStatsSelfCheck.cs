@@ -132,36 +132,58 @@ namespace GNH.LocalFixes
             // 简介里的写法换过一次，两种都要认：
             //   旧：「……现在 42 条，条条独立。」
             //   新：「■ 修复速览（73 条，编号与设置界面一一对应）」
-            // 只认这两种，宁可漏检也不误报。
-            Match m = Regex.Match(text, @"现在\s*(\d+)\s*条");
-            if (!m.Success)
-            {
-                m = Regex.Match(text, @"修复速览\s*[（(]\s*(\d+)\s*条");
-            }
-            if (!m.Success)
+            // 【2026-12-05 订正 · 2026-12-30 与 工具\docstats.py 同步】
+            //   两种措辞的口径不同，必须分开比：
+            //     「现在 N 条」       → 总修复项数（actual，含无编号的图集/墙门等兜底项）
+            //     「修复速览（N 条…」 → 有编号项的编号上限（100，对应【1】…【100】）
+            //   旧实现把两者塞进同一个 declared 去比 actual，About 写「修复速览（100 条）」
+            //   而实际修复项 103 时，每次启动都误报「文档过期」。工具已在 2026-12-05 订正，
+            //   运行时自检现在同步：对旧写法比总修复项，对新写法比编号上限。
+            Match mOld = Regex.Match(text, @"现在\s*(\d+)\s*条");
+            Match mSurvey = Regex.Match(text, @"修复速览\s*[（(]\s*(\d+)\s*条");
+            if (!mOld.Success && !mSurvey.Success)
             {
                 Log.Warning("[GNH LocalFixes] About.xml 简介里既没有「现在 N 条」也没有"
-                    + "「修复速览（N 条」，文档数字自检跳过。实际注册 " + actual + " 项。");
+                    + "「修复速览（N 条」，文档数字自检跳过。实际修复项 " + actual + " 项。");
                 return;
             }
 
             int declared;
-            if (!int.TryParse(m.Groups[1].Value, out declared))
+            if (mOld.Success && int.TryParse(mOld.Groups[1].Value, out declared) && declared != actual)
             {
-                return;
+                Log.Warning("[GNH LocalFixes] 文档与实际不一致：About.xml 简介旧写法「现在 "
+                    + declared + " 条」，而 FixToggles.All 实际修复项 " + actual + " 项，"
+                    + "相差 " + (actual - declared) + " 项。设置界面按实际注册数显示，"
+                    + "请运行仓库里的 工具\\docstats.py 核对并改齐简介。");
             }
 
-            if (declared == actual)
+            int declaredNumbered;
+            if (mSurvey.Success && int.TryParse(mSurvey.Groups[1].Value, out declaredNumbered))
             {
-                // 一致时**不打印**：这类自检只在出问题时说话，正常启动别刷日志。
-                return;
+                // 编号上限只数带【数字】的条目；图集兜底、墙与门等无编号修复不算编号。
+                int actualNumbered = 0;
+                if (FixToggles.All != null)
+                {
+                    for (int i = 0; i < FixToggles.All.Length; i++)
+                    {
+                        string label = FixToggles.All[i]?.Label;
+                        if (label.NullOrEmpty()) continue;
+                        Match nm = Regex.Match(label, @"^【(\d+)】");
+                        int num;
+                        if (nm.Success && int.TryParse(nm.Groups[1].Value, out num) && num > actualNumbered)
+                        {
+                            actualNumbered = num;
+                        }
+                    }
+                }
+                if (actualNumbered > 0 && declaredNumbered != actualNumbered)
+                {
+                    Log.Warning("[GNH LocalFixes] 文档与实际不一致：About.xml 修复速览写「"
+                        + declaredNumbered + " 条」，而 FixToggles.All 实际编号上限是【1】…【"
+                        + actualNumbered + "】共 " + actualNumbered + " 条，相差 "
+                        + (actualNumbered - declaredNumbered) + " 条。请运行仓库里的 工具\\docstats.py 核对并改齐简介。");
+                }
             }
-
-            Log.Warning("[GNH LocalFixes] 文档与实际不一致：About.xml 简介写「现在 "
-                + declared + " 条」，而 FixToggles.All 实际注册 " + actual + " 项，"
-                + "相差 " + (actual - declared) + " 项。"
-                + "设置界面按实际注册数显示（" + actual + " 项），所以界面上是对的，"
-                + "只是简介文字过期了。跑一次仓库里的 tools/docstats.py 可以自动改齐。");
         }
 
         /// <summary>
