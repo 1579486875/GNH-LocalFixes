@@ -977,6 +977,24 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "本项：只在这条空引用发生且传入的地图有效时，改用该地图按原逻辑完成足印判定；普通地图仍执行作者原补丁。",
                 "GNH.LocalFixes.VoidUniverseFootprintCurrentMapGuard"),
 
+            new Entry("filterRemovedAriandelExt", GroupCompat,
+                "【88】AriandelLibrary 1.7 移除旧扩展导致特质整条丢失",
+                "问题：AriandelLibrary 1.7 删掉了 AL_PsychicShockReflect_Extension，勇者艾娜与米莉拉角色拓展仍引用它，导致两条特质整条加载失败并刷 6 条红字。\n"
+                + "本项：仅当该类型不存在时摘除该死引用节点，保住特质本体与其余有效扩展（轻微让步：缺已移除的反弹心灵冲击效果）；1.6 或作者加回类型后自动让路。",
+                "GNH.LocalFixes.Patch_LoadModXML_FilterRemovedAriandelExt"),
+
+            new Entry("cqfPrefixCapturedVarCompat", GroupCompat,
+                "【93】Custom Quest Framework 任务参数写法导致参数被丢弃",
+                "问题：CQF 的 RKU_GuerrillaSurvivor 将任务参数写成 <name>/<value> 双子节点，原版 PrefixCapturedVar 只收单子节点，报 2 条错并丢弃参数。\n"
+                + "本项：仅对 <name>/<value> 双子节点按原版等价方式赋值并保留 TKeySystem.MarkTreatAsList；作者改回标准写法后自动让路。",
+                "GNH.LocalFixes.CqfPrefixCapturedVarCompatFix"),
+
+            new Entry("roeTwoHanderWeaponsOnly", GroupCompat,
+                "【94】Rules of Engagement 的 Mass>=2.6 补丁误污染全库建筑",
+                "问题：ROE 的 tacticsPatches.xml 漏限武器范围，把所有重量 >= 2.6 的建筑/家具强塞 TwoHander 扩展，占掉 modExtensions 并导致渡鸦 3 栋 T3 建筑丢失研究前置、报 2 条红字。\n"
+                + "本项：沿 XML 继承链仅给真武器追加 TwoHander，拦截建筑与非武器误注入；作者收紧 XPath 后自动让路。",
+                "GNH.LocalFixes.RoeTwoHanderWeaponsOnlyFix"),
+
             // ---------------- 行为与设置 ----------------
             // ── 2026-12-18 合并原独立「GNH-SA 身体部位字段修复」为统一开关（不占修复编号）──
             //    保留 GNHSABodyPartFix.SAFixGameComponent / SAFixMapComponent 全名，旧存档组件引用可解析。
@@ -1285,6 +1303,30 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
                 "【78】美狐族背景故事塞了无部位的机械师植入物", "问题：美狐族两个童年背景把原版植入物直接塞入 forcedHediffs，缺少安装部位，加载时反复报「has null Part」。\n本项：为该植入物补上 defaultInstallPart = Brain，保留「远程修理」能力并挂到正确部位；不删背景或能力。",
                 xmlPatchFile: "MihoRemoteRepairerPartFix.xml"),
 
+            new Entry("xmlElToroBovineXrayKey", GroupXmlPatches,
+                "【89】通用动物动画牛 X-Ray 透视键名多写 _2 后缀",
+                "问题：ElToro 通用动物动画的牛动画 6_2 与 7_2 把透视节点键名误写成 RenderNodeTag_EltXrayBovineFuck_2，加载刷 4 条交叉引用错。\n"
+                + "本项：仅在 _2 标签不存在且正确标签存在时改回 RenderNodeTag_EltXrayBovineFuck，恢复 X-Ray 贴图渲染。",
+                xmlPatchFile: "ElToroBovineXrayKeyFix.xml"),
+
+            new Entry("xmlIrbmLdrSpaceTorpedoes", GroupXmlPatches,
+                "【90】边缘弹道导弹三个导弹组件漏守卫 SOS2 分类",
+                "问题：nekotee.irbmldr 把 MayRequire 误写在外层 thingCategories 上，未装 SOS2 时仍报 3 条 SpaceTorpedoes 缺失错。\n"
+                + "本项：仅当 SpaceTorpedoes 不存在时去掉该不存在的分类死引用；装上 SOS2 后自动让路。",
+                xmlPatchFile: "IrbmLdrSpaceTorpedoesFix.xml"),
+
+            new Entry("xmlTentaclecatRaceTag", GroupXmlPatches,
+                "【91】触手猫引用不存在的 RJW 种族标签 animal",
+                "问题：触手猫种族组写了不存在的标签 animal，加载报 1 条交叉引用错。\n"
+                + "本项：仅当 rjw.RaceTagDef animal 不存在时去掉该死引用，保留 Skin 与全部原参数。",
+                xmlPatchFile: "TentaclecatRaceTagFix.xml"),
+
+            new Entry("xmlPanielIncestuousThought", GroupXmlPatches,
+                "【92】Paniel_Race 免疫清单引用已被移除的 Incestuous 想法",
+                "问题：乱伦许可移除了原版 Incestuous 想法，Paniel_Race 免疫清单仍引用它导致 1 条交叉引用错。\n"
+                + "本项：仅当 ThoughtDef Incestuous 不存在时去掉该死引用；禁用乱伦许可后自动让路。",
+                xmlPatchFile: "PanielIncestuousThoughtFix.xml"),
+
 
             new Entry("xmlPatchGate", GroupXmlPatches,
                 "让 XML 补丁也能单独关闭", "问题：XML 补丁原本没有独立开关，出问题只能整包关闭。\n本项：启用后为每个 XML 补丁提供单独开关；关闭本项则全部照常执行。本项不修具体缺陷。",
@@ -1559,6 +1601,20 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
             { "autoTranslatorLegacyMeasureSummaryGuard", "auto.aitranslation.core" },
             // 【87】VoidUniverseVGE 的引擎足印 Postfix 在新地图生成阶段读 Find.CurrentMap 为空；需要 VoidUniverse（HaiLuan.VoidUniverse）。
             { "voidUniverseFootprintCurrentMapGuard", "hailuan.voiduniverse" },
+            // 【88】AriandelLibrary 1.7 移除 AL_PsychicShockReflect_Extension 导致附属模组 TraitDef 丢弃。
+            { "filterRemovedAriandelExt", "Ariandel.AriandelLibrary" },
+            // 【89】ElToro.Anims 牛 X-Ray 透视键名错写 _2。
+            { "xmlElToroBovineXrayKey", "ElToro.Anims" },
+            // 【90】边缘弹道导弹三个导弹组件漏守卫 SpaceTorpedoes。
+            { "xmlIrbmLdrSpaceTorpedoes", "nekotee.irbmldr" },
+            // 【91】触手猫种族组引用不存在的 RJW RaceTagDef animal。
+            { "xmlTentaclecatRaceTag", "1013.VK.Zero.zhizhiZZ" },
+            // 【92】Paniel_Race 免疫清单引用已被移除的 ThoughtDef Incestuous。
+            { "xmlPanielIncestuousThought", "kalospacer.AhnDemi.PanieltheAutomata" },
+            // 【93】Custom Quest Framework 双子节点 PrefixCapturedVar 兼容。
+            { "cqfPrefixCapturedVarCompat", "HaiLuan.CustomQuestFramework" },
+            // 【94】Rules of Engagement 的 Mass>=2.6 补丁误污染建筑。
+            { "roeTwoHanderWeaponsOnly", "asunib.RulesOfEngagement" },
             // 【82】调用点分布在 ShameAndDesire 五件套（核心/不忠/暴露/后宫/癖好）；任一子包在场都算目标可用（AnyModActive 支持 ; 分隔）。
             { "lovePartnerNullRelationsGuard", "eagleowl.sd.core;eagleowl.sd.infidelity;eagleowl.sd.exposure;eagleowl.sd.harem;eagleowl.sd.preferences" },
         };

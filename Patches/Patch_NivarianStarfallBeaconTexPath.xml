@@ -46,12 +46,12 @@
         （FindMod 比的是模组显示名而不是 packageId，写 packageId 会永远不命中）。
         这份注释在这里过期了很久，是「注释与实现相反」的又一例。
 
-    ── 顺带说明：RimImmortal 那条「缺贴图」**不是缺贴图**，别去改它 ────────
-      日志里还有一条 'Could not load Texture2D at Ability/InternalPellet/RI_Ability_InternalFunction'。
-      实测该 AbilityDef 的 iconPath 写的是 'UI/Abilities/InternalPellet/RI_Ability_InternalFunction'，
-      而 Textures\UI\Abilities\InternalPellet\ 下那张 png **一直都在**。
-      也就是说：那条报错来自**旧存档里记录的旧路径**（RI 模组自己改过目录），
-      不是当前 def 的问题 —— 改当前 def 毫无意义，反而会破坏正常的图标。
+    ── 顺带说明：RimImmortal 那条「缺贴图」真正来源（2026-12-29 订正）────────
+      日志里那条 'Could not load Texture2D at Ability/InternalPellet/RI_Ability_InternalFunction'
+      并非旧存档残留：实查 3325655760（nz.RimImmortal.bizarre）1.6\Defs\AbilityDefs\ZhengDe.xml
+      L130 写成了漏掉 UI/ 前缀且单数目录的 'Ability/InternalPellet/RI_Ability_InternalFunction'；
+      本体 3296476341\Textures\UI\Abilities\InternalPellet\RI_Ability_InternalFunction.png 一直在场。
+      目前按作者要求暂缓贴图类改动，留待拍板后再决定是否补丁修正该 iconPath。
     ══════════════════════════════════════════════════════════════════════════
   -->
   <!-- ══════════════════════════════════════════════════════════════════════

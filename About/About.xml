@@ -4,18 +4,14 @@
   <author>大赢经直插白皮赢道</author>
   <packageId>gnh.cn.cys.localfixes</packageId>
   <url>https://github.com/1579486875/GNH-LocalFixes</url>
-  <modVersion>1.4.103</modVersion>
+  <modVersion>1.4.104</modVersion>
   <supportedVersions>
     <li>1.6</li>
     <li>1.7</li>
   </supportedVersions>
-  <description>RimWorld 装了几百上千个模组之后，总会撞上这类毛病：某个模组自己写错一行，或者两个模组抢同一个东西。游戏不崩，只是日志刷满屏、某个功能悄悄失效、玩着玩着莫名卡顿。
+  <description>集中修复多模组环境下的红字报错、跨模组冲突与刷屏警告；97 条修复（94 条有编号）+ 8 个工具项，条条独立、条条可关（原名「多模组兼容修复补丁」）。
 
-报给作者要等，自己又改不动。这个补丁把它们一条条揪出来修掉：现在 90 条修复（其中 87 条保留原编号）+ 8 个工具项，条条独立、条条可关。
-
-原名「多模组兼容修复补丁」，2026-11-11 改名「多模组红字修复补丁」，功能与开关未变。
-
-■ 修复速览（87 条，编号与设置界面一一对应）
+■ 修复速览（94 条，编号与设置界面一一对应）
 
 【1】坏程序集不再拖垮整批补丁
 【2】射程计算空引用
@@ -102,51 +98,23 @@
 【83】RavenRace NSFW 的 RJW 兼容补丁引用旧 API 导致性行为失败
 【84】MilianChancellor（代行者）初始化被新版 AriandelLibrary 补丁异常中断
 【85】ElToro_BAddon 的 BestialLovers Postfix 未判 relations 为空导致机械族目击报错
-【86】AutoTranslator 旧版 UI 测量拦截在 ModSummaryWindow 绘制期间触发原生崩溃（临时跳过量宽，保作者其它 UI 拦截）
-    （边界：原生 AV 根因尚待 AutoTranslator 作者确认；本项仅在模组摘要窗绘制期间避开已定位崩溃链，不保证其它界面或其它根因不再崩。作者更新后按 MVID 自动让路；若更新后生成世界仍崩，请反馈新版本日志与 MVID。）
+【86】AutoTranslator 旧版 UI 拦截在模组摘要窗触发原生崩溃（按 MVID 让路）
 【87】VoidUniverseVGE 新地图生成时误用当前地图导致空引用
+【88】AriandelLibrary 1.7 移除旧扩展导致特质丢失
+【89】通用动物动画牛 X-Ray 透视键名多写 _2 后缀
+【90】边缘弹道导弹三个导弹组件漏守卫 SOS2 分类
+【91】触手猫引用不存在的 RJW 种族标签 animal
+【92】Paniel_Race 免疫清单引用已被移除的 Incestuous 想法
+【93】Custom Quest Framework 任务参数写法导致参数丢弃
+【94】Rules of Engagement 补丁误污染全库建筑
 让 XML 补丁也能单独关闭（总控）
 
-⚠ 清单从代码的开关表自动生成（tools 下的脚本），不是手写维护的第二份 —— 编号或措辞一改，重跑一次就同步，不会与实物脱节。
-
-■ 「修复」和「兼容」不是一回事
-
-· 修复 = 某个模组自己写错了（引用不存在的类型、整数写成小数、两个东西重名）。改法是把错的那一行改对，不动作者原本想做的功能。
-· 兼容 = 两个模组之间、或两个游戏版本之间对不上，我们中间搭一层。1.6 叫 A 的字段 1.7 改叫 B、两个模组抢同一个 defName、按显示名判断别的模组在不在 —— 这类一律不碰对方原始文件。
-
-第三类属于「修复」，第四类属于「兼容」，第五类介于两者之间。
-
 ■ 怎么用
+· Patches 目录下是 28 个 XML 补丁，Assemblies 目录里是一个 dll；排序放 Harmony 之后即可。
+· 不新增 Def、不写存档，可随时卸载。
 
-装进 Mods 目录、在游戏里启用即可，没有必填设置。
-
-排序建议：放在 Harmony 之后；如果它要修某个模组，最好排在那个模组之后。
-本模组的 About.xml 已经写了 loadAfter，游戏会自动排，手动调过顺序的话留意一下。
-
-本模组由两部分组成，互不依赖 ——
-· Patches 目录下是 24 个 XML 补丁
-· Assemblies 目录里是一个 dll
-
-删掉哪一半，就只有那一半不生效。
-
-■ 卸载会不会坏档：不会
-本补丁**不新增任何 Def**、也不往存档里写任何东西 —— 29 处 XML 改动全部是
-「给已有 Def 补字段」或「删掉失效引用」，运行时补丁只改内存。
-所以**随时可以卸载**，取消勾选或把文件夹移出 Mods\ 即可，存档不受影响。
-
-■ 设置界面：99 个开关，分七组
-
-· 诊断工具（最上面，默认关闭）—— 7 个
-· 性能剖析（默认关闭）—— 1 个
-· 崩溃与卡死 —— 26 个
-· 日志刷屏 —— 19 个
-· 兼容与判定 —— 18 个
-· 行为与设置 —— 3 个
-· XML 补丁（可单独关闭）—— 25 个
-
-最上面那两组一共 8 项，默认全关，只有你主动打开才动。用途是某个红字查不到来源时，让补丁把「是谁在哪一行干的」打进日志。
-
-编号与开关不是严格一一对应，两个方向都有：有的修复占两个开关（方便单独排查），有的一个开关管着一个文件里多节小修。唯一的例外是【1】，它给别的模组补一个任务类型，类型必须编进 dll 才能被解析，运行时关不掉，删掉 Assemblies 目录它就跟着没了。</description>
+■ 设置界面：106 个开关，分七组
+诊断工具（默认关闭）7 / 性能剖析（默认关闭）1 / 崩溃与卡死 26 / 日志刷屏 19 / 兼容与判定 21 / 行为与设置 3 / XML 补丁 29。</description>
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>
@@ -156,9 +124,12 @@
   </modDependencies>
   <loadAfter>
         <li>brrainz.harmony</li>
+        <li>1013.VK.Zero.zhizhiZZ</li>
         <li>Ancot.MiliraRace</li>
         <li>Aoba.Fortress.Industrial.Citadel</li>
         <li>arandomkiwi.guardsforme</li>
+        <li>Ariandel.AriandelLibrary</li>
+        <li>asunib.RulesOfEngagement</li>
         <li>Ariandel.MiliraImperium</li>
         <!-- 【86】AutoTranslator 4.6（Auto.AITranslation.Core，工坊 3721659501，本机位次 1183）：
         要给它的 ResolveLegacyTextForMeasurement.Prefix 挂嵌套守卫，并给它打补丁的原版 Text.CalcSize 路径降风险；
@@ -237,10 +208,13 @@
         <li>HahaSnowRabbitPB.ApparelPatch</li>
         <!-- 【87】VoidUniverse（HaiLuan.VoidUniverse，工坊 3587277884，本机位次 232）：
         要给它自带的 VoidUniverseVGE.Patch_InsideFootprint.postfix 挂 Finalizer，需保证其程序集先于本模组（位次 1199）加载；登记 loadAfter。 -->
+        <li>HaiLuan.CustomQuestFramework</li>
         <li>HaiLuan.VoidUniverse</li>
+        <li>HeChuanRiver.MiliraXian.NeiyuLaw</li>
         <li>imranfish.xmlextensions</li>
         <!-- CCOE：我们要给它自己的 Patch_CumOut 挂 Finalizer，
         得保证它先加载、目标方法先就位。 -->
+        <li>kalospacer.AhnDemi.PanieltheAutomata</li>
         <li>keahuy.rjw.ccoe</li>
         <li>kittahkhan.justafleshwound</li>
         <li>LeatherRingFox.RimSMFramework.NivarianRaceAddon</li>
@@ -250,6 +224,7 @@
         <li>nekotee.irbmldr</li>
         <li>ninagoblin.alliesarehelpful</li>
         <li>OskarPotocki.VFE.Empire</li>
+        <li>PikaJo.KiiroValorAina</li>
         <li>RI.RimImmortal.Core</li>
         <li>RI.RimImmortal.Furniture</li>
         <li>rim.job.world</li>

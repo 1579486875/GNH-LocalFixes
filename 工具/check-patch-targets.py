@@ -104,10 +104,51 @@ def main():
                         provided.add(el.text.strip())
         except ET.ParseError as ex:
             print('⚠ 无法解析补丁 XML（不计自产定义）：%s：%s' % (f, ex))
+    # 2026-12-29：仅豁免 PatchOperationConditional 且自带 <nomatch> 子节点的直接 <xpath> 中的 defName
+    # —— 那类节点恰恰表示「它不存在时才进入 nomatch 执行修复（存在则自动让路）」，不要求在 1.7 中存在。
+    absent_guards = set()
+    for f in files:
+        ft = open(os.path.join(PATCHES, f), 'rb').read().decode('utf-8-sig')
+        try:
+            root = ET.fromstring(ft)
+            for el in root.iter():
+                if el.attrib.get('Class') == 'PatchOperationConditional' and el.find('nomatch') is not None:
+                    xp = el.find('xpath')
+                    if xp is not None and xp.text:
+                        for m in REF.finditer(xp.text):
+                            absent_guards.add(m.group(1))
+        except ET.ParseError:
+            pass
     self_refs = sorted(set(refs) & provided)
     if self_refs:
         print('Patches 自产定义（由本补丁在 <value> 中新增，不要求外部预存）：%s' % ', '.join(self_refs))
-    refs = {k: v for k, v in refs.items() if k not in provided}
+    # 只有该 defName 仅出现在缺席守卫里（未在非守卫位置出现）时才豁免；避免掩盖真实缺失。
+    guard_only = set()
+    for name in sorted(absent_guards):
+        only_guard = True
+        for f in refs.get(name, ()):
+            ft = open(os.path.join(PATCHES, f), 'rb').read().decode('utf-8-sig')
+            try:
+                root = ET.fromstring(ft)
+            except ET.ParseError:
+                only_guard = False
+                break
+            for el in root.iter():
+                if el.tag == 'xpath' and el.text and name in REF.findall(el.text):
+                    # 找到父元素
+                    parent = next((pa for pa in root.iter() if el in list(pa)), None)
+                    if parent is None or parent.attrib.get('Class') != 'PatchOperationConditional' or parent.find('nomatch') is None:
+                        # 如果是 nomatch 内层 Remove 的 xpath，同样属于「仅当缺失时清理死引用」
+                        if parent is None or parent.attrib.get('Class') != 'PatchOperationRemove':
+                            only_guard = False
+                            break
+            if not only_guard:
+                break
+        if only_guard:
+            guard_only.add(name)
+    if guard_only:
+        print('Patches 缺席守卫豁免（仅当 X 不存在时才进入 nomatch/清理死引用）：%s' % ', '.join(sorted(guard_only)))
+    refs = {k: v for k, v in refs.items() if k not in provided and k not in guard_only}
 
     print('Patches：%d 个文件 / %d 个唯一 defName 引用' % (len(files), len(refs)))
     idx = {}

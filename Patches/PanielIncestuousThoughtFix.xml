@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!--
+    PanielIncestuousThoughtFix.xml —— 【92】Paniel 免疫清单引用已被「乱伦许可」移除的 Incestuous 想法
+
+    【症状】（2026-12-29 基线 ERROR #20，共 1 条）
+      Could not resolve cross-reference to RimWorld.ThoughtDef named Incestuous
+      found to give to AlienRace.ThingDef_AlienRace Paniel_Race。
+
+    【根因】
+      worldie.allowconsensualincest（中世纪风格乱伦许可）在 OperationPatches.xml L113
+      已移除原版 ThoughtDef Incestuous；而 kalospacer.AhnDemi.PanieltheAutomata 的
+      PanielRaceDef.xml（1.5/1.6/1.7 均为 L539）仍在 alienRace/thoughtSettings/cannotReceiveThoughts
+      中引用 <li>Incestuous</li>。
+
+    【修法（保意图）】
+      仅当 Defs/ThoughtDef[defName="Incestuous"] 不存在时，摘除 Paniel_Race 免疫清单中的
+      <li>Incestuous</li>（该想法本身已不存在，免疫清单移除它不改变任何实际游戏效果）。
+
+    【自动让路】
+      停用「乱伦许可」或 ThoughtDef Incestuous 存在时，整段自动跳过，原样保留。
+  -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThoughtDef[defName="Incestuous"]</xpath>
+    <nomatch Class="PatchOperationRemove">
+      <success>Always</success>
+      <xpath>Defs/AlienRace.ThingDef_AlienRace[defName="Paniel_Race"]/alienRace/thoughtSettings/cannotReceiveThoughts/li[text()="Incestuous"]</xpath>
+    </nomatch>
+  </Operation>
+</Patch>

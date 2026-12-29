@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!--
+    IrbmLdrSpaceTorpedoesFix.xml —— 【90】边缘弹道导弹三个导弹组件漏守卫的 SpaceTorpedoes 分类引用
+
+    【症状】（2026-12-29 基线 ERROR #15/#19/#22，共 3 条）
+      Could not resolve cross-reference to Verse.ThingCategoryDef named SpaceTorpedoes
+      （LDR_Part_AM39_MSL / LDR_Part_AGM-84_MSL / LDR_Part_LRASM_MSL）。
+
+    【根因】
+      nekotee.irbmldr（3695591404\1.6\Defs\ItemDef\Item_new.xml L85-86、L118-119、L152-153）
+      将 MayRequire="kentington.saveourship2" 误写在外层 <thingCategories> 上而非内层
+      <li>SpaceTorpedoes</li> 上（继承父级 LDR_msl_part_things 同名列表导致合并时外层 MayRequire 失效）；未安装 Save Our Ship 2 时仍报 3 条交叉引用错误。
+
+    【修法（保意图）】
+      仅当 Defs/ThingCategoryDef[defName="SpaceTorpedoes"] 不存在时，摘除上述 3 个 ThingDef
+      下的 <li>SpaceTorpedoes</li>；不改动导弹本身数值或其它分类。
+
+    【自动让路】
+      安装 Save Our Ship 2（提供 SpaceTorpedoes）或作者自行修正 MayRequire 后，整段自动跳过。
+  -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingCategoryDef[defName="SpaceTorpedoes"]</xpath>
+    <nomatch Class="PatchOperationRemove">
+      <success>Always</success>
+      <xpath>Defs/ThingDef[defName="LDR_Part_AM39_MSL" or defName="LDR_Part_AGM-84_MSL" or defName="LDR_Part_LRASM_MSL"]/thingCategories/li[text()="SpaceTorpedoes"]</xpath>
+    </nomatch>
+  </Operation>
+</Patch>

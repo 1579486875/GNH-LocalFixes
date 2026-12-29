@@ -355,4 +355,25 @@ This fix: skips that interception only while this window is drawn, so text is me
   <GNH_LocalFixes_Toggle_voidUniverseFootprintCurrentMapGuard>[87] VoidUniverseVGE reads a null CurrentMap while generating a new map</GNH_LocalFixes_Toggle_voidUniverseFootprintCurrentMapGuard>
   <GNH_LocalFixes_Toggle_voidUniverseFootprintCurrentMapGuard_Desc>Problem: VoidUniverseVGE's engine-footprint patch reads Find.CurrentMap during map generation, when no current map exists yet, causing a null-reference error.
 This fix: only when that error occurs and the supplied map is valid, uses that map to finish the same footprint check; on normal maps the author's original patch still runs.</GNH_LocalFixes_Toggle_voidUniverseFootprintCurrentMapGuard_Desc>
+  <GNH_LocalFixes_Toggle_filterRemovedAriandelExt>[88] Removed AriandelLibrary 1.7 extension drops two traits</GNH_LocalFixes_Toggle_filterRemovedAriandelExt>
+  <GNH_LocalFixes_Toggle_filterRemovedAriandelExt_Desc>Problem: AriandelLibrary 1.7 removed AL_PsychicShockReflect_Extension, but two 1.6 add-on mods still reference it, dropping both traits and logging 6 errors.
+This fix: strips only that dead extension node when the type is missing, keeping both traits and their other extensions (missing the removed reflect effect). Stands down on 1.6 or if the type returns.</GNH_LocalFixes_Toggle_filterRemovedAriandelExt_Desc>
+  <GNH_LocalFixes_Toggle_xmlElToroBovineXrayKey>[89] Typo _2 suffix in ElToro bovine X-ray animation key</GNH_LocalFixes_Toggle_xmlElToroBovineXrayKey>
+  <GNH_LocalFixes_Toggle_xmlElToroBovineXrayKey_Desc>Problem: ElToro cow animations 6_2 and 7_2 reference RenderNodeTag_EltXrayBovineFuck_2, causing 4 cross-reference errors.
+This fix: replaces it with RenderNodeTag_EltXrayBovineFuck only when _2 is missing and the un-suffixed tag exists, restoring the X-ray sprite.</GNH_LocalFixes_Toggle_xmlElToroBovineXrayKey_Desc>
+  <GNH_LocalFixes_Toggle_xmlIrbmLdrSpaceTorpedoes>[90] Guarded SpaceTorpedoes category missing MayRequire on item</GNH_LocalFixes_Toggle_xmlIrbmLdrSpaceTorpedoes>
+  <GNH_LocalFixes_Toggle_xmlIrbmLdrSpaceTorpedoes_Desc>Problem: nekotee.irbmldr placed MayRequire on the outer thingCategories element, leaving 3 missing SpaceTorpedoes errors without SOS2.
+This fix: removes the dead SpaceTorpedoes entry only when that category does not exist; yields when SOS2 is active.</GNH_LocalFixes_Toggle_xmlIrbmLdrSpaceTorpedoes_Desc>
+  <GNH_LocalFixes_Toggle_xmlTentaclecatRaceTag>[91] Tentaclecat references non-existent RJW race tag animal</GNH_LocalFixes_Toggle_xmlTentaclecatRaceTag>
+  <GNH_LocalFixes_Toggle_xmlTentaclecatRaceTag_Desc>Problem: Tentaclecat lists a non-existent race tag "animal", logging 1 cross-reference error.
+This fix: removes that dead tag only when rjw.RaceTagDef animal does not exist, keeping Skin and all other parameters.</GNH_LocalFixes_Toggle_xmlTentaclecatRaceTag_Desc>
+  <GNH_LocalFixes_Toggle_xmlPanielIncestuousThought>[92] Paniel_Race immune list references removed Incestuous thought</GNH_LocalFixes_Toggle_xmlPanielIncestuousThought>
+  <GNH_LocalFixes_Toggle_xmlPanielIncestuousThought_Desc>Problem: Allow Consensual Incest removes ThoughtDef Incestuous, leaving 1 dangling reference in Paniel_Race.
+This fix: removes Incestuous from Paniel_Race cannotReceiveThoughts only when the thought does not exist.</GNH_LocalFixes_Toggle_xmlPanielIncestuousThought_Desc>
+  <GNH_LocalFixes_Toggle_cqfPrefixCapturedVarCompat>[93] Custom Quest Framework quest parameter syntax drops parameters</GNH_LocalFixes_Toggle_cqfPrefixCapturedVarCompat>
+  <GNH_LocalFixes_Toggle_cqfPrefixCapturedVarCompat_Desc>Problem: CQF writes quest parameters as &lt;name&gt;/&lt;value&gt; child pairs, so vanilla PrefixCapturedVar logs 2 errors and drops them.
+This fix: parses that two-element form equivalently and calls TKeySystem.MarkTreatAsList; yields once upstream uses standard syntax.</GNH_LocalFixes_Toggle_cqfPrefixCapturedVarCompat_Desc>
+  <GNH_LocalFixes_Toggle_roeTwoHanderWeaponsOnly>[94] Rules of Engagement patch pollutes non-weapon buildings</GNH_LocalFixes_Toggle_roeTwoHanderWeaponsOnly>
+  <GNH_LocalFixes_Toggle_roeTwoHanderWeaponsOnly_Desc>Problem: ROE omits a weapon filter and injects TwoHander into every ThingDef with Mass &gt;= 2.6, breaking 3 Raven T3 building research patches with 2 errors.
+This fix: follows XML ParentName inheritance to add TwoHander only to weapons and blocks buildings/non-weapons; yields once upstream tightens the XPath.</GNH_LocalFixes_Toggle_roeTwoHanderWeaponsOnly_Desc>
 </LanguageData>

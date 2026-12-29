@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!--
+    TentaclecatRaceTagFix.xml —— 【91】触手猫引用不存在的 RJW 种族标签 animal
+
+    【症状】（2026-12-29 基线 ERROR #16，共 1 条）
+      Could not resolve cross-reference to rjw.RaceTagDef named animal
+      found to give to rjw.RaceGroupDef Tentaclecat。
+
+    【根因】
+      1013.VK.Zero.zhizhiZZ（2978654506\RJW1.6\Defs\RJW.xml L30）给触手猫写了
+      <tags><li>Skin</li><li>animal</li></tags>；而 RJW 1.6 与 1.7 的 RaceTags.xml
+      均仅定义 9 种标签（Chitin/Demon/Feathers/Fur/Plant/Robot/Scales/Skin/Slime），无 animal。
+
+    【修法（保意图）】
+      仅当 Defs/rjw.RaceTagDef[defName="animal"] 不存在时，摘除 Tentaclecat 下的 <li>animal</li>，
+      完整保留 <li>Skin</li> 及全部生殖/妊娠参数。
+
+    【自动让路】
+      RJW 或附属模组日后定义 RaceTagDef animal 时，整段自动跳过零修改。
+  -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/rjw.RaceTagDef[defName="animal"]</xpath>
+    <nomatch Class="PatchOperationRemove">
+      <success>Always</success>
+      <xpath>Defs/rjw.RaceGroupDef[defName="Tentaclecat"]/tags/li[text()="animal"]</xpath>
+    </nomatch>
+  </Operation>
+</Patch>

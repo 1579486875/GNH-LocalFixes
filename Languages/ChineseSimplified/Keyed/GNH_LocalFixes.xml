@@ -354,4 +354,25 @@
   <GNH_LocalFixes_Toggle_voidUniverseFootprintCurrentMapGuard>【87】VoidUniverseVGE 生成新地图时误用当前地图导致空引用</GNH_LocalFixes_Toggle_voidUniverseFootprintCurrentMapGuard>
   <GNH_LocalFixes_Toggle_voidUniverseFootprintCurrentMapGuard_Desc>问题：VoidUniverseVGE 的引擎足印补丁在生成地图时读取 Find.CurrentMap，而此时当前地图为空，触发空引用。
 本项：只在这条空引用发生且传入的地图有效时，改用该地图按原逻辑完成足印判定；普通地图仍执行作者原补丁。</GNH_LocalFixes_Toggle_voidUniverseFootprintCurrentMapGuard_Desc>
+  <GNH_LocalFixes_Toggle_filterRemovedAriandelExt>【88】AriandelLibrary 1.7 移除旧扩展导致特质丢失</GNH_LocalFixes_Toggle_filterRemovedAriandelExt>
+  <GNH_LocalFixes_Toggle_filterRemovedAriandelExt_Desc>问题：AriandelLibrary 1.7 移除了 AL_PsychicShockReflect_Extension，勇者艾娜与米莉拉拓展仍引用它，导致两条特质整条丢失并刷 6 条红字。
+本项：仅在该类型不存在时摘除死引用，保住特质本体与其余扩展（缺已移除的反弹效果）；1.6 或类型恢复后自动让路。</GNH_LocalFixes_Toggle_filterRemovedAriandelExt_Desc>
+  <GNH_LocalFixes_Toggle_xmlElToroBovineXrayKey>【89】通用动物动画牛 X-Ray 透视键名多写 _2 后缀</GNH_LocalFixes_Toggle_xmlElToroBovineXrayKey>
+  <GNH_LocalFixes_Toggle_xmlElToroBovineXrayKey_Desc>问题：牛动画 6_2 与 7_2 把透视节点键名误写为 RenderNodeTag_EltXrayBovineFuck_2，加载刷 4 条交叉引用错。
+本项：仅在 _2 标签不存在且正确标签存在时改回 RenderNodeTag_EltXrayBovineFuck，恢复透视贴图渲染。</GNH_LocalFixes_Toggle_xmlElToroBovineXrayKey_Desc>
+  <GNH_LocalFixes_Toggle_xmlIrbmLdrSpaceTorpedoes>【90】边缘弹道导弹三个导弹组件漏守卫 SOS2 分类</GNH_LocalFixes_Toggle_xmlIrbmLdrSpaceTorpedoes>
+  <GNH_LocalFixes_Toggle_xmlIrbmLdrSpaceTorpedoes_Desc>问题：nekotee.irbmldr 把 MayRequire 写在外层节点上，未装 SOS2 时仍报 3 条 SpaceTorpedoes 缺失错。
+本项：仅在 SpaceTorpedoes 不存在时去掉该不存在的分类死引用；装上 SOS2 后自动让路。</GNH_LocalFixes_Toggle_xmlIrbmLdrSpaceTorpedoes_Desc>
+  <GNH_LocalFixes_Toggle_xmlTentaclecatRaceTag>【91】触手猫引用不存在的 RJW 种族标签 animal</GNH_LocalFixes_Toggle_xmlTentaclecatRaceTag>
+  <GNH_LocalFixes_Toggle_xmlTentaclecatRaceTag_Desc>问题：触手猫种族组写了不存在的标签 animal，加载报 1 条交叉引用错。
+本项：仅在 rjw.RaceTagDef animal 不存在时去掉该死引用，保留 Skin 与原参数。</GNH_LocalFixes_Toggle_xmlTentaclecatRaceTag_Desc>
+  <GNH_LocalFixes_Toggle_xmlPanielIncestuousThought>【92】Paniel_Race 免疫清单引用已被移除的 Incestuous 想法</GNH_LocalFixes_Toggle_xmlPanielIncestuousThought>
+  <GNH_LocalFixes_Toggle_xmlPanielIncestuousThought_Desc>问题：乱伦许可移除了 Incestuous 想法，Paniel_Race 免疫清单仍引用它报 1 条交叉引用错。
+本项：仅在 ThoughtDef Incestuous 不存在时从 Paniel_Race 去掉该死引用；禁用乱伦许可后自动让路。</GNH_LocalFixes_Toggle_xmlPanielIncestuousThought_Desc>
+  <GNH_LocalFixes_Toggle_cqfPrefixCapturedVarCompat>【93】Custom Quest Framework 任务参数写法导致参数丢弃</GNH_LocalFixes_Toggle_cqfPrefixCapturedVarCompat>
+  <GNH_LocalFixes_Toggle_cqfPrefixCapturedVarCompat_Desc>问题：CQF 将任务参数写成 &lt;name&gt;/&lt;value&gt; 双子节点，原版 PrefixCapturedVar 报 2 条错并丢弃参数。
+本项：仅对双子节点按原版等价方式赋值并保留 TKeySystem.MarkTreatAsList；作者改回标准写法后自动让路。</GNH_LocalFixes_Toggle_cqfPrefixCapturedVarCompat_Desc>
+  <GNH_LocalFixes_Toggle_roeTwoHanderWeaponsOnly>【94】Rules of Engagement 补丁误污染全库建筑</GNH_LocalFixes_Toggle_roeTwoHanderWeaponsOnly>
+  <GNH_LocalFixes_Toggle_roeTwoHanderWeaponsOnly_Desc>问题：ROE 漏限武器范围，把重量 &gt;= 2.6 的建筑强塞 TwoHander 扩展，导致渡鸦 3 栋 T3 建筑丢失研究前置并报 2 条红字。
+本项：沿 XML 继承链仅给真武器追加 TwoHander，拦截建筑与非武器误注入；作者收紧 XPath 后自动让路。</GNH_LocalFixes_Toggle_roeTwoHanderWeaponsOnly_Desc>
 </LanguageData>

@@ -108,6 +108,9 @@ namespace GNHSABodyPartFix
     {
         private int tickCounter;
         private static bool loggedOnce;
+        private static int tickErrorCount;
+        private static int boneErrorCount;
+        private static int pawnErrorCount;
 
         public SAFixGameComponent(Game game) : base() { }
         // ⚠ 必须接受 Game 参数：Verse.Game.FillComponents() 用
@@ -143,9 +146,9 @@ namespace GNHSABodyPartFix
             }
             catch (Exception e)
             {
-                if (!loggedOnce)
+                if (tickErrorCount < 3)
                 {
-                    loggedOnce = true;
+                    tickErrorCount++;
                     Log.Warning("[SAFix] Tick 异常：" + e.Message);
                 }
             }
@@ -200,7 +203,9 @@ namespace GNHSABodyPartFix
                     string want = activeBoneOrder[i];
                     if (cur == want) continue;
 
-                    bool zOk = true;
+                    // 默认 false：仅当确切读出 south.InitialPosition.z 且命中 5 体型之一才放行改写，
+                    // 防止 GetField 吞异常返回 null 时悄悄绕过坐标交叉校验。
+                    bool zOk = false;
                     try
                     {
                         object south = GetField(bone, "south");
@@ -209,28 +214,28 @@ namespace GNHSABodyPartFix
                         if (zf is float)
                         {
                             float z = (float)zf;
-                            zOk = false;
-                            // 与 5 个体型中任意一个接近即视为匹配
                             for (int bi = 0; bi < activeBoneSouthZ.Length; bi++)
                             {
                                 if (Math.Abs(z - activeBoneSouthZ[bi][i]) < 0.02f) { zOk = true; break; }
                             }
                         }
                     }
-                    catch { }
+                    catch (Exception)
+                    {
+                        zOk = false;
+                    }
 
                     if (!zOk)
                     {
                         if (boneRenameCount < 20)
                         {
                             boneRenameCount++;
-                            Log.Warning("[SAFix] 骨骼[" + i + "] 名字=" + cur + " 但坐标不匹配，跳过（防改错）");
+                            Log.Warning("[SAFix] 骨骼[" + i + "] 名字=" + cur + " 但坐标不匹配或缺失，跳过（防改错）");
                         }
                         continue;
                     }
 
-                    SetField(bone, "name", want);
-                    if (boneRenameCount < 20)
+                    if (SetField(bone, "name", want) && boneRenameCount < 20)
                     {
                         boneRenameCount++;
                         Log.Message("[SAFix] 骨骼[" + i + "] 名字 " + cur + " -> " + want + " 已修正");
@@ -239,9 +244,9 @@ namespace GNHSABodyPartFix
             }
             catch (Exception e)
             {
-                if (boneRenameCount < 3)
+                if (boneErrorCount < 3)
                 {
-                    boneRenameCount++;
+                    boneErrorCount++;
                     Log.Warning("[SAFix] FixSkeletonNames 异常：" + e.Message);
                 }
             }
@@ -389,7 +394,15 @@ namespace GNHSABodyPartFix
                     if (race == "Human") { activeSpecs = HUMAN_SPECS; activeBoneOrder = HUMAN_BONE_ORDER; activeBoneSouthZ = HUMAN_BONE_SOUTH_Z_ALL; }
                     else if (race == "SnowRabbit") { activeSpecs = SNOWRABBIT_SPECS; activeBoneOrder = SNOWRABBIT_BONE_ORDER; activeBoneSouthZ = SNOWRABBIT_BONE_SOUTH_Z; }
                     else continue;
-                    try { n += FixPawn(p); } catch { }
+                    try { n += FixPawn(p); }
+                    catch (Exception ex)
+                    {
+                        if (pawnErrorCount < 3)
+                        {
+                            pawnErrorCount++;
+                            Log.Warning("[SAFix] FixPawn 异常（已跳过单个角色）：" + ex.Message);
+                        }
+                    }
                 }
             }
             return n;
@@ -518,7 +531,7 @@ namespace GNHSABodyPartFix
                     t = t.BaseType;
                 }
             }
-            catch { }
+            catch (Exception) { /* 反射查方法失败返回 null，由调用方按目标缺失跳过 */ }
             return null;
         }
 
@@ -536,7 +549,7 @@ namespace GNHSABodyPartFix
                     t = t.BaseType;
                 }
             }
-            catch { }
+            catch (Exception) { /* 反射取值失败返回 null，仅作读取兜底 */ }
             return null;
         }
 
@@ -550,11 +563,11 @@ namespace GNHSABodyPartFix
                 while (t != null && t != typeof(object))
                 {
                     FieldInfo f = t.GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                    if (f != null) { f.SetValue(inst, val); return true; }
+                    if (f != null) { if (f.IsInitOnly) return false; f.SetValue(inst, val); return true; }
                     t = t.BaseType;
                 }
             }
-            catch { }
+            catch (Exception) { /* 反射写字段失败返回 false，不阻断其它字段恢复 */ }
             return false;
         }
 
@@ -568,7 +581,7 @@ namespace GNHSABodyPartFix
                     BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
                 if (p != null) return p.GetValue(inst, null);
             }
-            catch { }
+            catch (Exception) { /* 反射读属性失败返回 null，不阻断调用链 */ }
             return null;
         }
 
@@ -606,17 +619,21 @@ namespace GNHSABodyPartFix
                             Type t = asm.GetType("SizedApparel.SizedApparelBodyPartOf", false);
                             if (t != null) { enumType = t; break; }
                         }
-                        catch { }
+                        catch (Exception) { /* 跳过不可反射的第三方程序集 */ }
                     }
                 }
                 if (enumType == null || !enumType.IsEnum) return false;
 
                 object v;
                 try { v = Enum.Parse(enumType, name, true); }
-                catch { v = Enum.ToObject(enumType, 0); }
+                catch (Exception)
+                {
+                    // 枚举名解析失败时绝不回退写入 0（None），避免主动制造部位丢失。
+                    return false;
+                }
                 return SetField(inst, "bodyPartOf", v);
             }
-            catch { return false; }
+            catch (Exception) { return false; }
         }
     }
 
@@ -636,6 +653,7 @@ namespace GNHSABodyPartFix
     {
         private int tickCounter;
         private static bool logged;
+        private static int errorCount;
 
         public SAFixMapComponent(Map map) : base(map) { }
 
@@ -643,7 +661,7 @@ namespace GNHSABodyPartFix
         public override void MapComponentUpdate()
         {
             if (!GNH.LocalFixes.LocalFixesMod.IsFixEnabled("saBodyPartFieldRestore")) return;
-                try
+            try
             {
                 if (!logged)
                 {
@@ -656,9 +674,9 @@ namespace GNHSABodyPartFix
             }
             catch (Exception e)
             {
-                if (!logged)
+                if (errorCount < 3)
                 {
-                    logged = true;
+                    errorCount++;
                     Log.Warning("[SAFix] MapComponentUpdate 异常：" + e.Message);
                 }
             }

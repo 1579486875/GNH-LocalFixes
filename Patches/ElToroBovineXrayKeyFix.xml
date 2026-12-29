@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!--
+    ElToroBovineXrayKeyFix.xml —— 【89】通用动物动画牛 X-Ray 透视键名多写 _2 后缀
+
+    【症状】（2026-12-29 基线 ERROR #11/#12/#13/#14，共 4 条）
+      Could not resolve cross-reference: No Verse.PawnRenderNodeTagDef named
+      RenderNodeTag_EltXrayBovineFuck_2 found to give to key/value pair
+      及后续两条 Failed to load key/value pair: , System.Xml.XmlElement。
+
+    【根因】
+      ElToro.Anims（RJW_动画_通用动物动画）1.7\Defs\AnimationDefs\Female\EltBeastFemaleCow\
+      EltBeastFemaleCow_6_2.xml（EltBeastFemaleCow6_2）与 7_2.xml（EltBeastFemaleCow7_2）L82
+      将 <key>RenderNodeTag_EltXrayBovineFuck</key> 误写为 RenderNodeTag_EltXrayBovineFuck_2。
+      XRayPropBovine.xml 仅定义了 RenderNodeTag_EltXrayBovineCum 与 RenderNodeTag_EltXrayBovineFuck，
+      同系列 6/6_1/7/7_1/8.xml 均无 _2 后缀。
+
+    【修法（保意图）】
+      两条动画各自独立守卫（不相互短路）：仅当不存在 RenderNodeTag_EltXrayBovineFuck_2
+      且存在 RenderNodeTag_EltXrayBovineFuck 时，将两处错写的 <key> 改回正确名称，恢复 X-Ray 贴图渲染。
+
+    【自动让路】
+      作者日后补定义 RenderNodeTag_EltXrayBovineFuck_2 或改正动画键名时，整段自动跳过零修改。
+  -->
+
+  <!-- EltBeastFemaleCow6_2 -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/PawnRenderNodeTagDef[defName="RenderNodeTag_EltXrayBovineFuck_2"]</xpath>
+    <nomatch Class="PatchOperationConditional">
+      <xpath>Defs/PawnRenderNodeTagDef[defName="RenderNodeTag_EltXrayBovineFuck"]</xpath>
+      <match Class="PatchOperationSequence">
+        <success>Always</success>
+        <operations>
+          <li Class="PatchOperationReplace">
+            <xpath>Defs/AnimationDef[defName="EltBeastFemaleCow6_2"]/keyframeParts/li/key[text()="RenderNodeTag_EltXrayBovineFuck_2"]</xpath>
+            <value>
+              <key>RenderNodeTag_EltXrayBovineFuck</key>
+            </value>
+          </li>
+        </operations>
+      </match>
+    </nomatch>
+  </Operation>
+
+  <!-- EltBeastFemaleCow7_2 -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/PawnRenderNodeTagDef[defName="RenderNodeTag_EltXrayBovineFuck_2"]</xpath>
+    <nomatch Class="PatchOperationConditional">
+      <xpath>Defs/PawnRenderNodeTagDef[defName="RenderNodeTag_EltXrayBovineFuck"]</xpath>
+      <match Class="PatchOperationSequence">
+        <success>Always</success>
+        <operations>
+          <li Class="PatchOperationReplace">
+            <xpath>Defs/AnimationDef[defName="EltBeastFemaleCow7_2"]/keyframeParts/li/key[text()="RenderNodeTag_EltXrayBovineFuck_2"]</xpath>
+            <value>
+              <key>RenderNodeTag_EltXrayBovineFuck</key>
+            </value>
+          </li>
+        </operations>
+      </match>
+    </nomatch>
+  </Operation>
+</Patch>

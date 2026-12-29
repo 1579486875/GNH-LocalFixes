@@ -632,6 +632,10 @@ namespace GNH.LocalFixes
             TryInstall("autoTranslatorLegacyMeasureSummaryGuard", "AutoTranslatorLegacyMeasureSummaryGuard", AutoTranslatorLegacyMeasureSummaryGuard.Install);
             // 【87】VoidUniverseVGE 的引擎足印 Postfix：仅 Find.CurrentMap 为空的 GenStep 空引用，用传入 map 按作者原逻辑回退。
             TryInstall("voidUniverseFootprintCurrentMapGuard", "VoidUniverseFootprintCurrentMapGuard", VoidUniverseFootprintCurrentMapGuard.Install);
+            // 【93】Custom Quest Framework <name>/<value> 双节点 PrefixCapturedVar 兼容。
+            TryInstall("cqfPrefixCapturedVarCompat", "CqfPrefixCapturedVarCompatFix", CqfPrefixCapturedVarCompatFix.Install);
+            // 【94】Rules of Engagement 的 Mass>=2.6 补丁仅作用于武器，阻止污染建筑与中断渡鸦研究前置。
+            TryInstall("roeTwoHanderWeaponsOnly", "RoeTwoHanderWeaponsOnlyFix", RoeTwoHanderWeaponsOnlyFix.Install);
             // 2026-12-23 加：AutoTranslator 4.6 运行时内存注入的 SA 结构字段防护（同属 saBodyPartFieldRestore 开关；
             // 外星星长期依赖的译文目录清理升级为自有补丁，保留 label/description 机翻）。
             TryInstall("saBodyPartFieldRestore", "AutoTranslatorSAFieldGuard",
@@ -953,6 +957,8 @@ namespace GNH.LocalFixes
             "GNH.LocalFixes.Patch_GenTypes_PreferTelanda",
             "GNH.LocalFixes.Patch_LoadModXML_FilterTelandaGenes",
             "GNH.LocalFixes.Patch_LoadModXML_FilterRjwpeStaleDefs",
+            // 【88】过滤 AriandelLibrary 1.7 已移除的 AL_PsychicShockReflect_Extension 残留扩展节点。
+            "GNH.LocalFixes.Patch_LoadModXML_FilterRemovedAriandelExt",
             // 【38】实时绘制空引用：这条也是 [HarmonyPatch] 类（带 [HarmonyPrepare] 让路）。
             // 漏登记它不会在正常路径上出问题（GetTypes 成功时按特性扫得到），
             // 但在「GetTypes() 整体失败」的退化路径上，【38】会被静默漏装 —— 所以必须登记。
