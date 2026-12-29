@@ -642,6 +642,8 @@ namespace GNH.LocalFixes
             TryInstall("oarkRatkinXenotypeIdempotent", "OarkRatkinXenotypeIdempotentFix", OarkRatkinXenotypeIdempotentFix.Install);
             // 【98】AutoTranslator 热重载词库占位词条与重复键误判守卫。
             TryInstall("autoTranslatorDefReloadGuard", "AutoTranslatorDefReloadGuardFix", AutoTranslatorDefReloadGuardFix.Install);
+            // 【100】Ariandel Library「启灵调和」把整段描述误填进 shortDescOverride，内存归一为短标题。
+            TryInstall("ariandelPsylinkShortDescGuard", "AriandelPsylinkShortDescGuardFix", AriandelPsylinkShortDescGuardFix.Install);
             // 2026-12-23 加：AutoTranslator 4.6 运行时内存注入的 SA 结构字段防护（同属 saBodyPartFieldRestore 开关；
             // 外星星长期依赖的译文目录清理升级为自有补丁，保留 label/description 机翻）。
             TryInstall("saBodyPartFieldRestore", "AutoTranslatorSAFieldGuard",

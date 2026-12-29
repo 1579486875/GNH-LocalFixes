@@ -391,4 +391,8 @@
   <GNH_LocalFixes_Toggle_xmlRimImmortalZenMeditationIcon>【99】仙路詭奇的禪定技能圖示路徑漏寫 UI/ 且錯寫單數目錄</GNH_LocalFixes_Toggle_xmlRimImmortalZenMeditationIcon>
   <GNH_LocalFixes_Toggle_xmlRimImmortalZenMeditationIcon_Desc>問題：仙路詭奇的 NzRI_Zd_ZenMeditation 漏寫了 UI/ 前綴且錯把目錄寫為單數，無法匹配仙路核心的 RI_Ability_InternalFunction 貼圖而報缺圖紅字。
 本項：僅在該技能仍為舊錯路徑時改為仙路核心實際存在的完整路徑；上游修好或改名後自動讓路。</GNH_LocalFixes_Toggle_xmlRimImmortalZenMeditationIcon_Desc>
+  <GNH_LocalFixes_PsylinkShortTitle>靈能調和</GNH_LocalFixes_PsylinkShortTitle>
+  <GNH_LocalFixes_Toggle_ariandelPsylinkShortDescGuard>【100】Ariandel Library「啟靈調和」把整段描述誤填進短標題位置</GNH_LocalFixes_Toggle_ariandelPsylinkShortDescGuard>
+  <GNH_LocalFixes_Toggle_ariandelPsylinkShortDescGuard_Desc>問題：Ariandel Library 的儀式範本 AL_RitualPattern_PsylinkAttunement 把 shortDescOverride（文化列表第一列的短標題）寫成了整段描述；VEF 自動補回隱藏儀式時經 RitualPatternDef.Fill 帶入文化，並隨舊 .rid / 存檔持久化，導致「啟靈調和」第一列被撐成一大段、提示框重複整段描述。
+本項：只在記憶體中對這個儀式做歸一，把被污染的長描述換回規範短標題「靈能調和」，並清掉短描述快取；不改第三方檔案、不改 .rid、不寫存檔，下次正常儲存自然寫回。上游修成規範短標題後自動讓路。</GNH_LocalFixes_Toggle_ariandelPsylinkShortDescGuard_Desc>
 </LanguageData>

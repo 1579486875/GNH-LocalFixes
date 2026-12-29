@@ -1019,6 +1019,12 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "本项：把占位跳过与重复键归入不可用路径计数，保留真实异常告警；上游升级改判后自动让路。",
                 "GNH.LocalFixes.AutoTranslatorDefReloadGuardFix"),
 
+            new Entry("ariandelPsylinkShortDescGuard", GroupCompat,
+                "【100】Ariandel Library「启灵调和」把整段描述误填进短标题位置",
+                "问题：Ariandel Library 的仪式模板 AL_RitualPattern_PsylinkAttunement 把 shortDescOverride（文化列表第一行的短标题）写成了整段描述；VEF 自动补回隐藏仪式时经 RitualPatternDef.Fill 带入文化，并随旧 .rid / 存档持久化，导致「启灵调和」第一行被撑成一大段、提示框重复整段描述。\n"
+                + "本项：只在内存中对这个仪式做归一，把被污染的长描述换回规范短标题（灵能调和 / Psylink Attunement），并清掉短描述缓存；不改第三方文件、不改 .rid、不写存档，下次正常保存自然写回。上游修成规范短标题后自动让路。",
+                "GNH.LocalFixes.AriandelPsylinkShortDescGuardFix"),
+
             // ---------------- 行为与设置 ----------------
             // ── 2026-12-18 合并原独立「GNH-SA 身体部位字段修复」为统一开关（不占修复编号）──
             //    保留 GNHSABodyPartFix.SAFixGameComponent / SAFixMapComponent 全名，旧存档组件引用可解析。
@@ -1650,6 +1656,8 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
             { "dedupThirdPartySameModDefs", "pahandabear.retentacled;Teacher.UAP" },
             { "autoTranslatorDefReloadGuard", "Auto.AITranslation.Core" },
             { "xmlRimImmortalZenMeditationIcon", "nz.RimImmortal.bizarre" },
+            // 【100】Ariandel Library「启灵调和」shortDescOverride 上游误填长描述，内存归一。
+            { "ariandelPsylinkShortDescGuard", "Ariandel.AriandelLibrary" },
             // 【82】调用点分布在 ShameAndDesire 五件套（核心/不忠/暴露/后宫/癖好）；任一子包在场都算目标可用（AnyModActive 支持 ; 分隔）。
             { "lovePartnerNullRelationsGuard", "eagleowl.sd.core;eagleowl.sd.infidelity;eagleowl.sd.exposure;eagleowl.sd.harem;eagleowl.sd.preferences" },
         };
