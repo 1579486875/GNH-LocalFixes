@@ -636,6 +636,12 @@ namespace GNH.LocalFixes
             TryInstall("cqfPrefixCapturedVarCompat", "CqfPrefixCapturedVarCompatFix", CqfPrefixCapturedVarCompatFix.Install);
             // 【94】Rules of Engagement 的 Mass>=2.6 补丁仅作用于武器，阻止污染建筑与中断渡鸦研究前置。
             TryInstall("roeTwoHanderWeaponsOnly", "RoeTwoHanderWeaponsOnlyFix", RoeTwoHanderWeaponsOnlyFix.Install);
+            // 【95】CQF RimTalk 对话关闭回调双参数兼容转发。
+            TryInstall("cqfRimTalkDialogCloseCompat", "CqfRimTalkDialogCloseCompatFix", CqfRimTalkDialogCloseCompatFix.Install);
+            // 【96】OARK 鼠族基因扩展对 Baseliner 异种补丁幂等守卫。
+            TryInstall("oarkRatkinXenotypeIdempotent", "OarkRatkinXenotypeIdempotentFix", OarkRatkinXenotypeIdempotentFix.Install);
+            // 【98】AutoTranslator 热重载词库占位词条与重复键误判守卫。
+            TryInstall("autoTranslatorDefReloadGuard", "AutoTranslatorDefReloadGuardFix", AutoTranslatorDefReloadGuardFix.Install);
             // 2026-12-23 加：AutoTranslator 4.6 运行时内存注入的 SA 结构字段防护（同属 saBodyPartFieldRestore 开关；
             // 外星星长期依赖的译文目录清理升级为自有补丁，保留 label/description 机翻）。
             TryInstall("saBodyPartFieldRestore", "AutoTranslatorSAFieldGuard",
@@ -959,6 +965,8 @@ namespace GNH.LocalFixes
             "GNH.LocalFixes.Patch_LoadModXML_FilterRjwpeStaleDefs",
             // 【88】过滤 AriandelLibrary 1.7 已移除的 AL_PsychicShockReflect_Extension 残留扩展节点。
             "GNH.LocalFixes.Patch_LoadModXML_FilterRemovedAriandelExt",
+            // 【97】同模组内完全重复 Def 定义去重（Retentacled / UAP）。
+            "GNH.LocalFixes.Patch_LoadModXML_DedupThirdPartyDefs",
             // 【38】实时绘制空引用：这条也是 [HarmonyPatch] 类（带 [HarmonyPrepare] 让路）。
             // 漏登记它不会在正常路径上出问题（GetTypes 成功时按特性扫得到），
             // 但在「GetTypes() 整体失败」的退化路径上，【38】会被静默漏装 —— 所以必须登记。

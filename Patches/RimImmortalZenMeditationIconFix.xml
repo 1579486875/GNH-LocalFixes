@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!--
+    RimImmortalZenMeditationIconFix.xml —— 【99】边缘仙路异闻录「参禅」技能图标路径漏写 UI/ 前缀
+
+    【症状】（2026-12-29 基线 ERROR #27，1 条）
+      Could not load Texture2D at 'Ability/InternalPellet/RI_Ability_InternalFunction' in any active mod or in base resources.
+
+    【根因】
+      nz.RimImmortal.bizarre（3325655760）1.6\Defs\AbilityDefs\ZhengDe.xml L130 将
+      NzRI_Zd_ZenMeditation（参禅）的 <iconPath> 写成了漏掉 UI/ 前缀且单数目录名的
+      Ability/InternalPellet/RI_Ability_InternalFunction；
+      本体 3296476341（RI.RimImmortal.Core）Textures\UI\Abilities\InternalPellet\RI_Ability_InternalFunction.png
+      （16,048 B）一直在场。
+
+    【修法（保意图）】
+      仅当 NzRI_Zd_ZenMeditation 的 iconPath 精确等于错误路径时，替换为正确路径
+      UI/Abilities/InternalPellet/RI_Ability_InternalFunction，恢复技能按钮图标并消除报错。
+
+    【自动让路】
+      作者日后修正 ZhengDe.xml 的 iconPath 或该 AbilityDef 不在场时，外层条件匹配为 0，零修改自动让路。
+  -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/AbilityDef[defName="NzRI_Zd_ZenMeditation" and iconPath="Ability/InternalPellet/RI_Ability_InternalFunction"]/iconPath</xpath>
+    <match Class="PatchOperationSequence">
+      <success>Always</success>
+      <operations>
+        <li Class="PatchOperationReplace">
+          <xpath>Defs/AbilityDef[defName="NzRI_Zd_ZenMeditation" and iconPath="Ability/InternalPellet/RI_Ability_InternalFunction"]/iconPath</xpath>
+          <value>
+            <iconPath>UI/Abilities/InternalPellet/RI_Ability_InternalFunction</iconPath>
+          </value>
+        </li>
+      </operations>
+    </match>
+  </Operation>
+</Patch>

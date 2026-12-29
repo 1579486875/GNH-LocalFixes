@@ -375,4 +375,19 @@
   <GNH_LocalFixes_Toggle_roeTwoHanderWeaponsOnly>【94】Rules of Engagement 补丁误污染全库建筑</GNH_LocalFixes_Toggle_roeTwoHanderWeaponsOnly>
   <GNH_LocalFixes_Toggle_roeTwoHanderWeaponsOnly_Desc>问题：ROE 漏限武器范围，把重量 &gt;= 2.6 的建筑强塞 TwoHander 扩展，导致渡鸦 3 栋 T3 建筑丢失研究前置并报 2 条红字。
 本项：沿 XML 继承链仅给真武器追加 TwoHander，拦截建筑与非武器误注入；作者收紧 XPath 后自动让路。</GNH_LocalFixes_Toggle_roeTwoHanderWeaponsOnly_Desc>
+  <GNH_LocalFixes_Toggle_cqfRimTalkDialogCloseCompat>【95】CQF RimTalk 对话窗口关闭回调新旧版签名失配致联动中断</GNH_LocalFixes_Toggle_cqfRimTalkDialogCloseCompat>
+  <GNH_LocalFixes_Toggle_cqfRimTalkDialogCloseCompat_Desc>问题：RimTalk 更新后把对话关闭回调 Dialog_Close 改为双参数签名，旧版 CQF 联动包仍按单参数绑定并触发绑定异常。
+本项：在联动模组初始化后自动补齐双参数兼容转发回调；上游改用新签名后自动让路。</GNH_LocalFixes_Toggle_cqfRimTalkDialogCloseCompat_Desc>
+  <GNH_LocalFixes_Toggle_oarkRatkinXenotypeIdempotent>【96】OARK 鼠族基因扩展对 Baseliner 异种补丁未做幂等检查</GNH_LocalFixes_Toggle_oarkRatkinXenotypeIdempotent>
+  <GNH_LocalFixes_Toggle_oarkRatkinXenotypeIdempotent_Desc>问题：OARK 鼠族基因扩展的 Ratkin_XenoType_Patch 与非官方鼠族包先后修改 Baseliner 异种基因配置，未先判重即报 2 条补丁失败红字。
+本项：在执行该两步补丁前判断目标状态已满足时幂等放行；上游补齐条件守卫后自动让路。</GNH_LocalFixes_Toggle_oarkRatkinXenotypeIdempotent_Desc>
+  <GNH_LocalFixes_Toggle_dedupThirdPartySameModDefs>【97】Retentacled 与 UAP 各自包内重复定义同名 Def</GNH_LocalFixes_Toggle_dedupThirdPartySameModDefs>
+  <GNH_LocalFixes_Toggle_dedupThirdPartySameModDefs_Desc>问题：Retentacled 与 UAP 各自在同模组内重复定义了同名项 TentacleCollar 与 Sex_MC_UAP，启动固定报 2 条重名覆盖红字。
+本项：在 XML 汇总期仅对同模组内指定重名项保留首份并跳过后续重复副本；上游去重后零命中静默让路。</GNH_LocalFixes_Toggle_dedupThirdPartySameModDefs_Desc>
+  <GNH_LocalFixes_Toggle_autoTranslatorDefReloadGuard>【98】AutoTranslator 热重载把占位词条与重复键误判为注入失败</GNH_LocalFixes_Toggle_autoTranslatorDefReloadGuard>
+  <GNH_LocalFixes_Toggle_autoTranslatorDefReloadGuard_Desc>问题：实时翻译核心热重载词库时，把 ApplyChangedDefBatch 中未翻译占位跳过与同类型重复键也计入 InjectionFailed，误报词库重载失败红字。
+本项：将占位跳过与重复键归入不可用路径计数并保留真实异常告警；上游升级改判后自动让路。</GNH_LocalFixes_Toggle_autoTranslatorDefReloadGuard_Desc>
+  <GNH_LocalFixes_Toggle_xmlRimImmortalZenMeditationIcon>【99】仙路诡奇的禅定技能图标路径漏写 UI/ 且错写单数目录</GNH_LocalFixes_Toggle_xmlRimImmortalZenMeditationIcon>
+  <GNH_LocalFixes_Toggle_xmlRimImmortalZenMeditationIcon_Desc>问题：仙路诡奇的 NzRI_Zd_ZenMeditation 漏写了 UI/ 前缀且错把目录写为单数，无法匹配仙路核心的 RI_Ability_InternalFunction 贴图而报缺图红字。
+本项：仅在该技能仍为旧错路径时改为仙路核心实际存在的完整路径；上游修好或改名后自动让路。</GNH_LocalFixes_Toggle_xmlRimImmortalZenMeditationIcon_Desc>
 </LanguageData>

@@ -995,6 +995,30 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "本项：沿 XML 继承链仅给真武器追加 TwoHander，拦截建筑与非武器误注入；作者收紧 XPath 后自动让路。",
                 "GNH.LocalFixes.RoeTwoHanderWeaponsOnlyFix"),
 
+            new Entry("cqfRimTalkDialogCloseCompat", GroupCompat,
+                "【95】CQF RimTalk 对话窗口关闭回调新旧版签名失配致联动中断",
+                "问题：RimTalk 更新后把对话关闭事件改为双参数签名，旧版 CQF 联动包仍按单参数绑定，触发绑定异常并导致整包联动失效。\n"
+                + "本项：在联动模组初始化后自动补齐双参数兼容转发回调；上游改用新签名后自动让路。",
+                "GNH.LocalFixes.CqfRimTalkDialogCloseCompatFix"),
+
+            new Entry("oarkRatkinXenotypeIdempotent", GroupCompat,
+                "【96】OARK 鼠族基因扩展对 Baseliner 异种补丁未做幂等检查",
+                "问题：OARK 鼠族基因扩展与非官方鼠族包先后改写同一处 Baseliner 异种配置，因未先检查目标节点是否已改过而报 2 条补丁失败红字。\n"
+                + "本项：在执行该两步补丁前判断目标状态已满足时幂等放行；上游加条件守卫后自动让路。",
+                "GNH.LocalFixes.OarkRatkinXenotypeIdempotentFix"),
+
+            new Entry("dedupThirdPartySameModDefs", GroupCompat,
+                "【97】Retentacled 与 UAP 各自包内重复定义同名 Def",
+                "问题：Retentacled 与 UAP 各自在同模组内重复写了完全相同的 Def 定义，每次启动固定报 2 条重名覆盖红字。\n"
+                + "本项：在 XML 汇总期仅对同模组内指定重名项保留首份并跳过后续重复副本；上游去重后零命中静默让路。",
+                "GNH.LocalFixes.Patch_LoadModXML_DedupThirdPartyDefs"),
+
+            new Entry("autoTranslatorDefReloadGuard", GroupCompat,
+                "【98】AutoTranslator 热重载把占位词条与重复键误判为注入失败",
+                "问题：实时翻译核心热重载词库时，把未翻译占位词条和同类型重复键也计入致命失败标志，误报整批词库重载失败红字。\n"
+                + "本项：把占位跳过与重复键归入不可用路径计数，保留真实异常告警；上游升级改判后自动让路。",
+                "GNH.LocalFixes.AutoTranslatorDefReloadGuardFix"),
+
             // ---------------- 行为与设置 ----------------
             // ── 2026-12-18 合并原独立「GNH-SA 身体部位字段修复」为统一开关（不占修复编号）──
             //    保留 GNHSABodyPartFix.SAFixGameComponent / SAFixMapComponent 全名，旧存档组件引用可解析。
@@ -1327,6 +1351,12 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
                 + "本项：仅当 ThoughtDef Incestuous 不存在时去掉该死引用；禁用乱伦许可后自动让路。",
                 xmlPatchFile: "PanielIncestuousThoughtFix.xml"),
 
+            new Entry("xmlRimImmortalZenMeditationIcon", GroupXmlPatches,
+                "【99】仙路诡奇的禅定技能图标路径漏写 UI/ 且错写单数目录",
+                "问题：仙路诡奇的禅定技能把图标路径漏写了 UI/ 前缀且错写成单数目录，导致进图时报缺贴图红字。\n"
+                + "本项：仅在该技能仍为旧错路径时改为仙路核心实际存在的图标路径；上游改名后自动让路。",
+                xmlPatchFile: "RimImmortalZenMeditationIconFix.xml"),
+
 
             new Entry("xmlPatchGate", GroupXmlPatches,
                 "让 XML 补丁也能单独关闭", "问题：XML 补丁原本没有独立开关，出问题只能整包关闭。\n本项：启用后为每个 XML 补丁提供单独开关；关闭本项则全部照常执行。本项不修具体缺陷。",
@@ -1615,6 +1645,11 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
             { "cqfPrefixCapturedVarCompat", "HaiLuan.CustomQuestFramework" },
             // 【94】Rules of Engagement 的 Mass>=2.6 补丁误污染建筑。
             { "roeTwoHanderWeaponsOnly", "asunib.RulesOfEngagement" },
+            { "cqfRimTalkDialogCloseCompat", "HaiLuan.CustomQuestFramework.RimTalk" },
+            { "oarkRatkinXenotypeIdempotent", "OARK.RatkinFaction.GeneExpand" },
+            { "dedupThirdPartySameModDefs", "pahandabear.retentacled;Teacher.UAP" },
+            { "autoTranslatorDefReloadGuard", "Auto.AITranslation.Core" },
+            { "xmlRimImmortalZenMeditationIcon", "nz.RimImmortal.bizarre" },
             // 【82】调用点分布在 ShameAndDesire 五件套（核心/不忠/暴露/后宫/癖好）；任一子包在场都算目标可用（AnyModActive 支持 ; 分隔）。
             { "lovePartnerNullRelationsGuard", "eagleowl.sd.core;eagleowl.sd.infidelity;eagleowl.sd.exposure;eagleowl.sd.harem;eagleowl.sd.preferences" },
         };

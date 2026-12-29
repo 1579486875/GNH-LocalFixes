@@ -51,7 +51,7 @@
       并非旧存档残留：实查 3325655760（nz.RimImmortal.bizarre）1.6\Defs\AbilityDefs\ZhengDe.xml
       L130 写成了漏掉 UI/ 前缀且单数目录的 'Ability/InternalPellet/RI_Ability_InternalFunction'；
       本体 3296476341\Textures\UI\Abilities\InternalPellet\RI_Ability_InternalFunction.png 一直在场。
-      目前按作者要求暂缓贴图类改动，留待拍板后再决定是否补丁修正该 iconPath。
+      已由【99】Patches/RimImmortalZenMeditationIconFix.xml 在原错路径仍未更正时自动修正为 UI/Abilities/InternalPellet/RI_Ability_InternalFunction。
     ══════════════════════════════════════════════════════════════════════════
   -->
   <!-- ══════════════════════════════════════════════════════════════════════

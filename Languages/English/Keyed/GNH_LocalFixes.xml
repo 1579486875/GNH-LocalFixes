@@ -376,4 +376,19 @@ This fix: parses that two-element form equivalently and calls TKeySystem.MarkTre
   <GNH_LocalFixes_Toggle_roeTwoHanderWeaponsOnly>[94] Rules of Engagement patch pollutes non-weapon buildings</GNH_LocalFixes_Toggle_roeTwoHanderWeaponsOnly>
   <GNH_LocalFixes_Toggle_roeTwoHanderWeaponsOnly_Desc>Problem: ROE omits a weapon filter and injects TwoHander into every ThingDef with Mass &gt;= 2.6, breaking 3 Raven T3 building research patches with 2 errors.
 This fix: follows XML ParentName inheritance to add TwoHander only to weapons and blocks buildings/non-weapons; yields once upstream tightens the XPath.</GNH_LocalFixes_Toggle_roeTwoHanderWeaponsOnly_Desc>
+  <GNH_LocalFixes_Toggle_cqfRimTalkDialogCloseCompat>[95] CQF RimTalk dialog close callback signature mismatch breaks integration</GNH_LocalFixes_Toggle_cqfRimTalkDialogCloseCompat>
+  <GNH_LocalFixes_Toggle_cqfRimTalkDialogCloseCompat_Desc>Problem: RimTalk changed the Dialog_Close event to a two-parameter signature, while CQF RimTalk still binds the legacy single-parameter handler and throws at startup.
+This fix: registers a compatible two-parameter forwarder after the integration mod initializes; yields automatically once upstream uses the new signature.</GNH_LocalFixes_Toggle_cqfRimTalkDialogCloseCompat_Desc>
+  <GNH_LocalFixes_Toggle_oarkRatkinXenotypeIdempotent>[96] OARK Ratkin gene expansion lacks idempotency check on Baseliner xenotype</GNH_LocalFixes_Toggle_oarkRatkinXenotypeIdempotent>
+  <GNH_LocalFixes_Toggle_oarkRatkinXenotypeIdempotent_Desc>Problem: OARK Ratkin_XenoType_Patch modifies the same Baseliner xenotype gene block already updated by the unofficial Ratkin patch, reporting 2 patch errors.
+This fix: treats those two patch steps as idempotent no-ops when the target state is already met; yields once upstream adds a condition guard.</GNH_LocalFixes_Toggle_oarkRatkinXenotypeIdempotent_Desc>
+  <GNH_LocalFixes_Toggle_dedupThirdPartySameModDefs>[97] Retentacled and UAP define duplicate Def names inside the same mod</GNH_LocalFixes_Toggle_dedupThirdPartySameModDefs>
+  <GNH_LocalFixes_Toggle_dedupThirdPartySameModDefs_Desc>Problem: Retentacled and UAP each define duplicate TentacleCollar and Sex_MC_UAP entries inside their own packages, logging 2 duplicate-def errors on startup.
+This fix: keeps the first definition and skips later same-mod duplicates during XML load; steps aside cleanly once upstream cleans them up.</GNH_LocalFixes_Toggle_dedupThirdPartySameModDefs_Desc>
+  <GNH_LocalFixes_Toggle_autoTranslatorDefReloadGuard>[98] AutoTranslator def reload flags placeholders and duplicate keys as failure</GNH_LocalFixes_Toggle_autoTranslatorDefReloadGuard>
+  <GNH_LocalFixes_Toggle_autoTranslatorDefReloadGuard_Desc>Problem: AutoTranslator counts untranslated placeholder skips and same-type duplicate keys inside ApplyChangedDefBatch toward InjectionFailed, flagging a false reload error.
+This fix: routes placeholder skips and duplicate keys to unavailable paths while keeping real errors visible; yields once upstream fixes the check.</GNH_LocalFixes_Toggle_autoTranslatorDefReloadGuard_Desc>
+  <GNH_LocalFixes_Toggle_xmlRimImmortalZenMeditationIcon>[99] RimImmortal Bizarre ZenMeditation icon path omits UI/ and uses singular folder</GNH_LocalFixes_Toggle_xmlRimImmortalZenMeditationIcon>
+  <GNH_LocalFixes_Toggle_xmlRimImmortalZenMeditationIcon_Desc>Problem: RimImmortal Bizarre points NzRI_Zd_ZenMeditation to a path missing the UI/ prefix and plural folder, failing to load RI_Ability_InternalFunction.
+This fix: rewrites the icon path to the valid RimImmortal Core texture path only when the legacy typo path is still present; yields once upstream fixes or renames it.</GNH_LocalFixes_Toggle_xmlRimImmortalZenMeditationIcon_Desc>
 </LanguageData>
