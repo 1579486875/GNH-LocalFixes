@@ -40,6 +40,8 @@ namespace GNH.LocalFixes
     //     「灵能调和」/「Psylink Attunement」/「靈能調和」（按当前语言取 Keyed，
     //     缺译时回落到原版 def.LabelCap，绝不写死英文长文）；
     //   · 同时清空私有缓存 shortDescOverrideCap 与 tipLabelCached，让 UI 立即重算。
+    //   · 静音期（如 NoRandomIdeologies 读入 .rid 期间临时置 PreventLogging=true）照常归一但不消耗
+    //     首条可见日志标记 announced，切语言时随 LanguageDatabase.activeLanguage 自动重取短标题。
     //   · 挂两个 Postfix：RitualPatternDef.Fill（新生成/VEF 自动补回的新实例）
     //     与 Precept_Ritual.ExposeData（读取旧 .rid / .rws 中已写坏的值）。
     //   · 不改第三方模组文件，不改受保护的 共产主义.rid，不碰真实存档文件；
@@ -61,10 +63,17 @@ namespace GNH.LocalFixes
         private const int ShortTitleMaxLength = 32;
         private const string HarmonyId = "gnh.cn.cys.localfixes.ariandelpsylinkshortdesc";
 
+        private static readonly object stateLock = new object();
+        private static readonly string[] KnownOwnShortTitles = { "灵能调和", "Psylink Attunement", "靈能調和" };
+
         private static bool installed;
         private static bool announced;
+        private static bool errorAnnounced;
         private static FieldInfo shortDescCapField;
         private static FieldInfo tipLabelCachedField;
+        private static MethodInfo preventLoggingGetter;
+        private static FieldInfo reachedMaxMessagesField;
+        private static LoadedLanguage resolvedLanguage;
         private static string resolvedShortTitle;
 
         /// <summary>仅当 Ariandel Library 启用且 1.7 目标类型/字段齐全时挂载短描述归一守卫。</summary>
@@ -100,9 +109,26 @@ namespace GNH.LocalFixes
                 return;
             }
 
+            preventLoggingGetter = AccessTools.PropertyGetter(typeof(Log), "PreventLogging");
+            reachedMaxMessagesField = AccessTools.Field(typeof(Log), "reachedMaxMessagesLimit");
+
             Harmony harmony = new Harmony(HarmonyId);
-            harmony.Patch(fill, postfix: new HarmonyMethod(fillPostfix));
-            harmony.Patch(expose, postfix: new HarmonyMethod(exposePostfix));
+            bool fillPatched = false;
+            try
+            {
+                harmony.Patch(fill, postfix: new HarmonyMethod(fillPostfix));
+                fillPatched = true;
+                harmony.Patch(expose, postfix: new HarmonyMethod(exposePostfix));
+            }
+            catch
+            {
+                if (fillPatched)
+                {
+                    try { harmony.Unpatch(fill, fillPostfix); }
+                    catch (Exception) { /* 回滚首补丁失败时安静放弃，继续向上报错。 */ }
+                }
+                throw;
+            }
             LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【100】「启灵调和」短描述归一已挂接（Fill + ExposeData）。");
         }
 
@@ -127,9 +153,8 @@ namespace GNH.LocalFixes
             }
             catch (Exception ex)
             {
-                if (!announced)
+                if (TryClaimErrorAnnouncement())
                 {
-                    announced = true;
                     LocalFixesMod.SafeLogError("[GNH LocalFixes] 【100】Fill 短描述归一异常（仅跳过本次归一，不影响仪式）：" + ex);
                 }
             }
@@ -140,6 +165,10 @@ namespace GNH.LocalFixes
         {
             try
             {
+                if (Scribe.mode != LoadSaveMode.LoadingVars && Scribe.mode != LoadSaveMode.PostLoadInit)
+                {
+                    return;
+                }
                 if (__instance == null || __instance.def == null)
                 {
                     return;
@@ -152,30 +181,38 @@ namespace GNH.LocalFixes
             }
             catch (Exception ex)
             {
-                if (!announced)
+                if (TryClaimErrorAnnouncement())
                 {
-                    announced = true;
                     LocalFixesMod.SafeLogError("[GNH LocalFixes] 【100】ExposeData 短描述归一异常（仅跳过本次归一，不影响读档）：" + ex);
                 }
             }
         }
 
-        /// <summary>仅当 shortDescOverride 仍是被污染的长描述时，替换为规范短标题并清空两项私有缓存。</summary>
+        /// <summary>对被污染的长描述做归一；若当前已是本补丁写入的预设短标题且语言切换，则随新语言刷新。</summary>
         private static void Normalize(Precept_Ritual ritual, string source)
         {
             string current = ritual.shortDescOverride;
-            if (string.IsNullOrEmpty(current) || !LooksPolluted(ritual, current))
+            if (string.IsNullOrEmpty(current))
+            {
+                return;
+            }
+            bool polluted = LooksPolluted(ritual, current);
+            if (!polluted && !IsKnownOwnShortTitle(current))
             {
                 return;
             }
 
             string title = ResolveShortTitle(ritual);
+            if (!polluted && string.Equals(current.Trim(), title, StringComparison.Ordinal))
+            {
+                return;
+            }
+
             ritual.shortDescOverride = title;
             shortDescCapField.SetValue(ritual, null);
             tipLabelCachedField.SetValue(ritual, null);
-            if (!announced)
+            if (polluted && TryClaimFirstAnnouncement())
             {
-                announced = true;
                 LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【100】已把「启灵调和」被误填为整段描述的短描述归一为「" + title + "」（入口 " + source
                     + "；仅内存归一，不改第三方文件 / .rid / .rws，下次正常保存自动写回）。");
             }
@@ -207,26 +244,92 @@ namespace GNH.LocalFixes
             return false;
         }
 
-        /// <summary>按当前语言取 Keyed 短标题「灵能调和 / Psylink Attunement / 靈能調和」，缺译时退回 def.LabelCap。</summary>
+        /// <summary>判定当前值是否属于本补丁预设的三语短标题之一（切语重算且绝不覆盖上游自定义标题）。</summary>
+        private static bool IsKnownOwnShortTitle(string current)
+        {
+            string value = current.Trim();
+            for (int i = 0; i < KnownOwnShortTitles.Length; i++)
+            {
+                if (string.Equals(value, KnownOwnShortTitles[i], StringComparison.Ordinal))
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>在日志未处于静音状态时原子认领首次成功归一日志输出权，锁外再打日志。</summary>
+        private static bool TryClaimFirstAnnouncement()
+        {
+            lock (stateLock)
+            {
+                if (announced || IsLoggingSuppressed())
+                    return false;
+                announced = true;
+                return true;
+            }
+        }
+
+        /// <summary>在日志未处于静音状态时原子认领首次异常日志输出权，防止异常静默或重复刷屏。</summary>
+        private static bool TryClaimErrorAnnouncement()
+        {
+            lock (stateLock)
+            {
+                if (errorAnnounced || IsLoggingSuppressed())
+                    return false;
+                errorAnnounced = true;
+                return true;
+            }
+        }
+
+        /// <summary>分别以独立 try/catch 探测 Verse.Log 静音属性与上限字段，避免前者异常短路兜底。</summary>
+        private static bool IsLoggingSuppressed()
+        {
+            try
+            {
+                if (preventLoggingGetter != null && preventLoggingGetter.Invoke(null, null) is bool b)
+                    return b;
+            }
+            catch (Exception)
+            {
+                /* 探测 PreventLogging 失败时继续降级查 reachedMaxMessagesLimit 字段。 */
+            }
+            try
+            {
+                if (reachedMaxMessagesField != null && reachedMaxMessagesField.GetValue(null) is bool r)
+                    return r;
+            }
+            catch (Exception)
+            {
+                /* 探测 reachedMaxMessagesLimit 失败时视作未静音以保底输出可见日志。 */
+            }
+            return false;
+        }
+
+        /// <summary>按当前语言取 Keyed 短标题「灵能调和 / Psylink Attunement / 靈能調和」，线程安全缓存。</summary>
         private static string ResolveShortTitle(Precept_Ritual ritual)
         {
-            if (!string.IsNullOrEmpty(resolvedShortTitle))
+            LoadedLanguage activeLang = LanguageDatabase.activeLanguage;
+            lock (stateLock)
             {
-                return resolvedShortTitle;
+                if (resolvedLanguage == activeLang && !string.IsNullOrEmpty(resolvedShortTitle))
+                    return resolvedShortTitle;
             }
             string translated = ShortTitleKey.Translate().ToString();
+            string chosen;
             if (!string.IsNullOrEmpty(translated) && !string.Equals(translated, ShortTitleKey, StringComparison.Ordinal))
             {
-                resolvedShortTitle = translated;
+                chosen = translated;
+            }
+            else
+            {
+                string fallback = ritual.def != null ? ritual.def.LabelCap.ToString() : "启灵调和";
+                chosen = string.IsNullOrEmpty(fallback) ? "启灵调和" : fallback;
+            }
+            lock (stateLock)
+            {
+                resolvedLanguage = activeLang;
+                resolvedShortTitle = chosen;
                 return resolvedShortTitle;
             }
-            string fallback = ritual.def != null ? ritual.def.LabelCap.ToString() : "启灵调和";
-            if (string.IsNullOrEmpty(fallback))
-            {
-                fallback = "启灵调和";
-            }
-            resolvedShortTitle = fallback;
-            return resolvedShortTitle;
         }
 
         /// <summary>判断目标模组的 packageId 是否在当前启用列表中（兼容 Steam 版后缀）。</summary>
