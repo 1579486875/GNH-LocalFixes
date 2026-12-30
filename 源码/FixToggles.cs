@@ -840,6 +840,21 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 "【79】服装「假冲突」报错（两件同层但干扰部位不相交）", "问题：原版对「不能同穿」前后使用不同判据，导致无共同层的围裙＋短裙反复误报。\n本项：仅静音这类误报；真实冲突照常报告，穿衣逻辑与数值不改。",
                 "GNH.LocalFixes.Patch_GiveToPawn_QuietFalseConflict"),
 
+            new Entry("skipShadowedPsdTextures", GroupSpam,
+                "【101】跳过被同名常规贴图遮蔽的重复 .psd 贴图",
+                "问题：部分模组在同目录同时存放 .png 与同名源 .psd，1.6/1.7 引擎按扩展名顺序加载完常规贴图后，"
+                + "仍会重读 .psd 上传 GPU 再丢弃并刷出重复纹理警告，造成显存泄漏。\n"
+                + "本项：在文件扫描字典与预取列表里跳过已有同名常规后缀（.png/.jpg/.jpeg/.dds）的冗余 .psd，"
+                + "无同名常规贴图时照常保留。不改第三方模组文件，关闭或上游清理后自动让路。"),
+
+            new Entry("ariandelDiscreteTickIntNormalize", GroupSpam,
+                "【102】AriandelLibrary 离散关键帧 <tick> 小数等价规整",
+                "问题：AriandelLibrary 的动画定义在离散整型通道（facing 等）把 8 个帧时刻写成小数，"
+                + "加载时触发 48 条 Parsed as int 警告（原版按向零截断强制读为整数）。\n"
+                + "本项：仅在 XML 加载期对 AriandelLibrary 已知离散整型通道中绝对值不小于 1 的 <tick> 小数按原版等价规整为整数，"
+                + "绝不触碰浮点曲线与小于 1 截断为 0 的潜在真缺陷；上游改写为整数后自动让路。",
+                "GNH.LocalFixes.Patch_LoadModXML_AriandelDiscreteTickFix"),
+
             // ---------------- 兼容与判定 ----------------
             new Entry("patchVerbPropertiesAdjustedRange", GroupCompat,
                 "【2】射程计算空引用",
@@ -1658,6 +1673,8 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
             { "xmlRimImmortalZenMeditationIcon", "nz.RimImmortal.bizarre" },
             // 【100】Ariandel Library「启灵调和」shortDescOverride 上游误填长描述，内存归一。
             { "ariandelPsylinkShortDescGuard", "Ariandel.AriandelLibrary" },
+            // 【102】AriandelLibrary 离散关键帧 <tick> 小数按等价截断规整。
+            { "ariandelDiscreteTickIntNormalize", "Ariandel.AriandelLibrary" },
             // 【82】调用点分布在 ShameAndDesire 五件套（核心/不忠/暴露/后宫/癖好）；任一子包在场都算目标可用（AnyModActive 支持 ; 分隔）。
             { "lovePartnerNullRelationsGuard", "eagleowl.sd.core;eagleowl.sd.infidelity;eagleowl.sd.exposure;eagleowl.sd.harem;eagleowl.sd.preferences" },
         };

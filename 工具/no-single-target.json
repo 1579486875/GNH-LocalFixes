@@ -123,6 +123,9 @@
     },
     "apparelFalseConflictQuiet": {
       "reason": "护栏类：接管 PossibleApparelSet.GiveToPawn，只少报「两件同层但 interfering 无交集」的假冲突；穿衣逻辑逐行照抄原版，真冲突照报。不针对任何单一模组，对所有生成路径生效。"
+    },
+    "skipShadowedPsdTextures": {
+      "reason": "【101】作用于所有在 Textures/ 同目录同时放置 .psd 与同名常规贴图的模组（实测涉工坊 3291804741 与本地 sized-apparel-MoeLotl 等），修的是引擎未过滤被遮蔽 .psd 的通用扫描路径，没有单一目标模组。"
     }
   }
 }

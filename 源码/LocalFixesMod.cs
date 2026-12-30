@@ -644,6 +644,8 @@ namespace GNH.LocalFixes
             TryInstall("autoTranslatorDefReloadGuard", "AutoTranslatorDefReloadGuardFix", AutoTranslatorDefReloadGuardFix.Install);
             // 【100】Ariandel Library「启灵调和」把整段描述误填进 shortDescOverride，内存归一为短标题。
             TryInstall("ariandelPsylinkShortDescGuard", "AriandelPsylinkShortDescGuardFix", AriandelPsylinkShortDescGuardFix.Install);
+            // 【101】跳过被同名常规贴图遮蔽的重复 .psd 贴图（清理 prefetchScans + Hook GetAllFilesForMod）。
+            TryInstall("skipShadowedPsdTextures", "DuplicatePsdTextureSkipFix", DuplicatePsdTextureSkipFix.Install);
             // 2026-12-23 加：AutoTranslator 4.6 运行时内存注入的 SA 结构字段防护（同属 saBodyPartFieldRestore 开关；
             // 外星星长期依赖的译文目录清理升级为自有补丁，保留 label/description 机翻）。
             TryInstall("saBodyPartFieldRestore", "AutoTranslatorSAFieldGuard",
@@ -1006,6 +1008,8 @@ namespace GNH.LocalFixes
             // 与上面几个同理：漏登记不影响正常路径（按特性扫得到），
             // 但 GetTypes() 整体失败时会静默漏装 —— 必须登记。
             "GNH.LocalFixes.Patch_GiveToPawn_QuietFalseConflict",
+            // 【102】AriandelLibrary 离散整型 <tick> 小数等价规整。
+            "GNH.LocalFixes.Patch_LoadModXML_AriandelDiscreteTickFix",
         };
 
         // 按 `KnownPatchClassNames` 白名单逐个 `GetType`；**单个类取不到就跳过，不连累整批**。

@@ -395,4 +395,10 @@
   <GNH_LocalFixes_Toggle_ariandelPsylinkShortDescGuard>【100】Ariandel Library「啟靈調和」把整段描述誤填進短標題位置</GNH_LocalFixes_Toggle_ariandelPsylinkShortDescGuard>
   <GNH_LocalFixes_Toggle_ariandelPsylinkShortDescGuard_Desc>問題：Ariandel Library 的儀式範本 AL_RitualPattern_PsylinkAttunement 把 shortDescOverride（文化列表第一列的短標題）寫成了整段描述；VEF 自動補回隱藏儀式時經 RitualPatternDef.Fill 帶入文化，並隨舊 .rid / 存檔持久化，導致「啟靈調和」第一列被撐成一大段、提示框重複整段描述。
 本項：只在記憶體中對這個儀式做歸一，把被污染的長描述換回規範短標題「靈能調和」，並清掉短描述快取；不改第三方檔案、不改 .rid、不寫存檔，下次正常儲存自然寫回。上游修成規範短標題後自動讓路。</GNH_LocalFixes_Toggle_ariandelPsylinkShortDescGuard_Desc>
+  <GNH_LocalFixes_Toggle_skipShadowedPsdTextures>【101】跳過被同名常規貼圖遮蔽的重複 .psd 貼圖</GNH_LocalFixes_Toggle_skipShadowedPsdTextures>
+  <GNH_LocalFixes_Toggle_skipShadowedPsdTextures_Desc>問題：部分模組同目錄同時放置 .png 與同名源 .psd，1.6/1.7 載入常規貼圖後仍重讀 .psd 上傳 GPU 再丟棄，報重複警告並浪費顯存。
+本項：僅當同路徑已有常規貼圖（.png/.jpg/.jpeg/.dds）時跳過冗餘 .psd，無常規貼圖時照常保留；不改第三方檔案，關閉或上游清理後自動讓路。</GNH_LocalFixes_Toggle_skipShadowedPsdTextures_Desc>
+  <GNH_LocalFixes_Toggle_ariandelDiscreteTickIntNormalize>【102】AriandelLibrary 離散關鍵幀 &lt;tick&gt; 小數等價規整</GNH_LocalFixes_Toggle_ariandelDiscreteTickIntNormalize>
+  <GNH_LocalFixes_Toggle_ariandelDiscreteTickIntNormalize_Desc>問題：AriandelLibrary 動畫定義把離散整型幀（facing 等）寫成小數，載入時觸發 48 條 Parsed as int 警告（原版按向零截斷讀為整數）。
+本項：僅在 XML 載入期對 AriandelLibrary 離散整型通道中絕對值不小於 1 的 &lt;tick&gt; 小數等價規整為整數，不碰浮點曲線與小於 1 真錯；上游改整數後自動讓路。</GNH_LocalFixes_Toggle_ariandelDiscreteTickIntNormalize_Desc>
 </LanguageData>
