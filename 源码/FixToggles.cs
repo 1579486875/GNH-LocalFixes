@@ -1076,6 +1076,12 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "本项：仅当旧双参不存在且原补丁仍带失效参数时屏蔽原坏补丁的 Prepare，并挂载零分配等价 Postfix 到单参 ShouldTryDispatch 恢复工作模式判断；上游更新后自动让路。",
                 "GNH.LocalFixes.RsmfMechDispatcherCompatFix"),
 
+            new Entry("slaveKimonoTextureCaseFix", GroupCompat,
+                "【109】SA 奴隶服装 Slavekimono 贴图文件名大小写不符致缺图红字",
+                "问题：Sized Apparel for Slaves 的 Apparel_Slave.xml 声明小写 Slavekimono，而磁盘 Fat／Hulk／Male 主图与 Thin 遮罩共 15 张 PNG 文件名误写大写 SlaveKimono_，导致穿戴报错缺图且遮罩失效。\n"
+                + "本项：仅在内存纹理索引与前缀树中将这批错位键原地重映射为小写 Slavekimono_，不改第三方磁盘文件、不覆盖已存在小写键；上游统一文件名后自动让路。",
+                "GNH.LocalFixes.SlaveKimonoTextureCaseFix"),
+
             // ---------------- 行为与设置 ----------------
             // ── 2026-12-18 合并原独立「GNH-SA 身体部位字段修复」为统一开关（不占修复编号）──
             //    保留 GNHSABodyPartFix.SAFixGameComponent / SAFixMapComponent 全名，旧存档组件引用可解析。
@@ -1725,6 +1731,8 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
             { "ravenRjwCumpilationFluidFix", "ZuoYao.RavenRaceNSFW+vegapnk.cumpilation" },
             // 【108】RSMFInventoryGoodsFilter + RimSimManagementFramework 机械体派工签名兼容（双必需）
             { "rsmfMechDispatcherCompatFix", "yyyyy.rsmf.restockfix+chezhou.Framework.RimSimManagementFramework" },
+            // 【109】SA 奴隶服装 Slavekimono 大小写错位纹理修复
+            { "slaveKimonoTextureCaseFix", "hehehew.SizedApparelforSlaves" },
         };
 
         /// <summary>

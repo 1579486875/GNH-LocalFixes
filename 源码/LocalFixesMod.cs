@@ -654,6 +654,8 @@ namespace GNH.LocalFixes
             TryInstall("ravenRjwCumpilationFluidFix", "RavenRjwCumpilationFluidCompatFix", RavenRjwCumpilationFluidCompatFix.Install);
             // 【108】RSMFInventoryGoodsFilter × SimManagementLib 机械体派工新签名兼容。
             TryInstall("rsmfMechDispatcherCompatFix", "RsmfMechDispatcherCompatFix", RsmfMechDispatcherCompatFix.Install);
+            // 【109】SA 奴隶服装 Slavekimono 15 张错位大写 SlaveKimono_* 内存重映射兼容。
+            TryInstall("slaveKimonoTextureCaseFix", "SlaveKimonoTextureCaseFix", SlaveKimonoTextureCaseFix.Install);
             // 2026-12-23 加：AutoTranslator 4.6 运行时内存注入的 SA 结构字段防护（同属 saBodyPartFieldRestore 开关；
             // 外星星长期依赖的译文目录清理升级为自有补丁，保留 label/description 机翻）。
             TryInstall("saBodyPartFieldRestore", "AutoTranslatorSAFieldGuard",

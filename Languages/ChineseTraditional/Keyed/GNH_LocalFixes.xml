@@ -419,4 +419,7 @@
   <GNH_LocalFixes_Toggle_rsmfMechDispatcherCompatFix>【108】RSMFInventoryGoodsFilter 與新版 SimManagementLib 機械體派工簽名相容</GNH_LocalFixes_Toggle_rsmfMechDispatcherCompatFix>
   <GNH_LocalFixes_Toggle_rsmfMechDispatcherCompatFix_Desc>問題：新版 SimManagementLib 將 ShouldTryDispatch 改為單參 (Pawn)，RSMF 補丁仍宣告未使用的 int now 參數導致參數解析失敗並被隔離。
 本項：僅當舊雙參不存在且原補丁仍帶失效參數時屏蔽原壞補丁的 Prepare，並掛載零分配等價 Postfix 到單參 ShouldTryDispatch 恢復工作模式判斷；上游更新後自動讓路。</GNH_LocalFixes_Toggle_rsmfMechDispatcherCompatFix_Desc>
+  <GNH_LocalFixes_Toggle_slaveKimonoTextureCaseFix>【109】SA 奴隸服裝 Slavekimono 貼圖檔名大小寫不符致缺圖紅字</GNH_LocalFixes_Toggle_slaveKimonoTextureCaseFix>
+  <GNH_LocalFixes_Toggle_slaveKimonoTextureCaseFix_Desc>問題：Sized Apparel for Slaves 的 Apparel_Slave.xml 宣告小寫 Slavekimono，而磁碟 Fat／Hulk／Male 主圖與 Thin 遮罩共 15 張 PNG 檔名誤寫大寫 SlaveKimono_，導致穿戴報錯缺圖且遮罩失效。
+本項：僅在記憶體紋理索引與前綴樹中將這批錯位鍵原地重新對映為小寫 Slavekimono_，不改第三方磁碟檔案、不覆蓋已存在小寫鍵；上游統一檔名後自動讓路。</GNH_LocalFixes_Toggle_slaveKimonoTextureCaseFix_Desc>
 </LanguageData>
