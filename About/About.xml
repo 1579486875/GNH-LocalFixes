@@ -4,14 +4,14 @@
   <author>大赢经直插白皮赢道</author>
   <packageId>gnh.cn.cys.localfixes</packageId>
   <url>https://github.com/1579486875/GNH-LocalFixes</url>
-  <modVersion>1.4.112</modVersion>
+  <modVersion>1.4.113</modVersion>
   <supportedVersions>
     <li>1.6</li>
     <li>1.7</li>
   </supportedVersions>
-  <description>集中修复多模组环境下的红字报错、跨模组冲突与刷屏警告；116 条修复（113 条有编号）+ 9 个工具与控制项，条条独立、条条可关（原名「多模组兼容修复补丁」）。
+  <description>集中修复多模组环境下的红字报错、跨模组冲突与刷屏警告；117 条修复（114 条有编号）+ 9 个工具与控制项，条条独立、条条可关（原名「多模组兼容修复补丁」）。
 
-■ 修复速览（113 条，编号与修复条目一一对应）
+■ 修复速览（114 条，编号与修复条目一一对应）
 
 【1】坏程序集不再拖垮整批补丁
 【2】射程计算空引用
@@ -126,14 +126,15 @@
 【111】Rimworld-Animations 缺 offsetDefs 动画触发空引用导致任务中断
 【112】HugsLib 快速测试硬编码 5% 球面致多派系基地选址饱和报错
 【113】原版基督教神明语法小写 [color] 失效与单神名池耗尽报错
+【114】触手之爱遗留残桩基因 TStrip 缺图标与污染异种人外观栏
 让 XML 补丁也能单独关闭（总控）
 
 ■ 怎么用
 · Patches 目录下是 29 个 XML 补丁，Assemblies 目录里是一个 dll；排序放 Harmony 之后即可。
 · 不新增 Def、不写存档，可随时卸载。
 
-■ 设置界面：125 个开关，分七组
-诊断工具（默认关闭）7 / 性能剖析（默认关闭）1 / 崩溃与卡死 27 / 日志刷屏 21 / 兼容与判定 36 / 行为与设置 3 / XML 补丁 30。</description>
+■ 设置界面：126 个开关，分七组
+诊断工具（默认关闭）7 / 性能剖析（默认关闭）1 / 崩溃与卡死 27 / 日志刷屏 21 / 兼容与判定 37 / 行为与设置 3 / XML 补丁 30。</description>
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>

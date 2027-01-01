@@ -433,4 +433,7 @@
   <GNH_LocalFixes_Toggle_deityNameRuleCaseAndExhaustionFix>【113】原版基督教神明语法小写 [color] 失效与单神名池耗尽报错</GNH_LocalFixes_Toggle_deityNameRuleCaseAndExhaustionFix>
   <GNH_LocalFixes_Toggle_deityNameRuleCaseAndExhaustionFix_Desc>问题：原版基督教神明命名规则包 NamerDeityChristian 误把 GlobalUtility 大写颜色规则写作小写 [color]，导致 40 个着色名称全部作废仅余上帝与基督两词；同时多个相同规则包的意识形态文化在跨文化生成神明时禁用数字后缀，小词池全部占满后必报「Could not get new name」。
 本项：将 NamerDeityChristian 内存规则中的小写 [color] 修正为 [Color] 并重置规则缓存，在确认神名词池真实耗尽时才按原版编号规则生成唯一神名；上游修正大小写或放开后缀后自动让路。</GNH_LocalFixes_Toggle_deityNameRuleCaseAndExhaustionFix_Desc>
+  <GNH_LocalFixes_Toggle_retentacledTStripStubGeneFix>【114】触手之爱遗留残桩基因 TStrip 缺图标与污染异种人外观栏</GNH_LocalFixes_Toggle_retentacledTStripStubGeneFix>
+  <GNH_LocalFixes_Toggle_retentacledTStripStubGeneFix_Desc>问题：Amor Tentaculum - Re-Tentacled 的废案残桩基因 TStrip 未挂载任何实际扩展效果，却把图标指向已归档路径 Genes/Tentacle_Body，且误归入外观分类，导致创建异种人界面出现洋红缺图方块、可被随机抽进基因包，并被旧机翻包覆写为「面对爱欲打击者」。
+本项：仅当 TStrip 仍为空壳残桩时，将其图标路径修正为同模组实际存在的 TexturesOld/Tentacle_Body，归入该模组自身的隐藏分类 HiddenTentacleGenes 并退出随机基因包池（保留定义不破坏旧存档），同时在旧机翻覆写该词条时还原标准简中译名；上游实装效果或自行调整后自动让路。</GNH_LocalFixes_Toggle_retentacledTStripStubGeneFix_Desc>
 </LanguageData>

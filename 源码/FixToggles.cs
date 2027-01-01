@@ -1106,6 +1106,12 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "本项：将 NamerDeityChristian 内存规则中的小写 [color] 修正为 [Color] 并重置规则缓存，在确认神名词池真实耗尽时才按原版编号规则生成唯一神名；上游修正大小写或放开后缀后自动让路。",
                 "GNH.LocalFixes.DeityNameRuleCaseAndExhaustionFix"),
 
+            new Entry("retentacledTStripStubGeneFix", GroupCompat,
+                "【114】触手之爱遗留残桩基因 TStrip 缺图标与污染异种人外观栏",
+                "问题：Amor Tentaculum - Re-Tentacled 的废案残桩基因 TStrip 未挂载任何实际扩展效果，却把图标指向已归档路径 Genes/Tentacle_Body，且误归入外观分类，导致创建异种人界面出现洋红缺图方块、可被随机抽进基因包，并被旧机翻包覆写为「面对爱欲打击者」。\n"
+                + "本项：仅当 TStrip 仍为空壳残桩时，将其图标路径修正为同模组实际存在的 TexturesOld/Tentacle_Body，归入该模组自身的隐藏分类 HiddenTentacleGenes 并退出随机基因包池（保留定义不破坏旧存档），同时在旧机翻覆写该词条时还原标准简中译名；上游实装效果或自行调整后自动让路。",
+                "GNH.LocalFixes.RetentacledTStripStubGeneFix"),
+
             // ---------------- 行为与设置 ----------------
             // ── 2026-12-18 合并原独立「GNH-SA 身体部位字段修复」为统一开关（不占修复编号）──
             //    保留 GNHSABodyPartFix.SAFixGameComponent / SAFixMapComponent 全名，旧存档组件引用可解析。
@@ -1763,6 +1769,8 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
             { "rjwAnimGroupOffsetNullGuard", "c0ffee.rimworld.animations" },
             // 【112】HugsLib 快速测试硬编码 5% 球面致多派系基地选址饱和报错
             { "hugsQuickstartCoverageCompat", "UnlimitedHugs.HugsLib" },
+            // 【114】触手之爱遗留残桩基因 TStrip 图标断链、外观分类错放与旧机翻覆写修复
+            { "retentacledTStripStubGeneFix", "pahandabear.retentacled" },
         };
 
         /// <summary>
