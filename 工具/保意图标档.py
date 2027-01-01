@@ -154,6 +154,14 @@ MANUAL = {
          "那个 Hediff 带着 GiveAbility（远程修理），删掉 forcedHediffs 那行会把能力一起拿走；"
          "补部位既消掉了「has null Part」红字，又保住了原作者想给工匠狐的能力，"
          "不删任何东西、不改任何数值"),
+    "magicStorageRavenDroneV119Compat":
+        ("✅ 保意图",
+         "Desc 所说「旧签名已移除」指渡鸦 v1.1.9 上游重构并迁走了旧方法名，"
+         "本项非但未删任何功能，反而完整桥接新版签名并恢复 Magic Storage 全部 7 条无人机物流补丁"),
+    "msxMagicStorageTopologyBridge":
+        ("✅ 保意图",
+         "Desc 所说「Magic Storage 移除了 FinishTopologyChange」指上游架构升级移除旧方法，"
+         "本项改将 MSX 桥接绑定到 NotifyNetworkClients 恢复跨区即时刷新并降级失效红字，不删原功能"),
 }
 
 

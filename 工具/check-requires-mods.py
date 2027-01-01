@@ -70,7 +70,7 @@ def parse_requires(src):
     pairs = re.findall(r'\{\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\}', block)
     out = {}
     for toggle, spec in pairs:
-        for p in spec.split(';'):
+        for p in re.split(r'[;+]', spec):
             p = p.strip()
             if p:
                 out.setdefault(p.lower(), []).append(toggle)

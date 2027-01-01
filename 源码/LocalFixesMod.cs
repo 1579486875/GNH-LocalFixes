@@ -646,6 +646,14 @@ namespace GNH.LocalFixes
             TryInstall("ariandelPsylinkShortDescGuard", "AriandelPsylinkShortDescGuardFix", AriandelPsylinkShortDescGuardFix.Install);
             // 【101】跳过被同名常规贴图遮蔽的重复 .psd 贴图（清理 prefetchScans + Hook GetAllFilesForMod）。
             TryInstall("skipShadowedPsdTextures", "DuplicatePsdTextureSkipFix", DuplicatePsdTextureSkipFix.Install);
+            // 【105】Magic Storage × 渡鸦种族 v1.1.9 无人机物流签名兼容接管。
+            TryInstall("magicStorageRavenDroneV119Compat", "MagicStorageRavenDroneCompatFix", MagicStorageRavenDroneCompatFix.Install);
+            // 【106】MSX 跨区传送器对新版 Magic Storage 拓扑变更即时刷新桥接。
+            TryInstall("msxMagicStorageTopologyBridge", "MsxMagicStorageTopologyBridgeFix", MsxMagicStorageTopologyBridgeFix.Install);
+            // 【107】渡鸦 RJWCompat 与新版 Cumpilation 体液收集 3 参签名重定向兼容。
+            TryInstall("ravenRjwCumpilationFluidFix", "RavenRjwCumpilationFluidCompatFix", RavenRjwCumpilationFluidCompatFix.Install);
+            // 【108】RSMFInventoryGoodsFilter × SimManagementLib 机械体派工新签名兼容。
+            TryInstall("rsmfMechDispatcherCompatFix", "RsmfMechDispatcherCompatFix", RsmfMechDispatcherCompatFix.Install);
             // 2026-12-23 加：AutoTranslator 4.6 运行时内存注入的 SA 结构字段防护（同属 saBodyPartFieldRestore 开关；
             // 外星星长期依赖的译文目录清理升级为自有补丁，保留 label/description 机翻）。
             TryInstall("saBodyPartFieldRestore", "AutoTranslatorSAFieldGuard",
@@ -1010,6 +1018,10 @@ namespace GNH.LocalFixes
             "GNH.LocalFixes.Patch_GiveToPawn_QuietFalseConflict",
             // 【102】AriandelLibrary 离散整型 <tick> 小数等价规整。
             "GNH.LocalFixes.Patch_LoadModXML_AriandelDiscreteTickFix",
+            // 【103】RJW - Whorebeds 窑子床补齐缺失 <comps /> 容器。
+            "GNH.LocalFixes.Patch_LoadModXML_WhorebedsCompsContainerFix",
+            // 【104】龙娘种族（DragonianRaceMod）同模组自重名 XenotypeIconDef 去重。
+            "GNH.LocalFixes.Patch_LoadModXML_DragonianDedupIconsFix",
         };
 
         // 按 `KnownPatchClassNames` 白名单逐个 `GetType`；**单个类取不到就跳过，不连累整批**。

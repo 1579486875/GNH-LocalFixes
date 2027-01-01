@@ -61,7 +61,7 @@ def read_package_ids():
         if not mm:
             continue
         toggle_id, ids = mm.group(1), mm.group(2)
-        for one in ids.split(';'):
+        for one in re.split(r'[;+]', ids):
             one = one.strip()
             if one:
                 pairs.setdefault(toggle_id, []).append(one)

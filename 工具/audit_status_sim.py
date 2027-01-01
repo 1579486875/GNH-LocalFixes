@@ -60,6 +60,19 @@ def parse(t):
     return entries, reg, off
 
 
+def _spec_satisfied(spec, act):
+    if not spec:
+        return False
+    if '+' in spec:
+        parts = [c.strip() for c in spec.split('+') if c.strip()]
+        return bool(parts) and all(_spec_satisfied(p, act) for p in parts)
+    if ';' in spec:
+        parts = [c.strip().lower() for c in spec.split(';') if c.strip()]
+        return any(p in act or (p + '_steam') in act for p in parts)
+    p = spec.strip().lower()
+    return p in act or (p + '_steam') in act
+
+
 def main():
     t = open(SRC, encoding='utf-8').read()
     entries, reg, default_off = parse(t)
@@ -75,7 +88,7 @@ def main():
         for eid, label in entries:
             if eid in default_off:                 # ① 先判开关
                 D.append((eid, label))
-            elif eid in reg and reg[eid].lower() not in act:   # ② 再判目标
+            elif eid in reg and not _spec_satisfied(reg[eid], act):   # ② 再判目标
                 M.append((eid, label, reg[eid]))
             else:
                 A.append((eid, label))

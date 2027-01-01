@@ -131,7 +131,7 @@ def main():
     #   现在按 `;` 拆开，**任一命中即算 OK**。
     miss = []
     for tid, pid in sorted(reg.items()):
-        pids = [x.strip() for x in pid.split(';') if x.strip()]
+        pids = [x.strip() for x in re.split(r'[;+]', pid) if x.strip()]
         hits = []
         for _p in pids:
             _h = all_ids.get(_p.lower()) or disk_ids.get(_p.lower())

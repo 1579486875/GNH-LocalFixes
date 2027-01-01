@@ -401,4 +401,22 @@
   <GNH_LocalFixes_Toggle_ariandelDiscreteTickIntNormalize>【102】AriandelLibrary 離散關鍵幀 &lt;tick&gt; 小數等價規整</GNH_LocalFixes_Toggle_ariandelDiscreteTickIntNormalize>
   <GNH_LocalFixes_Toggle_ariandelDiscreteTickIntNormalize_Desc>問題：AriandelLibrary 動畫定義把離散整型幀（facing 等）寫成小數，載入時觸發 48 條 Parsed as int 警告（原版按向零截斷讀為整數）。
 本項：僅在 XML 載入期對 AriandelLibrary 離散整型通道中絕對值不小於 1 的 &lt;tick&gt; 小數等價規整為整數，不碰浮點曲線與小於 1 真錯；上游改整數後自動讓路。</GNH_LocalFixes_Toggle_ariandelDiscreteTickIntNormalize_Desc>
+  <GNH_LocalFixes_Toggle_whorebedsCumworksCompsContainer>【103】RJW - Whorebeds 三張窯子床遺失 &lt;comps&gt; 容器致精液管網掛載失敗</GNH_LocalFixes_Toggle_whorebedsCumworksCompsContainer>
+  <GNH_LocalFixes_Toggle_whorebedsCumworksCompsContainer_Desc>問題：Ed86.RJW.Whorebeds 的 RJW_Bed / RJW_DoubleBed / RJW_RoyalBed 未顯式宣告 &lt;comps&gt; 子節點，Unlimited Cumworks 的 XML 補丁找不到目標節點並報 2 條紅字，使窯子床遺失精液管網收集組件。
+本項：在 LoadModXML 階段僅當兩模組同時啟用且節點尚未擁有 &lt;comps&gt; 時補上一個空 &lt;comps /&gt; 容器，讓原補丁自然生效；不改第三方檔案。作者補齊後自動讓路。</GNH_LocalFixes_Toggle_whorebedsCumworksCompsContainer_Desc>
+  <GNH_LocalFixes_Toggle_dragonianDedupXenotypeIcons>【104】龍娘種族（DragonianRaceMod）同模組自重名 XenotypeIconDef 報錯</GNH_LocalFixes_Toggle_dragonianDedupXenotypeIcons>
+  <GNH_LocalFixes_Toggle_dragonianDedupXenotypeIcons_Desc>問題：DragonianRaceMod 在同一份 XML 內連續定義了兩次同名的 4 個 XenotypeIconDef（普通龍娘與黑龍娘各一組），原版載入器僅保留首次定義並穩定報 4 條重名紅字。
+本項：在 LoadModXML 階段保留首次定義（與原版實際入庫 100% 一致），僅跳過同模組內第二次及後續重複宣告；不改第三方檔案。上游去重後自動讓路。</GNH_LocalFixes_Toggle_dragonianDedupXenotypeIcons_Desc>
+  <GNH_LocalFixes_Toggle_magicStorageRavenDroneV119Compat>【105】Magic Storage 與渡鴉種族 v1.1.9 無人機物流簽名變更相容</GNH_LocalFixes_Toggle_magicStorageRavenDroneV119Compat>
+  <GNH_LocalFixes_Toggle_magicStorageRavenDroneV119Compat_Desc>問題：渡鴉 v1.1.9 將 IsIndexedPhysicalSourceValid 改為 3 參 IsPhysicalCandidate，將 VanillaStorageCapacity 改為 5 參多載，使 Magic Storage 相容模組整體拋出例外並放棄安裝全部 7 條無人機物流補丁。
+本項：僅當舊簽名已移除且新版 7 處目標完整匹配時接管 RavenDroneCompatibility.Apply，橋接新版簽名並完整複用原補丁鏈；任一上游改版即自動讓路。</GNH_LocalFixes_Toggle_magicStorageRavenDroneV119Compat_Desc>
+  <GNH_LocalFixes_Toggle_msxMagicStorageTopologyBridge>【106】MSX 跨區傳送器對新版 Magic Storage 拓撲變更即時刷新橋接</GNH_LocalFixes_Toggle_msxMagicStorageTopologyBridge>
+  <GNH_LocalFixes_Toggle_msxMagicStorageTopologyBridge_Desc>問題：新版 Magic Storage 移除了 MapComponent_StorageNetworks.FinishTopologyChange，改由 NotifyNetworkClients 發通知；MSX 啟動找不到舊方法並報錯，導致跨區網路退化為僅靠慢輪詢刷新。
+本項：僅在確認舊方法遺失且 MSX 仍探測該方法時，將 MSXBridge.OnTopologyChanged 靜態繫結到 NotifyNetworkClients 恢復即時刷新，並降級首條失效紅字；上游對齊後自動讓路。</GNH_LocalFixes_Toggle_msxMagicStorageTopologyBridge_Desc>
+  <GNH_LocalFixes_Toggle_ravenRjwCumpilationFluidFix>【107】渡鴉 RJWCompat 與新版 Cumpilation 體液收集 3 參簽名失配</GNH_LocalFixes_Toggle_ravenRjwCumpilationFluidFix>
+  <GNH_LocalFixes_Toggle_ravenRjwCumpilationFluidFix_Desc>問題：新版 Cumpilation 將 HandleFluidGatherer 擴充為 3 參並帶預設值，渡鴉 RJWCompat 的 TargetMethod 仍按舊 2 參嚴格尋找而拋例外並被隔離。
+本項：僅當舊 2 參已不存在、新 3 參存在且原 TargetMethod 拋出 MissingMethodException 時，在 Finalizer 中將其安全重新導向至 3 參目標方法；上游升級後自動讓路。</GNH_LocalFixes_Toggle_ravenRjwCumpilationFluidFix_Desc>
+  <GNH_LocalFixes_Toggle_rsmfMechDispatcherCompatFix>【108】RSMFInventoryGoodsFilter 與新版 SimManagementLib 機械體派工簽名相容</GNH_LocalFixes_Toggle_rsmfMechDispatcherCompatFix>
+  <GNH_LocalFixes_Toggle_rsmfMechDispatcherCompatFix_Desc>問題：新版 SimManagementLib 將 ShouldTryDispatch 改為單參 (Pawn)，RSMF 補丁仍宣告未使用的 int now 參數導致參數解析失敗並被隔離。
+本項：僅當舊雙參不存在且原補丁仍帶失效參數時屏蔽原壞補丁的 Prepare，並掛載零分配等價 Postfix 到單參 ShouldTryDispatch 恢復工作模式判斷；上游更新後自動讓路。</GNH_LocalFixes_Toggle_rsmfMechDispatcherCompatFix_Desc>
 </LanguageData>

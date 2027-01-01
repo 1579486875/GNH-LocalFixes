@@ -52,6 +52,12 @@ ENVS = {
 DEFNAME = re.compile(r'<(?:defName|Name)>\s*([^<\s]+)\s*</(?:defName|Name)>')
 REF = re.compile(r'defName\s*=\s*"([^"]+)"')
 
+# 2027-01-01 实证：第三方模组升级重构后仅在旧版中存在、且补丁自身已带守卫自动让路的向下兼容保留项。
+LEGACY_COMPAT_REFS = {
+    'TwilightChastityTechnology_TTChastityBelt': 'RJW_玩法_缇瓦莱特贞操科技已于2026-12-31重命名为BasicChastityKit；ConfigErrorCleanup保留兼容旧版并记入§3b待拍板',
+    'TwilightChastityTechnology_TTChastityBra': 'RJW_玩法_缇瓦莱特贞操科技已于2026-12-31重命名为BasicChastityKit；ConfigErrorCleanup保留兼容旧版并记入§3b待拍板',
+}
+
 
 def index(roots):
     names = set()
@@ -156,12 +162,20 @@ def main():
         idx[env] = index(roots)
         print('  %s 环境 defName 索引：%d' % (env, len(idx[env])))
 
-    bad7, miss6 = [], []
+    bad7, legacy7, miss6 = [], [], []
     for name in sorted(refs):
         if name not in idx['1.7']:
-            bad7.append(name)
+            if name in LEGACY_COMPAT_REFS:
+                legacy7.append(name)
+            else:
+                bad7.append(name)
         if name not in idx['1.6']:
             miss6.append(name)
+
+    if legacy7:
+        print('\n=== 1.7 旧版向下兼容保留（已豁免，记入 §3b 待拍板）===')
+        for n in legacy7:
+            print('  ⏭ %-46s ← %s | %s' % (n, ', '.join(sorted(refs[n])), LEGACY_COMPAT_REFS[n]))
 
     print('\n=== 1.7 下找不到（缺陷）===')
     if bad7:

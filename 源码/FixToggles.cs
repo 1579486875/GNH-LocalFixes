@@ -1040,6 +1040,42 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "本项：只在内存中对这个仪式做归一，把被污染的长描述换回规范短标题（灵能调和 / Psylink Attunement），并清掉短描述缓存；不改第三方文件、不改 .rid、不写存档，下次正常保存自然写回。上游修成规范短标题后自动让路。",
                 "GNH.LocalFixes.AriandelPsylinkShortDescGuardFix"),
 
+            new Entry("whorebedsCumworksCompsContainer", GroupCompat,
+                "【103】RJW - Whorebeds 三张窑子床缺失 <comps> 容器致精液管网挂载失败",
+                "问题：Ed86.RJW.Whorebeds 的 RJW_Bed / RJW_DoubleBed / RJW_RoyalBed 未显式声明 <comps> 子节点，Unlimited Cumworks 的 XML 补丁找不到目标节点并报 2 条红字，使窑子床丢失精液管网收集组件。\n"
+                + "本项：在 LoadModXML 阶段仅当两模组同时启用且节点尚未拥有 <comps> 时补上一个空 <comps /> 容器，让原补丁自然生效；不改第三方文件。作者补齐后自动让路。",
+                "GNH.LocalFixes.Patch_LoadModXML_WhorebedsCompsContainerFix"),
+
+            new Entry("dragonianDedupXenotypeIcons", GroupCompat,
+                "【104】龙娘种族（DragonianRaceMod）同模组自重名 XenotypeIconDef 报错",
+                "问题：DragonianRaceMod 在同一份 XML 内连续定义了两次同名的 4 个 XenotypeIconDef（普通龙娘与黑龙娘各一组），原版加载器仅保留首次定义并稳定报 4 条重名红字。\n"
+                + "本项：在 LoadModXML 阶段保留首次定义（与原版实际入库 100% 一致），仅跳过同模组内第二次及后续重复声明；不改第三方文件。上游去重后自动让路。",
+                "GNH.LocalFixes.Patch_LoadModXML_DragonianDedupIconsFix"),
+
+            new Entry("magicStorageRavenDroneV119Compat", GroupCompat,
+                "【105】Magic Storage 与渡鸦种族 v1.1.9 无人机物流签名变更兼容",
+                "问题：渡鸦 v1.1.9 将 IsIndexedPhysicalSourceValid 改为 3 参 IsPhysicalCandidate，将 VanillaStorageCapacity 改为 5 参重载，使 Magic Storage 兼容模块整体抛出异常并放弃安装全部 7 条无人机物流补丁。\n"
+                + "本项：仅当旧签名已移除且新版 7 处目标完整匹配时接管 RavenDroneCompatibility.Apply，桥接新版签名并完整复用原补丁链；任一上游改版即自动让路。",
+                "GNH.LocalFixes.MagicStorageRavenDroneCompatFix"),
+
+            new Entry("msxMagicStorageTopologyBridge", GroupCompat,
+                "【106】MSX 跨区传送器对新版 Magic Storage 拓扑变更即时刷新桥接",
+                "问题：新版 Magic Storage 移除了 MapComponent_StorageNetworks.FinishTopologyChange，改由 NotifyNetworkClients 发通知；MSX 启动找不到旧方法并报错，导致跨区网络退化为仅靠慢轮询刷新。\n"
+                + "本项：仅在确认旧方法缺失且 MSX 仍探测该方法时，将 MSXBridge.OnTopologyChanged 静态绑定到 NotifyNetworkClients 恢复即时刷新，并降级首条失效红字；上游对齐后自动让路。",
+                "GNH.LocalFixes.MsxMagicStorageTopologyBridgeFix"),
+
+            new Entry("ravenRjwCumpilationFluidFix", GroupCompat,
+                "【107】渡鸦 RJWCompat 与新版 Cumpilation 体液收集 3 参签名失配",
+                "问题：新版 Cumpilation 将 HandleFluidGatherer 扩展为 3 参并带默认值，渡鸦 RJWCompat 的 TargetMethod 仍按旧 2 参严格查找而抛异常并被隔离。\n"
+                + "本项：仅当旧 2 参已不存在、新 3 参存在且原 TargetMethod 抛出 MissingMethodException 时，在 Finalizer 中将其安全重定向至 3 参目标方法；上游升级后自动让路。",
+                "GNH.LocalFixes.RavenRjwCumpilationFluidCompatFix"),
+
+            new Entry("rsmfMechDispatcherCompatFix", GroupCompat,
+                "【108】RSMFInventoryGoodsFilter 与新版 SimManagementLib 机械体派工签名兼容",
+                "问题：新版 SimManagementLib 将 ShouldTryDispatch 改为单参 (Pawn)，RSMF 补丁仍声明未使用的 int now 参数导致参数解析失败并被隔离。\n"
+                + "本项：仅当旧双参不存在且原补丁仍带失效参数时屏蔽原坏补丁的 Prepare，并挂载零分配等价 Postfix 到单参 ShouldTryDispatch 恢复工作模式判断；上游更新后自动让路。",
+                "GNH.LocalFixes.RsmfMechDispatcherCompatFix"),
+
             // ---------------- 行为与设置 ----------------
             // ── 2026-12-18 合并原独立「GNH-SA 身体部位字段修复」为统一开关（不占修复编号）──
             //    保留 GNHSABodyPartFix.SAFixGameComponent / SAFixMapComponent 全名，旧存档组件引用可解析。
@@ -1677,6 +1713,18 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
             { "ariandelDiscreteTickIntNormalize", "Ariandel.AriandelLibrary" },
             // 【82】调用点分布在 ShameAndDesire 五件套（核心/不忠/暴露/后宫/癖好）；任一子包在场都算目标可用（AnyModActive 支持 ; 分隔）。
             { "lovePartnerNullRelationsGuard", "eagleowl.sd.core;eagleowl.sd.infidelity;eagleowl.sd.exposure;eagleowl.sd.harem;eagleowl.sd.preferences" },
+            // 【103】Ed86.RJW.Whorebeds + Worldie.UnlimitedCumworks（双必需）
+            { "whorebedsCumworksCompsContainer", "Ed86.RJW.Whorebeds+Worldie.UnlimitedCumworks" },
+            // 【104】RooAndGloomy.DragonianRaceMod 内部自重名 XenotypeIconDef 去重
+            { "dragonianDedupXenotypeIcons", "RooAndGloomy.DragonianRaceMod" },
+            // 【105】Magic Storage + ZuoYao.RavenRace 无人机物流签名兼容（双必需）
+            { "magicStorageRavenDroneV119Compat", "mjcg.magicstorage+ZuoYao.RavenRace" },
+            // 【106】MSX 跨区传送器 + Magic Storage 拓扑变更即时刷新桥接（双必需）
+            { "msxMagicStorageTopologyBridge", "tanks.msx.crossregionteleporter+mjcg.magicstorage" },
+            // 【107】ZuoYao.RavenRaceNSFW (RJWCompat) + Cumpilation 体液收集 3 参兼容（双必需）
+            { "ravenRjwCumpilationFluidFix", "ZuoYao.RavenRaceNSFW+vegapnk.cumpilation" },
+            // 【108】RSMFInventoryGoodsFilter + RimSimManagementFramework 机械体派工签名兼容（双必需）
+            { "rsmfMechDispatcherCompatFix", "yyyyy.rsmf.restockfix+chezhou.Framework.RimSimManagementFramework" },
         };
 
         /// <summary>
@@ -1686,33 +1734,56 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
         /// 任何异常都当作 Active（不显示提示），宁可少标也不误标。
         /// </summary>
         /// <summary>
-        /// `requiresModById` 的值可以是**一个** packageId，也可以用 `;` 分隔**多个**，
-        /// 任一在场即算「目标可用」。
-        ///
-        /// <para>
-        /// **为什么需要多值**：同一个功能可能由「两套装法」之一提供。
-        /// 典型就是【69】：合并版（`dord.nuditymattersmore`）与独立版
-        /// （`shark510.nuditymattersmoreopinions`）各注册了一个页签类，
-        /// 而 v1.4.63 起本项是**从 Def 数据里读实际注册的那个**，两套都能跑。
-        /// 只填一个的后果不是「保守」，是**必然误报一半用户** ——
-        /// 实测本机装了合并版，界面却一直标「目标模组未启用」。
-        /// </para>
-        ///
-        /// <para>
-        /// ⚠ 其余 46 条**不要**随便加第二个值：它们的目标方法确实只存在于某一个模组里，
-        /// 多填一个会把「目标没装、本项在空转」这个真实状态掩盖掉，那是反向误报。
-        /// </para>
+        /// `requiresModById` 的值支持：
+        ///   - 单个 packageId；
+        ///   - `;` 分隔多个（OR：任一在场即算目标可用，如 NMM 双版或 S&amp;D 五件套）；
+        ///   - `+` 分隔多个（AND：全部同时在场才算目标可用，如双模组兼容桥接补丁；缺任一即标未启用）。
         /// </summary>
+        private static bool IsModOrSteamActive(string packageId)
+        {
+            if (packageId.NullOrEmpty())
+            {
+                return false;
+            }
+            string id = packageId.Trim();
+            return ModsConfig.IsActive(id) || ModsConfig.IsActive(id + "_steam");
+        }
+
+        /// <summary>按单值、分号 OR 与加号 AND 规则判定前置模组集合是否满足激活条件。</summary>
         private static bool AnyModActive(string spec)
         {
             if (spec.NullOrEmpty())
             {
                 return false;
             }
-            // 单值路径（绝大多数）：省掉一次数组分配
-            if (spec.IndexOf(';') < 0)
+            // 单值路径（绝大多数）：优先直接查询，仅未命中时回退 _steam 后缀
+            if (spec.IndexOf(';') < 0 && spec.IndexOf('+') < 0)
             {
-                return ModsConfig.IsActive(spec);
+                return IsModOrSteamActive(spec);
+            }
+            if (spec.IndexOf('+') >= 0)
+            {
+                string[] andParts = spec.Split('+');
+                bool hasClause = false;
+                for (int i = 0; i < andParts.Length; i++)
+                {
+                    string clause = andParts[i];
+                    if (clause.NullOrEmpty())
+                    {
+                        continue;
+                    }
+                    string trimmed = clause.Trim();
+                    if (trimmed.Length == 0)
+                    {
+                        continue;
+                    }
+                    hasClause = true;
+                    if (!AnyModActive(trimmed))
+                    {
+                        return false;
+                    }
+                }
+                return hasClause;
             }
             string[] parts = spec.Split(';');
             for (int i = 0; i < parts.Length; i++)
@@ -1722,7 +1793,7 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
                 {
                     continue;
                 }
-                if (ModsConfig.IsActive(one.Trim()))
+                if (IsModOrSteamActive(one))
                 {
                     return true;
                 }
