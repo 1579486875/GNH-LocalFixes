@@ -656,6 +656,10 @@ namespace GNH.LocalFixes
             TryInstall("rsmfMechDispatcherCompatFix", "RsmfMechDispatcherCompatFix", RsmfMechDispatcherCompatFix.Install);
             // 【109】SA 奴隶服装 Slavekimono 15 张错位大写 SlaveKimono_* 内存重映射兼容。
             TryInstall("slaveKimonoTextureCaseFix", "SlaveKimonoTextureCaseFix", SlaveKimonoTextureCaseFix.Install);
+            // 【110】Vanilla Landmarks Expanded 6 个动物生态突变器世界生成前置校验与 GetAnimalKind 线程安全缓存修复。
+            TryInstall("veeAnimalMutatorCompatFix", "VeeAnimalMutatorFix", VeeAnimalMutatorFix.Install);
+            // 【111】Rimworld-Animations GroupAnimationDef.GetOffset 缺 offsetDefs 空引用 IL 守卫。
+            TryInstall("rjwAnimGroupOffsetNullGuard", "GroupAnimationOffsetNullGuardFix", GroupAnimationOffsetNullGuardFix.Install);
             // 2026-12-23 加：AutoTranslator 4.6 运行时内存注入的 SA 结构字段防护（同属 saBodyPartFieldRestore 开关；
             // 外星星长期依赖的译文目录清理升级为自有补丁，保留 label/description 机翻）。
             TryInstall("saBodyPartFieldRestore", "AutoTranslatorSAFieldGuard",

@@ -422,4 +422,10 @@
   <GNH_LocalFixes_Toggle_slaveKimonoTextureCaseFix>【109】SA 奴隸服裝 Slavekimono 貼圖檔名大小寫不符致缺圖紅字</GNH_LocalFixes_Toggle_slaveKimonoTextureCaseFix>
   <GNH_LocalFixes_Toggle_slaveKimonoTextureCaseFix_Desc>問題：Sized Apparel for Slaves 的 Apparel_Slave.xml 宣告小寫 Slavekimono，而磁碟 Fat／Hulk／Male 主圖與 Thin 遮罩共 15 張 PNG 檔名誤寫大寫 SlaveKimono_，導致穿戴報錯缺圖且遮罩失效。
 本項：僅在記憶體紋理索引與前綴樹中將這批錯位鍵原地重新對映為小寫 Slavekimono_，不改第三方磁碟檔案、不覆蓋已存在小寫鍵；上游統一檔名後自動讓路。</GNH_LocalFixes_Toggle_slaveKimonoTextureCaseFix_Desc>
+  <GNH_LocalFixes_Toggle_veeAnimalMutatorCompatFix>【110】Vanilla Landmarks Expanded 動物生態突變器缺失校驗與空參考修復</GNH_LocalFixes_Toggle_veeAnimalMutatorCompatFix>
+  <GNH_LocalFixes_Toggle_veeAnimalMutatorCompatFix_Desc>問題：Vanilla Landmarks Expanded 的毒系等 6 個動物生態突變器未在世界生成期校驗群系是否確有對應野生動物，且複用永不更新的單例快取清單；遇到無符合動物的群系時毒系報紅字，捕食者／獵物／飛禽／沿海／夜行 5 類更會因回傳 null 直接拋出空參考例外。
+本項：為這 6 個類補齊世界生成期群系有效動物前置校驗，並按群系與沿海狀態執行緒安全快取動物清單（空表回傳空清單而非 null），完整保留原篩選規則與子類倍率，不改第三方檔案；上游補齊校驗或重構快取後自動讓路。</GNH_LocalFixes_Toggle_veeAnimalMutatorCompatFix_Desc>
+  <GNH_LocalFixes_Toggle_rjwAnimGroupOffsetNullGuard>【111】Rimworld-Animations 缺 offsetDefs 動畫觸發空參考導致任務中斷</GNH_LocalFixes_Toggle_rjwAnimGroupOffsetNullGuard>
+  <GNH_LocalFixes_Toggle_rjwAnimGroupOffsetNullGuard_Desc>問題：Rimworld-Animations 的 GroupAnimationDef.GetOffset 未檢查 offsetDefs 是否為空或索引越界，播放 FPA、精液射手等省略 offsetDefs 的動畫時必拋空參考，直接中斷性行為任務或使 DoggyWalk 每幀報錯。
+本項：透過精準 IL 守衛在 offsetDefs 缺失、越界或內部 offsets 為空時跳過該處查詢，保留後半段手動儲存偏移與 DynamicAnimationOffsets 錨點校正；上游補齊判空後自動讓路。</GNH_LocalFixes_Toggle_rjwAnimGroupOffsetNullGuard_Desc>
 </LanguageData>

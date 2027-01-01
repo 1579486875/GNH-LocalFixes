@@ -627,6 +627,12 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "而且已被反转实验证明「全表清空会导致大面积贴图回退」。本项一个字节都不碰它。",
                 "GNH.LocalFixes.Patch_Map_FinalizeInit_HealTextureChain"),
 
+            new Entry("rjwAnimGroupOffsetNullGuard", GroupCrash,
+                "【111】Rimworld-Animations 缺 offsetDefs 动画触发空引用导致任务中断",
+                "问题：Rimworld-Animations 的 GroupAnimationDef.GetOffset 未检查 offsetDefs 是否为空或索引越界，播放 FPA、精液射手等省略 offsetDefs 的动画时必抛空引用，直接中断性行为任务或使 DoggyWalk 每帧报错。\n"
+                + "本项：通过精准 IL 守卫在 offsetDefs 缺失、越界或内部 offsets 为空时跳过该处查询，保留后半段手动保存偏移与 DynamicAnimationOffsets 锚点校正；上游补齐判空后自动让路。",
+                "GNH.LocalFixes.GroupAnimationOffsetNullGuardFix"),
+
             new Entry("baseGenMimicSpawnerQuiet", GroupSpam,
                 "【17】古代神殿生成时警告刷屏",
                 "生成古代神殿时，每个小格子都会刷一条「找不到 mimicSpawner 规则」的警告（实测一次开局 34 条）。"
@@ -1081,6 +1087,12 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 "问题：Sized Apparel for Slaves 的 Apparel_Slave.xml 声明小写 Slavekimono，而磁盘 Fat／Hulk／Male 主图与 Thin 遮罩共 15 张 PNG 文件名误写大写 SlaveKimono_，导致穿戴报错缺图且遮罩失效。\n"
                 + "本项：仅在内存纹理索引与前缀树中将这批错位键原地重映射为小写 Slavekimono_，不改第三方磁盘文件、不覆盖已存在小写键；上游统一文件名后自动让路。",
                 "GNH.LocalFixes.SlaveKimonoTextureCaseFix"),
+
+            new Entry("veeAnimalMutatorCompatFix", GroupCompat,
+                "【110】Vanilla Landmarks Expanded 动物生态突变器缺失校验与空引用修复",
+                "问题：Vanilla Landmarks Expanded 的毒系等 6 个动物生态突变器未在世界生成期校验群系是否确有对应野生动物，且复用永不刷新的单例缓存列表；遇到无匹配动物的群系时毒系报红字，捕食者／猎物／飞禽／沿海／夜行 5 类更会因返回 null 直接抛出空引用异常。\n"
+                + "本项：为这 6 个类补齐世界生成期群系有效动物前置校验，并按群系与沿海状态线程安全缓存动物列表（空表返回空列表而非 null），完整保留原筛选规则与子类倍率，不改第三方文件；上游补齐校验或重构缓存后自动让路。",
+                "GNH.LocalFixes.VeeAnimalMutatorFix"),
 
             // ---------------- 行为与设置 ----------------
             // ── 2026-12-18 合并原独立「GNH-SA 身体部位字段修复」为统一开关（不占修复编号）──
@@ -1733,6 +1745,10 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
             { "rsmfMechDispatcherCompatFix", "yyyyy.rsmf.restockfix+chezhou.Framework.RimSimManagementFramework" },
             // 【109】SA 奴隶服装 Slavekimono 大小写错位纹理修复
             { "slaveKimonoTextureCaseFix", "hehehew.SizedApparelforSlaves" },
+            // 【110】Vanilla Landmarks Expanded 动物生态突变器缺失校验与空引用修复
+            { "veeAnimalMutatorCompatFix", "VanillaExpanded.VExplorationE" },
+            // 【111】Rimworld-Animations 缺 offsetDefs 动画空引用守卫
+            { "rjwAnimGroupOffsetNullGuard", "c0ffee.rimworld.animations" },
         };
 
         /// <summary>
