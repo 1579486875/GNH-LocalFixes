@@ -427,4 +427,10 @@
   <GNH_LocalFixes_Toggle_rjwAnimGroupOffsetNullGuard>【111】Rimworld-Animations 缺 offsetDefs 动画触发空引用导致任务中断</GNH_LocalFixes_Toggle_rjwAnimGroupOffsetNullGuard>
   <GNH_LocalFixes_Toggle_rjwAnimGroupOffsetNullGuard_Desc>问题：Rimworld-Animations 的 GroupAnimationDef.GetOffset 未检查 offsetDefs 是否为空或索引越界，播放 FPA、精液射手等省略 offsetDefs 的动画时必抛空引用，直接中断性行为任务或使 DoggyWalk 每帧报错。
 本项：通过精准 IL 守卫在 offsetDefs 缺失、越界或内部 offsets 为空时跳过该处查询，保留后半段手动保存偏移与 DynamicAnimationOffsets 锚点校正；上游补齐判空后自动让路。</GNH_LocalFixes_Toggle_rjwAnimGroupOffsetNullGuard_Desc>
+  <GNH_LocalFixes_Toggle_hugsQuickstartCoverageCompat>【112】HugsLib 快速测试硬编码 5% 球面致多派系基地选址饱和报错</GNH_LocalFixes_Toggle_hugsQuickstartCoverageCompat>
+  <GNH_LocalFixes_Toggle_hugsQuickstartCoverageCompat_Desc>问题：HugsLib 的快速测试加载器硬编码传入 0.05 极微星球覆盖率，千余模组环境下几十个非隐藏初始派系首府与道路节点会瞬间占满可建陆地，连续报多条「Failed to find faction base tile」。
+本项：在传给 WorldGenerator.GenerateWorld 前按实际非隐藏初始派系定居点数量自适应上调测试球面覆盖率，轻度环境保持原样 5%；上游提供配置或提升覆盖率后自动让路。</GNH_LocalFixes_Toggle_hugsQuickstartCoverageCompat_Desc>
+  <GNH_LocalFixes_Toggle_deityNameRuleCaseAndExhaustionFix>【113】原版基督教神明语法小写 [color] 失效与单神名池耗尽报错</GNH_LocalFixes_Toggle_deityNameRuleCaseAndExhaustionFix>
+  <GNH_LocalFixes_Toggle_deityNameRuleCaseAndExhaustionFix_Desc>问题：原版基督教神明命名规则包 NamerDeityChristian 误把 GlobalUtility 大写颜色规则写作小写 [color]，导致 40 个着色名称全部作废仅余上帝与基督两词；同时多个相同规则包的意识形态文化在跨文化生成神明时禁用数字后缀，小词池全部占满后必报「Could not get new name」。
+本项：将 NamerDeityChristian 内存规则中的小写 [color] 修正为 [Color] 并重置规则缓存，在确认神名词池真实耗尽时才按原版编号规则生成唯一神名；上游修正大小写或放开后缀后自动让路。</GNH_LocalFixes_Toggle_deityNameRuleCaseAndExhaustionFix_Desc>
 </LanguageData>

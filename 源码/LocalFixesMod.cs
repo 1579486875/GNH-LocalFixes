@@ -660,6 +660,10 @@ namespace GNH.LocalFixes
             TryInstall("veeAnimalMutatorCompatFix", "VeeAnimalMutatorFix", VeeAnimalMutatorFix.Install);
             // 【111】Rimworld-Animations GroupAnimationDef.GetOffset 缺 offsetDefs 空引用 IL 守卫。
             TryInstall("rjwAnimGroupOffsetNullGuard", "GroupAnimationOffsetNullGuardFix", GroupAnimationOffsetNullGuardFix.Install);
+            // 【112】HugsLib 快速测试硬编码 5% 球面致多派系基地选址饱和报错。
+            TryInstall("hugsQuickstartCoverageCompat", "HugsQuickstartCoverageCompatFix", HugsQuickstartCoverageCompatFix.Install);
+            // 【113】原版基督教神明语法小写 [color] 失效与单神名池耗尽报错。
+            TryInstall("deityNameRuleCaseAndExhaustionFix", "DeityNameRuleCaseAndExhaustionFix", DeityNameRuleCaseAndExhaustionFix.Install);
             // 2026-12-23 加：AutoTranslator 4.6 运行时内存注入的 SA 结构字段防护（同属 saBodyPartFieldRestore 开关；
             // 外星星长期依赖的译文目录清理升级为自有补丁，保留 label/description 机翻）。
             TryInstall("saBodyPartFieldRestore", "AutoTranslatorSAFieldGuard",

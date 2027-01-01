@@ -1094,6 +1094,18 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 + "本项：为这 6 个类补齐世界生成期群系有效动物前置校验，并按群系与沿海状态线程安全缓存动物列表（空表返回空列表而非 null），完整保留原筛选规则与子类倍率，不改第三方文件；上游补齐校验或重构缓存后自动让路。",
                 "GNH.LocalFixes.VeeAnimalMutatorFix"),
 
+            new Entry("hugsQuickstartCoverageCompat", GroupCompat,
+                "【112】HugsLib 快速测试硬编码 5% 球面致多派系基地选址饱和报错",
+                "问题：HugsLib 的快速测试加载器硬编码传入 0.05 极微星球覆盖率，千余模组环境下几十个非隐藏初始派系首府与道路节点会瞬间占满可建陆地，连续报多条「Failed to find faction base tile」。\n"
+                + "本项：在传给 WorldGenerator.GenerateWorld 前按实际非隐藏初始派系定居点数量自适应上调测试球面覆盖率，轻度环境保持原样 5%；上游提供配置或提升覆盖率后自动让路。",
+                "GNH.LocalFixes.HugsQuickstartCoverageCompatFix"),
+
+            new Entry("deityNameRuleCaseAndExhaustionFix", GroupCompat,
+                "【113】原版基督教神明语法小写 [color] 失效与单神名池耗尽报错",
+                "问题：原版基督教神明命名规则包 NamerDeityChristian 误把 GlobalUtility 大写颜色规则写作小写 [color]，导致 40 个着色名称全部作废仅余上帝与基督两词；同时模因在跨文化生成神明时禁用数字后缀，小词池全部占满后必报「Could not get new name」。\n"
+                + "本项：将 NamerDeityChristian 内存规则中的小写 [color] 修正为 [Color] 并重置规则缓存，在确认神名词池真实耗尽时才按原版编号规则生成唯一神名；上游修正大小写或放开后缀后自动让路。",
+                "GNH.LocalFixes.DeityNameRuleCaseAndExhaustionFix"),
+
             // ---------------- 行为与设置 ----------------
             // ── 2026-12-18 合并原独立「GNH-SA 身体部位字段修复」为统一开关（不占修复编号）──
             //    保留 GNHSABodyPartFix.SAFixGameComponent / SAFixMapComponent 全名，旧存档组件引用可解析。
@@ -1749,6 +1761,8 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
             { "veeAnimalMutatorCompatFix", "VanillaExpanded.VExplorationE" },
             // 【111】Rimworld-Animations 缺 offsetDefs 动画空引用守卫
             { "rjwAnimGroupOffsetNullGuard", "c0ffee.rimworld.animations" },
+            // 【112】HugsLib 快速测试硬编码 5% 球面致多派系基地选址饱和报错
+            { "hugsQuickstartCoverageCompat", "UnlimitedHugs.HugsLib" },
         };
 
         /// <summary>

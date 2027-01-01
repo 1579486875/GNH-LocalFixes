@@ -126,6 +126,9 @@
     },
     "skipShadowedPsdTextures": {
       "reason": "【101】作用于所有在 Textures/ 同目录同时放置 .psd 与同名常规贴图的模组（实测涉工坊 3291804741 与本地 sized-apparel-MoeLotl 等），修的是引擎未过滤被遮蔽 .psd 的通用扫描路径，没有单一目标模组。"
+    },
+    "deityNameRuleCaseAndExhaustionFix": {
+      "reason": "【113】同时修复原版 Ideology DLC（NamerDeityChristian 小写 [color] 语法失效）及任意第三方单神名规则包（如 NamerDeityMiliraImperium / NamerDeity_PnLindistry）在跨意识形态唯一校验时的词池耗尽报错，没有单一第三方目标模组。"
     }
   }
 }
