@@ -999,9 +999,11 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 "GNH.LocalFixes.VoidUniverseFootprintCurrentMapGuard"),
 
             new Entry("filterRemovedAriandelExt", GroupCompat,
-                "【88】AriandelLibrary 1.7 移除旧扩展导致特质整条丢失",
-                "问题：AriandelLibrary 1.7 删掉了 AL_PsychicShockReflect_Extension，勇者艾娜与米莉拉角色拓展仍引用它，导致两条特质整条加载失败并刷 6 条红字。\n"
-                + "本项：仅当该类型不存在时摘除该死引用节点，保住特质本体与其余有效扩展（轻微让步：缺已移除的反弹心灵冲击效果）；1.6 或作者加回类型后自动让路。",
+                "【88】AriandelLibrary 1.7 移除旧扩展导致特质与补丁条目丢失",
+                "问题：AriandelLibrary 1.7 删掉了 AL_PsychicShockReflect_Extension，勇者艾娜、米莉拉角色拓展"
+                + "及米莉拉金羽特殊招募恢复补丁仍直接或通过 Patch 引用它，导致特质加载失败并刷 6 条红字。\n"
+                + "本项：仅当该类型不存在时在 LoadModXML 与 ApplyPatches 合并期摘除该已移除死引用节点，"
+                + "保住特质本体与其余有效扩展（轻微让步：缺已移除的反弹心灵冲击效果）；1.6 或作者加回类型后自动让路。",
                 "GNH.LocalFixes.Patch_LoadModXML_FilterRemovedAriandelExt"),
 
             new Entry("cqfPrefixCapturedVarCompat", GroupCompat,
@@ -1111,6 +1113,31 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 "问题：Amor Tentaculum - Re-Tentacled 的废案残桩基因 TStrip 未挂载任何实际扩展效果，却把图标指向已归档路径 Genes/Tentacle_Body，且误归入外观分类，导致创建异种人界面出现洋红缺图方块、可被随机抽进基因包，并被旧机翻包覆写为「面对爱欲打击者」。\n"
                 + "本项：仅当 TStrip 仍为空壳残桩时，将其图标路径修正为同模组实际存在的 TexturesOld/Tentacle_Body，归入该模组自身的隐藏分类 HiddenTentacleGenes 并退出随机基因包池（保留定义不破坏旧存档），同时在旧机翻覆写该词条时还原标准简中译名；上游实装效果或自行调整后自动让路。",
                 "GNH.LocalFixes.RetentacledTStripStubGeneFix"),
+            new Entry("fpaUndressPreserveHairVisibility", GroupCompat,
+                "【117】FantasyPornAnimation 脱衣期覆写露发掩码导致女方变光头",
+                "问题：FPA 性爱脱衣期间会直接重算并整字段覆写 PawnDrawParms.skipFlags，抹除 HAT 等头饰模组已清掉的 Hair 跳过位，使原本正常露发的角色一脱衣就变光头。\n"
+                + "本项：采用单调子集约束，保证脱衣重算仅减少被脱衣物遮挡位、绝不新增进入 FPA 前原本未触发的遮挡位；上游不再覆写掩码后零副作用让路。",
+                "GNH.LocalFixes.FpaUndressPreserveHairVisibilityFix"),
+            new Entry("fpaDoggyWalkTimerAndLoopFix", GroupCompat,
+                "【118】FantasyPornAnimation 边走边做负高潮、切动画重置与高潮后无限续命",
+                "问题：FPA 在边走边做或靠墙时拉高 sex_ticks 未同步抬高 orgasmStartTick 致高潮计数跌成负数（如 -14/-22）；每 250 ticks 自动漫步反复重置计时，停下切换其他动画还把全部计数清零并被 HornyTracker 乒乓拉回，高潮结束又因 KeepJobAlive 反向拔高 ticks_left 无限续做直到倒地。\n"
+                + "本项：同步校准高潮起点杜绝负计数，限制非超频模式单场自动漫步次数并阻止切动画归零与乒乓回切，高潮后温柔收尾结束；同时实时探测 RJW「超频做爱（neverendingsex）」按钮并 100% 保护其持续不停做特性。",
+                "GNH.LocalFixes.FpaDoggyWalkTimerAndLoopFix"),
+            new Entry("multipleOrgasmClimaxFxCompat", GroupCompat,
+                "【119】MultipleOrgasm 与 ClimaxFX 冲突致高潮条卡 100 及每秒 60 次无限喷水",
+                "问题：RJW多重高潮默认 min_ticks_to_orgasm=180 恰好等于 RJW 阈值 orgasmstick，导致 sex_ticks 被钳到 180 且未同步 orgasmStartTick，每 Tick 重入 Orgasm() 让高潮条卡死在 100/100；叠加高潮特效缺少帧间隔节流时触发每秒 60 次无限喷水。\n"
+                + "本项：按距阈值的有效行程缩放并保底不低于阈值+30 同步校准起点，且对 ClimaxFX 同一角色补充 30 ticks 节流；双侧各自独立探测与让路，保留多重高潮加速减速与正常喷水体验。",
+                "GNH.LocalFixes.MultipleOrgasmClimaxFxCompatFix"),
+            new Entry("autoTranslatorRespectLaterModOverrides", GroupCompat,
+                "【120】阻止 AutoTranslationCore MemoryDrop 回盖排在之后的汉化模组",
+                "问题：AutoTranslationCore 会在启动预热与异步 MemoryDrop 阶段把 !Translation_AI_Pack 旧机翻词条强制注入内存，覆写加载顺序明明确认排在其后的手动汉化与补译模组。\n"
+                + "本项：在早期预热及每次 MemoryDrop 完成时按原版加载顺序重放排在其后的 Keyed 与 DefInjected 覆盖并刷新静态缓存；无后置覆盖或上游已原生保护时零修改让路。",
+                "GNH.LocalFixes.AutoTranslatorRespectLaterModOverridesFix"),
+            new Entry("rjwGenesPheromoneMainThread", GroupCompat,
+                "【121】RimMT 并行执行 RJW_Genes 催情信息素基因跨线程读取 MapPawns 报错",
+                "问题：RimMT 在并行工作线程调用 Gene_Aphrodisiac_Pheromones.Tick，触发原版 MapPawns.get_AllPawnsUnspawned 跨线程禁止异常（每触发点持续刷红字并使信息素判定失效）。\n"
+                + "本项：并行线程下先零分配筛除非触发帧，仅每 1250 ticks 命中帧经 RimMT.MainThreadInvoker 排回主线程执行，完整保留信息素逻辑；上游自带主线程判断后自动让路。",
+                "GNH.LocalFixes.RjwGenesRimMtMainThreadFix"),
 
             // ---------------- 行为与设置 ----------------
             // ── 2026-12-18 合并原独立「GNH-SA 身体部位字段修复」为统一开关（不占修复编号）──
@@ -1450,6 +1477,18 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
                 + "本项：仅在该技能仍为旧错路径时改为仙路核心实际存在的图标路径；上游改名后自动让路。",
                 xmlPatchFile: "RimImmortalZenMeditationIconFix.xml"),
 
+            new Entry("xmlUfliThrusterEmptyRelatedBuildCommand", GroupXmlPatches,
+                "【115】清理 UFLI 推进器 relatedBuildCommands 空列表项",
+                "问题：旧版联合轻工家具拓展在推进器 ThingDef 的 relatedBuildCommands 下留有空白 <li></li> 占位项，导致跨引用解析固定报 2 条空 DefName 红字。\n"
+                + "本项：仅在检测到 relatedBuildCommands 下存在纯空白 <li> 时摘除，保留全部真实关联建筑指令；上游更新清理后零命中自动让路。",
+                xmlPatchFile: "UfliThrusterEmptyRelatedBuildCommandFix.xml"),
+
+            new Entry("xmlMiliraPortableConsoleApparelMerge", GroupXmlPatches,
+                "【116】合并米莉拉便携控制台双 <apparel> 节点解决无层级报错",
+                "问题：米莉拉帝国拓展的便携控制台 MiliraImperium_PortableConsole 声明了两个 <apparel> 节点，首个节点缺 <layers> 覆盖后续反序列化结果，穿戴后持续触发 Failed to get last layer 红字。\n"
+                + "本项：将首个节点的 MiliraImperium_PortableConsole 标签补齐进第二个完整 <apparel> 后摘除首个残缺节点；作者合并后自动让路。",
+                xmlPatchFile: "MiliraPortableConsoleApparelMergeFix.xml"),
+
 
             new Entry("xmlPatchGate", GroupXmlPatches,
                 "让 XML 补丁也能单独关闭", "问题：XML 补丁原本没有独立开关，出问题只能整包关闭。\n本项：启用后为每个 XML 补丁提供单独开关；关闭本项则全部照常执行。本项不修具体缺陷。",
@@ -1771,14 +1810,22 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
             { "hugsQuickstartCoverageCompat", "UnlimitedHugs.HugsLib" },
             // 【114】触手之爱遗留残桩基因 TStrip 图标断链、外观分类错放与旧机翻覆写修复
             { "retentacledTStripStubGeneFix", "pahandabear.retentacled" },
+            // 【115】UFLI 推进器 relatedBuildCommands 空列表项清理
+            { "xmlUfliThrusterEmptyRelatedBuildCommand", "kindseal.ufli" },
+            // 【116】米莉拉帝国便携控制台双 <apparel> 节点合并
+            { "xmlMiliraPortableConsoleApparelMerge", "ariandel.miliraimperium" },
+            // 【117】FPA 脱衣状态保留头饰/头发可见掩码
+            { "fpaUndressPreserveHairVisibility", "fio.fantasypornanimation" },
+            // 【118】FPA 边走边做负高潮、切动画重置与非超频无限续命修复
+            { "fpaDoggyWalkTimerAndLoopFix", "fio.fantasypornanimation+rim.job.world" },
+            // 【119】MultipleOrgasm 与 ClimaxFX 卡 100 死循环及每秒 60 次喷水节流
+            { "multipleOrgasmClimaxFxCompat", "vegapnk.multipleorgasm;fio.rjwclimaxfx" },
+            // 【120】阻止 AutoTranslationCore MemoryDrop 回盖后置汉化模组
+            { "autoTranslatorRespectLaterModOverrides", "auto.aitranslation.core" },
+            // 【121】RimMT 并行执行 RJW_Genes 催情信息素基因跨线程访问修复
+            { "rjwGenesPheromoneMainThread", "vegapnk.rjw.genes+aiassistant.rimmt" },
         };
 
-        /// <summary>
-        /// 某一项当前的状态。判据只有两条，且都是**能确定**的：
-        ///   ① 开关是不是关着；
-        ///   ② 登记过的前置模组在不在场。
-        /// 任何异常都当作 Active（不显示提示），宁可少标也不误标。
-        /// </summary>
         /// <summary>
         /// `requiresModById` 的值支持：
         ///   - 单个 packageId；

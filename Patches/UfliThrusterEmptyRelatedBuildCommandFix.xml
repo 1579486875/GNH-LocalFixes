@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!--
+    UfliThrusterEmptyRelatedBuildCommandFix.xml —— 【115】清理 UFLI 推进器 relatedBuildCommands 空列表项
+
+    【症状】（2027-01-01 基线 ERROR #7/#8，2 条）
+      Could not resolve cross-reference to Verse.ThingDef named  (wanter=relatedBuildCommands)
+
+    【根因】
+      旧版联合轻工家具拓展（KindSeal.UFLI / 3651799915）的 Odyssey 推进器定义在
+      <building><relatedBuildCommands> 下残留了空 <li></li> 占位项，导致跨引用解析报空 DefName。
+
+    【修法（保意图）】
+      删除 Defs/ThingDef/building/relatedBuildCommands 下无子元素且文本为空白（不含空格）的 <li> 节点
+      （全局空白占位项清零均安全，并由 XmlPatchGate 登记归属于 kindseal.ufli 前置开关控制），
+      不触碰任何有效关联建造指令（如 UFLI_SmallGravshipThruster / UFLI_HugeGravshipThruster）。
+
+    【自动让路】
+      作者更新移除该空 <li>（如 2027-01-02 上游新版）后，外层 PatchOperationConditional 命中率为 0，
+      零修改静默让路。
+  -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef/building/relatedBuildCommands/li[not(*) and normalize-space(.)=""]</xpath>
+    <match Class="PatchOperationRemove">
+      <xpath>Defs/ThingDef/building/relatedBuildCommands/li[not(*) and normalize-space(.)=""]</xpath>
+    </match>
+  </Operation>
+</Patch>

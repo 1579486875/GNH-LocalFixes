@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!--
+    MiliraPortableConsoleApparelMergeFix.xml —— 【116】合并米莉拉便携控制台双 <apparel> 节点
+
+    【症状】（2027-01-01 基线 ERROR #9，1 条）
+      Failed to get last layer on apparel item (see your config errors)
+      （由 VisiblePants.Patch_SortWornApparelIntoDrawOrder 触发 RimWorld.ApparelProperties.get_LastLayer）
+
+    【根因】
+      Ariandel.MiliraImperium（3588393755）1.6/1.7\Defs\Apparel\Utility\UtilityGear.xml 中的
+      MiliraImperium_PortableConsole 同时声明了两个 <apparel> 子节点：第一个仅写了 <tags>，
+      第二个才写完整字段与 <layers><li>MI_PortableConsole</li></layers>。
+      DirectXmlToObjectNew 顺序反序列化两个 <apparel> 后先覆盖或清空了关键字段，使该装备失去有效 layer。
+
+    【修法（保意图）】
+      仅当 MiliraImperium_PortableConsole 存在多于 1 个 <apparel> 且首个 <apparel> 缺少 <layers> 时：
+      1) 若第二个 <apparel> 的 <tags> 尚未包含 MiliraImperium_PortableConsole 标签，先补齐该标签；
+      2) 再摘除首个残缺 <apparel> 节点，保留第二个完整节点及其全部字段、身体部位组与绘制层级。
+
+    【自动让路】
+      作者合并为单 <apparel> 后 count(apparel) > 1 不再成立，外层条件匹配为 0，零修改自动让路。
+  -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ThingDef[defName="MiliraImperium_PortableConsole" and count(apparel) &gt; 1 and apparel[1]/tags/li and not(apparel[1]/layers)]</xpath>
+    <match Class="PatchOperationSequence">
+      <success>Always</success>
+      <operations>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/ThingDef[defName="MiliraImperium_PortableConsole"]/apparel[2]/tags[not(li="MiliraImperium_PortableConsole")]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>Defs/ThingDef[defName="MiliraImperium_PortableConsole"]/apparel[2]/tags</xpath>
+            <value>
+              <li>MiliraImperium_PortableConsole</li>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/ThingDef[defName="MiliraImperium_PortableConsole"]/apparel[2][not(tags)]</xpath>
+          <match Class="PatchOperationAdd">
+            <xpath>Defs/ThingDef[defName="MiliraImperium_PortableConsole"]/apparel[2]</xpath>
+            <value>
+              <tags>
+                <li>MiliraImperium_PortableConsole</li>
+              </tags>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationRemove">
+          <xpath>Defs/ThingDef[defName="MiliraImperium_PortableConsole"]/apparel[1]</xpath>
+        </li>
+      </operations>
+    </match>
+  </Operation>
+</Patch>

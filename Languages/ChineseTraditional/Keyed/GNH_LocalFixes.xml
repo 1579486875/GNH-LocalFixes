@@ -355,9 +355,9 @@
   <GNH_LocalFixes_Toggle_voidUniverseFootprintCurrentMapGuard>【87】VoidUniverseVGE 生成新地圖時誤用目前地圖導致空引用</GNH_LocalFixes_Toggle_voidUniverseFootprintCurrentMapGuard>
   <GNH_LocalFixes_Toggle_voidUniverseFootprintCurrentMapGuard_Desc>問題：VoidUniverseVGE 的引擎足印補丁在生成地圖時讀取 Find.CurrentMap，而此時目前地圖為空，觸發空引用。
 本項：只在這次空引用發生且傳入的地圖有效時，改用該地圖按原邏輯完成足印判定；一般地圖仍執行作者原補丁。</GNH_LocalFixes_Toggle_voidUniverseFootprintCurrentMapGuard_Desc>
-  <GNH_LocalFixes_Toggle_filterRemovedAriandelExt>【88】AriandelLibrary 1.7 移除舊擴充導致特質遺失</GNH_LocalFixes_Toggle_filterRemovedAriandelExt>
-  <GNH_LocalFixes_Toggle_filterRemovedAriandelExt_Desc>問題：AriandelLibrary 1.7 移除了 AL_PsychicShockReflect_Extension，勇者艾娜與米莉拉拓展仍引用它，導致兩條特質整條遺失並刷 6 條紅字。
-本項：僅在該型別不存在時摘除死引用，保住特質本體與其餘擴充（缺已移除的反彈效果）；1.6 或型別恢復後自動讓路。</GNH_LocalFixes_Toggle_filterRemovedAriandelExt_Desc>
+  <GNH_LocalFixes_Toggle_filterRemovedAriandelExt>【88】AriandelLibrary 1.7 移除舊擴充導致特質與補丁條目遺失</GNH_LocalFixes_Toggle_filterRemovedAriandelExt>
+  <GNH_LocalFixes_Toggle_filterRemovedAriandelExt_Desc>問題：AriandelLibrary 1.7 移除了 AL_PsychicShockReflect_Extension，勇者艾娜、米莉拉拓展與金羽招募恢復補丁仍引用它，導致特質載入失敗並刷 6 條紅字。
+本項：僅在該型別不存在時於載入與合併補丁期摘除該死引用節點，保住特質本體與其餘擴充（缺已移除的反彈效果）；1.6 或型別恢復後自動讓路。</GNH_LocalFixes_Toggle_filterRemovedAriandelExt_Desc>
   <GNH_LocalFixes_Toggle_xmlElToroBovineXrayKey>【89】通用動物動畫牛 X-Ray 透視鍵名多寫 _2 後綴</GNH_LocalFixes_Toggle_xmlElToroBovineXrayKey>
   <GNH_LocalFixes_Toggle_xmlElToroBovineXrayKey_Desc>問題：牛動畫 6_2 與 7_2 把透視節點鍵名誤寫為 RenderNodeTag_EltXrayBovineFuck_2，載入刷 4 條交叉引用錯。
 本項：僅在 _2 標籤不存在且正確標籤存在時改回 RenderNodeTag_EltXrayBovineFuck，恢復透視貼圖渲染。</GNH_LocalFixes_Toggle_xmlElToroBovineXrayKey_Desc>
@@ -437,4 +437,25 @@
   <GNH_LocalFixes_Toggle_retentacledTStripStubGeneFix>【114】觸手之愛遺留殘樁基因 TStrip 缺圖示與污染異種人外觀欄</GNH_LocalFixes_Toggle_retentacledTStripStubGeneFix>
   <GNH_LocalFixes_Toggle_retentacledTStripStubGeneFix_Desc>問題：Amor Tentaculum - Re-Tentacled 的廢案殘樁基因 TStrip 未掛載任何實際擴充效果，卻把圖示指向已歸檔路徑 Genes/Tentacle_Body，且誤歸入外觀分類，導致建立異種人介面出現洋紅缺圖方塊、可被隨機抽進基因包，並被舊機翻包覆寫為「面對愛欲打擊者」。
 本項：僅當 TStrip 仍為空殼殘樁時，將其圖示路徑修正為同模組實際存在的 TexturesOld/Tentacle_Body，歸入該模組自身的隱藏分類 HiddenTentacleGenes 並退出隨機基因包池（保留定義不破壞舊存檔），同時在舊機翻覆寫該詞條時還原標準簡中譯名；上游實裝效果或自行調整後自動讓路。</GNH_LocalFixes_Toggle_retentacledTStripStubGeneFix_Desc>
+  <GNH_LocalFixes_Toggle_fpaUndressPreserveHairVisibility>【117】FantasyPornAnimation 脫衣期覆寫露髮遮罩導致女方變光頭</GNH_LocalFixes_Toggle_fpaUndressPreserveHairVisibility>
+  <GNH_LocalFixes_Toggle_fpaUndressPreserveHairVisibility_Desc>問題：FPA 性愛脫衣期間會直接整欄位覆寫 PawnDrawParms.skipFlags，抹除 HAT 等頭飾模組已清掉的 Hair 跳過位，使原本正常露髮的角色一脫衣就變光頭。
+本項：使用單調子集約束，保證脫衣重算絕不新增進入前原本未觸發的遮擋位；上游不再覆寫遮罩後自動讓路。</GNH_LocalFixes_Toggle_fpaUndressPreserveHairVisibility_Desc>
+  <GNH_LocalFixes_Toggle_fpaDoggyWalkTimerAndLoopFix>【118】FantasyPornAnimation 邊走邊做負高潮、切動畫重置與高潮後無限續命</GNH_LocalFixes_Toggle_fpaDoggyWalkTimerAndLoopFix>
+  <GNH_LocalFixes_Toggle_fpaDoggyWalkTimerAndLoopFix_Desc>問題：FPA 在邊走邊做或靠牆時拔高 sex_ticks 未同步抬高 orgasmStartTick 致高潮計數跌成負數；每 250 ticks 自動漫步反覆重置計時，停下切動畫還清零計數並被乒乓拉回，高潮結束又因 KeepJobAlive 無限續命直到倒地。
+本項：同步校準起點杜絕負計數，限制非超頻自動漫步並阻止切動畫歸零與乒乓回切，高潮後溫柔收尾結束；同時 100% 保護 RJW 超頻做愛按鈕不停做特性。</GNH_LocalFixes_Toggle_fpaDoggyWalkTimerAndLoopFix_Desc>
+  <GNH_LocalFixes_Toggle_multipleOrgasmClimaxFxCompat>【119】MultipleOrgasm 與 ClimaxFX 衝突致高潮條卡 100 及每秒 60 次無限噴水</GNH_LocalFixes_Toggle_multipleOrgasmClimaxFxCompat>
+  <GNH_LocalFixes_Toggle_multipleOrgasmClimaxFxCompat_Desc>問題：RJW多重高潮預設 min_ticks_to_orgasm=180 恰好等於 RJW 閾值，未同步 orgasmStartTick 致每 Tick 重入高潮卡 100；疊加高潮特效無間隔節流導致每秒 60 次無限噴水。
+本項：按有效行程縮放並保底閾值+30 同步校準起點，且對 ClimaxFX 同角色補充 30 ticks 節流；雙端獨立讓路，保留多重高潮與正常噴水體驗。</GNH_LocalFixes_Toggle_multipleOrgasmClimaxFxCompat_Desc>
+  <GNH_LocalFixes_Toggle_autoTranslatorRespectLaterModOverrides>【120】阻止 AutoTranslationCore MemoryDrop 回蓋排在之後的漢化模組</GNH_LocalFixes_Toggle_autoTranslatorRespectLaterModOverrides>
+  <GNH_LocalFixes_Toggle_autoTranslatorRespectLaterModOverrides_Desc>問題：AutoTranslationCore 在啟動預熱與非同步 MemoryDrop 階段會把 !Translation_AI_Pack 舊機翻詞條強制注入記憶體，覆寫排在其後的手動漢化與補譯模組。
+本項：在早期預熱及每次 MemoryDrop 完成時按原版載入順序重放排在其後的 Keyed 與 DefInjected 覆蓋並重新整理快取；無後置覆蓋時零修改讓路。</GNH_LocalFixes_Toggle_autoTranslatorRespectLaterModOverrides_Desc>
+  <GNH_LocalFixes_Toggle_rjwGenesPheromoneMainThread>【121】RimMT 並行執行 RJW_Genes 催情資訊素基因跨執行緒讀取 MapPawns 報錯</GNH_LocalFixes_Toggle_rjwGenesPheromoneMainThread>
+  <GNH_LocalFixes_Toggle_rjwGenesPheromoneMainThread_Desc>問題：RimMT 在並行工作執行緒呼叫 Gene_Aphrodisiac_Pheromones.Tick，觸發 MapPawns.get_AllPawnsUnspawned 跨執行緒禁止異常。
+本項：並行執行緒零配置篩除非觸發幀，僅命中幀經 RimMT.MainThreadInvoker 排回主執行緒執行；上游自帶主執行緒判定後自動讓路。</GNH_LocalFixes_Toggle_rjwGenesPheromoneMainThread_Desc>
+  <GNH_LocalFixes_Toggle_xmlUfliThrusterEmptyRelatedBuildCommand>【115】清理 UFLI 推進器 relatedBuildCommands 空列表項</GNH_LocalFixes_Toggle_xmlUfliThrusterEmptyRelatedBuildCommand>
+  <GNH_LocalFixes_Toggle_xmlUfliThrusterEmptyRelatedBuildCommand_Desc>問題：舊版聯合輕工家具拓展在推進器 relatedBuildCommands 下留有空白 &lt;li&gt;&lt;/li&gt; 佔位項，導致跨引用解析固定報 2 條空 DefName 紅字。
+本項：僅當偵測到純空白 li 佔位項時摘除並保留有效指令；上游更新清理後自動讓路。</GNH_LocalFixes_Toggle_xmlUfliThrusterEmptyRelatedBuildCommand_Desc>
+  <GNH_LocalFixes_Toggle_xmlMiliraPortableConsoleApparelMerge>【116】合併米莉拉便攜控制台雙 &lt;apparel&gt; 節點解決無層級報錯</GNH_LocalFixes_Toggle_xmlMiliraPortableConsoleApparelMerge>
+  <GNH_LocalFixes_Toggle_xmlMiliraPortableConsoleApparelMerge_Desc>問題：米莉拉帝國拓展（MiliraImperium_PortableConsole）宣告了兩個 apparel 節點，首個缺 layers 覆寫後續欄位，穿戴後持續觸發 Failed to get last layer 紅字。
+本項：先將 MiliraImperium_PortableConsole 標籤補齊至第二個完整 apparel 節點，再摘除首個殘缺節點；作者合併後自動讓路。</GNH_LocalFixes_Toggle_xmlMiliraPortableConsoleApparelMerge_Desc>
 </LanguageData>

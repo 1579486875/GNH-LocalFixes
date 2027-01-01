@@ -58,7 +58,8 @@ namespace GNH.LocalFixes
         {
             "pikajo.kiirovaloraina",
             "hechuanriver.miliraxian.neiyulaw",
-            "ariandel.miliraimperium"
+            "ariandel.miliraimperium",
+            "pakerwot.miliragoldenfeatherrecruitrestore"
         };
 
         /// <summary>
@@ -178,10 +179,40 @@ namespace GNH.LocalFixes
                 XmlNode node = doomed[i];
                 if (node.ParentNode != null)
                 {
-                    node.ParentNode.RemoveChild(node);
+                    XmlNode parent = node.ParentNode;
+                    parent.RemoveChild(node);
+                    // 若整组 <modExtensions> 仅剩这一个失效节点且再无其它子扩展，顺带移除空容器保持结构整洁。
+                    if (string.Equals(parent.Name, "modExtensions", StringComparison.Ordinal)
+                        && !parent.HasChildNodes
+                        && parent.ParentNode != null)
+                    {
+                        parent.ParentNode.RemoveChild(parent);
+                    }
                 }
             }
             return doomed.Count;
+        }
+
+        /// <summary>供 LoadModXML 与 ApplyPatches 后置调用的统一摘除入口，通过前置与类型存在性检查后执行清理。</summary>
+        internal static int StripFromMergedDocument(XmlDocument xmlDoc)
+        {
+            if (xmlDoc == null)
+            {
+                return 0;
+            }
+            if (!LocalFixesMod.IsFixEnabled("filterRemovedAriandelExt"))
+            {
+                return 0;
+            }
+            if (!IsModActive(AriandelPackageId))
+            {
+                return 0;
+            }
+            if (TypeExistsUncached(RemovedExtTypeName))
+            {
+                return 0;
+            }
+            return StripRemovedExtensionNodes(xmlDoc);
         }
 
         /// <summary>绕开 GenTypes.typeCache 直接枚举当前运行模组程序集；查询异常时保守返回 true（不摘除）。</summary>
@@ -269,6 +300,33 @@ namespace GNH.LocalFixes
                 return packageId.Substring(0, packageId.Length - 6);
             }
             return packageId;
+        }
+    }
+
+    /// <summary>
+    /// 【88 升级】在 LoadedModManager.ApplyPatches 合并补丁后二次清扫残留的
+    /// AriandelLibrary.AL_PsychicShockReflect_Extension 节点（覆盖 PatchOperationAdd 等跨模组注入路径）。
+    /// </summary>
+    [HarmonyPatch(typeof(LoadedModManager), "ApplyPatches")]
+    public static class Patch_ApplyPatches_FilterRemovedAriandelExt
+    {
+        /// <summary>在 ApplyPatches 合并补丁后二次清扫第三方注入的失效 Ariandel 扩展节点。</summary>
+        [HarmonyPostfix]
+        public static void Postfix(XmlDocument xmlDoc)
+        {
+            try
+            {
+                int removed = Patch_LoadModXML_FilterRemovedAriandelExt.StripFromMergedDocument(xmlDoc);
+                if (removed > 0)
+                {
+                    LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【88】已在 ApplyPatches 合并后额外摘除 "
+                        + removed + " 个由第三方 Patch 注入的已移除 Ariandel 扩展节点，保住全部相关 TraitDef 与 DefOf 绑定。");
+                }
+            }
+            catch (Exception ex)
+            {
+                LocalFixesMod.SafeLogWarning("[GNH LocalFixes] 【88】ApplyPatches 二次清扫 Ariandel 扩展节点时出错，本次跳过：" + ex.Message);
+            }
         }
     }
 }

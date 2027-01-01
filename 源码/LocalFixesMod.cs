@@ -666,6 +666,16 @@ namespace GNH.LocalFixes
             TryInstall("deityNameRuleCaseAndExhaustionFix", "DeityNameRuleCaseAndExhaustionFix", DeityNameRuleCaseAndExhaustionFix.Install);
             // 【114】触手之爱遗留残桩基因 TStrip 图标断链、外观分类错放与旧机翻覆写修复。
             TryInstall("retentacledTStripStubGeneFix", "RetentacledTStripStubGeneFix", RetentacledTStripStubGeneFix.Install);
+            // 【117】FPA 脱衣期保留 HAT/头饰模组已设置的头发可见位，防止女方瞬间变光头。
+            TryInstall("fpaUndressPreserveHairVisibility", "FpaUndressPreserveHairVisibilityFix", FpaUndressPreserveHairVisibilityFix.Install);
+            // 【118】FPA 边走边做负高潮、切动画重置与高潮后无限续命修复（严格保护超频做爱模式）。
+            TryInstall("fpaDoggyWalkTimerAndLoopFix", "FpaDoggyWalkTimerAndLoopFix", FpaDoggyWalkTimerAndLoopFix.Install);
+            // 【119】MultipleOrgasm 与 ClimaxFX 冲突致高潮条卡 100 与每秒 60 次无限喷水双端防护。
+            TryInstall("multipleOrgasmClimaxFxCompat", "MultipleOrgasmClimaxFxCompatFix", MultipleOrgasmClimaxFxCompatFix.Install);
+            // 【120】禁止 AutoTranslationCore 启动预热与 MemoryDrop 回盖排在之后的汉化模组与补译包。
+            TryInstall("autoTranslatorRespectLaterModOverrides", "AutoTranslatorRespectLaterModOverridesFix", AutoTranslatorRespectLaterModOverridesFix.Install);
+            // 【121】RimMT 并行执行 RJW_Genes 催情信息素基因跨线程读取 MapPawns 主线程分流保护。
+            TryInstall("rjwGenesPheromoneMainThread", "RjwGenesRimMtMainThreadFix", RjwGenesRimMtMainThreadFix.Install);
             // 2026-12-23 加：AutoTranslator 4.6 运行时内存注入的 SA 结构字段防护（同属 saBodyPartFieldRestore 开关；
             // 外星星长期依赖的译文目录清理升级为自有补丁，保留 label/description 机翻）。
             TryInstall("saBodyPartFieldRestore", "AutoTranslatorSAFieldGuard",
@@ -1034,6 +1044,8 @@ namespace GNH.LocalFixes
             "GNH.LocalFixes.Patch_LoadModXML_WhorebedsCompsContainerFix",
             // 【104】龙娘种族（DragonianRaceMod）同模组自重名 XenotypeIconDef 去重。
             "GNH.LocalFixes.Patch_LoadModXML_DragonianDedupIconsFix",
+            // 【88 升级】ApplyPatches 合并补丁后二次清扫已移除的 Ariandel 扩展残留节点。
+            "GNH.LocalFixes.Patch_ApplyPatches_FilterRemovedAriandelExt",
         };
 
         // 按 `KnownPatchClassNames` 白名单逐个 `GetType`；**单个类取不到就跳过，不连累整批**。
@@ -1118,6 +1130,7 @@ namespace GNH.LocalFixes
             // 不登记的话它会被「无条件安装」—— 功能上因为 Prefix 内部还判了一次开关，
             // 所以不会出错，但每次启动都会刷一条误导性的黄字，且「关掉开关后它仍常驻内存」。
             { "GNH.LocalFixes.Patch_MapDrawer_RegenerateEverythingNow_HealTextureChain", "textureChainHeal" },
+            { "GNH.LocalFixes.Patch_ApplyPatches_FilterRemovedAriandelExt", "filterRemovedAriandelExt" },
         };
 
         // 装一个补丁类。成功安装返回 true。
