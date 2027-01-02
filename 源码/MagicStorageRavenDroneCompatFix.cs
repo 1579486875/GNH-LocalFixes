@@ -81,7 +81,7 @@ namespace GNH.LocalFixes
             }
             installed = true;
 
-            Type compatType = AccessTools.TypeByName("MagicStorage.RavenDroneCompatibility");
+            Type compatType = StartupTypeCache.FindType("MagicStorage.RavenDroneCompatibility");
             if (compatType == null)
             {
                 LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【105】未找到 MagicStorage.RavenDroneCompatibility（Magic Storage 未启用或已移除该兼容类），跳过。");
@@ -95,11 +95,11 @@ namespace GNH.LocalFixes
                 return;
             }
 
-            Type utilityType = AccessTools.TypeByName("RavenRace.Features.Drone.Hauling.DroneThingSourceUtility");
-            Type finderType = AccessTools.TypeByName("RavenRace.Features.Drone.Hauling.DroneHaulTaskFinder");
-            Type dispatchType = AccessTools.TypeByName("RavenRace.Features.Drone.Hauling.DroneDispatchIndex");
-            Type managerType = AccessTools.TypeByName("RavenRace.Features.Drone.Hauling.MapComponent_DroneManager");
-            taskType = AccessTools.TypeByName("RavenRace.Features.Drone.Hauling.DroneHaulTask");
+            Type utilityType = StartupTypeCache.FindType("RavenRace.Features.Drone.Hauling.DroneThingSourceUtility");
+            Type finderType = StartupTypeCache.FindType("RavenRace.Features.Drone.Hauling.DroneHaulTaskFinder");
+            Type dispatchType = StartupTypeCache.FindType("RavenRace.Features.Drone.Hauling.DroneDispatchIndex");
+            Type managerType = StartupTypeCache.FindType("RavenRace.Features.Drone.Hauling.MapComponent_DroneManager");
+            taskType = StartupTypeCache.FindType("RavenRace.Features.Drone.Hauling.DroneHaulTask");
             if (utilityType == null || finderType == null || dispatchType == null || managerType == null || taskType == null)
             {
                 LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【105】未检测到渡鸦无人机物流核心类型（ZuoYao.RavenRace 未启用或已大改），跳过。");

@@ -127,7 +127,7 @@ namespace GNH.LocalFixes
 
             try
             {
-                Type type = AccessTools.TypeByName(GeneratorTypeName);
+                Type type = StartupTypeCache.FindType(GeneratorTypeName);
                 if (type == null)
                 {
                     installed = true;

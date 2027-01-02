@@ -110,7 +110,7 @@ namespace GNH.LocalFixes
 
             try
             {
-                Type loggerType = AccessTools.TypeByName(LoggerTypeName);
+                Type loggerType = StartupTypeCache.FindType(LoggerTypeName);
                 if (loggerType == null)
                 {
                     // 找不到类型 = 模组没装，或作者改了命名空间。重试也没用，置位跳过。

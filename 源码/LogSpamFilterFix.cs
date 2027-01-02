@@ -187,7 +187,7 @@ namespace GNH.LocalFixes
         // ==================================================================
         private static void TryTranspileCall(string typeName, string methodName, Type[] paramTypes)
         {
-            Type t = AccessTools.TypeByName(typeName);
+            Type t = StartupTypeCache.FindType(typeName);
             if (t == null)
             {
                 return;
@@ -272,7 +272,7 @@ namespace GNH.LocalFixes
         //   · 作者把日志挪到别的方法 → 这里抹不到，交给 ③ 扩展后的内容过滤兜底
         private static void TryDropCesfLog()
         {
-            Type t = AccessTools.TypeByName(CesfTypeName);
+            Type t = StartupTypeCache.FindType(CesfTypeName);
             if (t == null)
             {
                 return;

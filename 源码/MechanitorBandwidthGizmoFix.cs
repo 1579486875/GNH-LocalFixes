@@ -185,7 +185,7 @@ namespace GNH.LocalFixes
 
             try
             {
-                Type targetType = AccessTools.TypeByName(TargetTypeName);
+                Type targetType = StartupTypeCache.FindType(TargetTypeName);
                 if (targetType == null)
                 {
                     // 没有这个类型（例如未装 Biotech 的极简环境）—— 正常情况，不是错误。

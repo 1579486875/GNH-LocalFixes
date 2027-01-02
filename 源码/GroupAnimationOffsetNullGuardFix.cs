@@ -71,8 +71,8 @@ namespace GNH.LocalFixes
             installed = true;
             transpilerSucceeded = false;
 
-            Type groupAnimType = AccessTools.TypeByName("Rimworld_Animations.GroupAnimationDef");
-            Type animOffsetDefType = AccessTools.TypeByName("Rimworld_Animations.AnimationOffsetDef");
+            Type groupAnimType = StartupTypeCache.FindType("Rimworld_Animations.GroupAnimationDef");
+            Type animOffsetDefType = StartupTypeCache.FindType("Rimworld_Animations.AnimationOffsetDef");
             if (groupAnimType == null || animOffsetDefType == null)
             {
                 LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【111】未检测到 c0ffee.rimworld.animations，跳过 GroupAnimationDef.GetOffset 空引用守卫。");

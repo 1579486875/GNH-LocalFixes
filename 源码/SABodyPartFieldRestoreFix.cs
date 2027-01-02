@@ -132,11 +132,15 @@ namespace GNHSABodyPartFix
         //   第 9 轮误改成无参 → 实机报 MissingMethodException，组件根本没被创建。
         //   注意 base() 是**无参**形式：1.7 的 Verse.GameComponent 基类没有 (Game) 构造。
 
+        // 高频 Tick / Update 共用的无锁开关缓存（避免每帧查找设置字典）
+        internal static readonly GNH.LocalFixes.LocalFixesMod.FastToggle s_toggle =
+            new GNH.LocalFixes.LocalFixesMod.FastToggle("saBodyPartFieldRestore");
+
         /// <summary>诊断用：确认 GameComponentTick 到底有没有被调用。</summary>
         private static bool tickEntered;
 
         /// <summary>一次性探测当前模组列表是否含 Sized Apparel（未安装时永久零开销休眠）。</summary>
-        private static bool IsSaAbsent()
+        internal static bool IsSaAbsent()
         {
             if (s_probeChecked)
             {
@@ -145,16 +149,12 @@ namespace GNHSABodyPartFix
             s_probeChecked = true;
             try
             {
-                List<Type> all = GenTypes.AllTypes;
-                for (int i = 0; i < all.Count; i++)
+                Type t = GNH.LocalFixes.StartupTypeCache.FindType("ApparelRecorderComp");
+                if (t != null)
                 {
-                    Type t = all[i];
-                    if (t != null && string.Equals(t.Name, "ApparelRecorderComp", StringComparison.Ordinal))
-                    {
-                        s_compType = t;
-                        s_saAbsent = false;
-                        return false;
-                    }
+                    s_compType = t;
+                    s_saAbsent = false;
+                    return false;
                 }
             }
             catch (Exception)
@@ -203,8 +203,8 @@ namespace GNHSABodyPartFix
         /// <summary>定时校正入口：约每 240 tick 执行一次；未装 SA 或开关关闭时立即退出。</summary>
         public override void GameComponentTick()
         {
-            if (!GNH.LocalFixes.LocalFixesMod.IsFixEnabled("saBodyPartFieldRestore")) return;
             if (IsSaAbsent()) return;
+            if (!s_toggle.IsEnabled()) return;
             try
             {
                 // ⚠ 无条件日志（只打一次）：区分「tick 没被调用」与「tick 跑了但没修正」
@@ -971,10 +971,11 @@ namespace GNHSABodyPartFix
 
         public SAFixMapComponent(Map map) : base(map) { }
 
-        /// <summary>旧 MapComponent 入口（保留类全名以兼容旧存档）；暂停、未装 SA 或距上次扫描不足 240 tick 时立即退出。</summary>
+        /// <summary>旧 MapComponent 入口（保留类全名以兼容旧存档）；未装 SA、开关关闭、暂停或距上次扫描不足 240 tick 时立即退出。</summary>
         public override void MapComponentUpdate()
         {
-            if (!GNH.LocalFixes.LocalFixesMod.IsFixEnabled("saBodyPartFieldRestore")) return;
+            if (SAFixGameComponent.IsSaAbsent()) return;
+            if (!SAFixGameComponent.s_toggle.IsEnabled()) return;
             TickManager tm = Find.TickManager;
             if (tm == null || tm.Paused) return;
             try
@@ -1024,7 +1025,7 @@ namespace GNHSABodyPartFix
             try
             {
                 if (!GNH.LocalFixes.LocalFixesMod.IsFixEnabled("saBodyPartFieldRestore")) return;
-                Type defType = GenTypes.GetTypeInAnyAssembly("SizedApparel.SkeletonDef");
+                Type defType = GNH.LocalFixes.StartupTypeCache.FindType("SizedApparel.SkeletonDef");
                 if (defType == null) return;
                 Type dbType = typeof(DefDatabase<>).MakeGenericType(new Type[] { defType });
                 PropertyInfo allProp = dbType.GetProperty("AllDefsListForReading", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);

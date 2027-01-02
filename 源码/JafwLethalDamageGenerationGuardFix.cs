@@ -162,11 +162,11 @@ namespace GNH.LocalFixes
             try
             {
                 // 先试 Current 的写法，失败再试 1.6 的写法（见 TargetTypeName16 的注释）。
-                Type tp = AccessTools.TypeByName(TargetTypeName);
+                Type tp = StartupTypeCache.FindType(TargetTypeName);
                 string hitName = TargetTypeName;
                 if (tp == null)
                 {
-                    tp = AccessTools.TypeByName(TargetTypeName16);
+                    tp = StartupTypeCache.FindType(TargetTypeName16);
                     hitName = TargetTypeName16;
                 }
                 if (tp == null)

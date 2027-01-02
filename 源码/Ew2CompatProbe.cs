@@ -119,7 +119,7 @@ namespace GNH.LocalFixes
             // 模组没装就没什么可探的。注意这里查的是一个小类型名，
             // 因为 `ExtraWeaponComponent` 就在全局命名空间里（该模组没给类型套 namespace），
             // 用 TypeByName 能直接命中。
-            if (AccessTools.TypeByName("ExtraWeaponComponent") == null)
+            if (StartupTypeCache.FindType("ExtraWeaponComponent") == null)
             {
                 installed = true;
                 Log.Message("[GNH LocalFixes] 详细错误勘探：未检测到 ExtraWeapon2（ExtraWeaponComponent 不存在），"
@@ -356,7 +356,7 @@ namespace GNH.LocalFixes
 
             try
             {
-                Type patchType = AccessTools.TypeByName("Patch_PawnEquipment_ExtraWeaponsKilledPawn");
+                Type patchType = StartupTypeCache.FindType("Patch_PawnEquipment_ExtraWeaponsKilledPawn");
                 if (patchType == null)
                 {
                     installed = true;

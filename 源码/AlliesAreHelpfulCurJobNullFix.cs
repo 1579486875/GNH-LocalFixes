@@ -358,7 +358,7 @@ namespace GNH.LocalFixes
         // 再退一步，把所有已加载程序集挨个问一遍 —— 两种写法总有一种能命中。
         private static Type FindPatchType()
         {
-            Type t = AccessTools.TypeByName(PatchTypeName);
+            Type t = StartupTypeCache.FindType(PatchTypeName);
             if (t != null)
             {
                 return t;

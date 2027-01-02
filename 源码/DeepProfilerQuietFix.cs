@@ -100,7 +100,7 @@ namespace GNH.LocalFixes
 
             try
             {
-                Type t = AccessTools.TypeByName(ProfilerTypeName);
+                Type t = StartupTypeCache.FindType(ProfilerTypeName);
                 if (t == null)
                 {
                     // 类型都没有 = 原版改结构了。重试没意义，置位跳过。

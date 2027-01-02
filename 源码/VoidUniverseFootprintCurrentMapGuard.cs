@@ -98,7 +98,7 @@ namespace GNH.LocalFixes
             {
                 return;
             }
-            Type patchType = AccessTools.TypeByName(TargetTypeName);
+            Type patchType = StartupTypeCache.FindType(TargetTypeName);
             if (patchType == null)
             {
                 installed = true;
@@ -289,7 +289,7 @@ namespace GNH.LocalFixes
             {
                 return;
             }
-            vgeDefsType = vgeDefsType ?? AccessTools.TypeByName("VanillaGravshipExpanded.VGEDefOf");
+            vgeDefsType = vgeDefsType ?? StartupTypeCache.FindType("VanillaGravshipExpanded.VGEDefOf");
             if (vgeDefsType == null)
             {
                 return;

@@ -96,7 +96,7 @@ namespace GNH.LocalFixes
             {
                 return;
             }
-            Type patchType = AccessTools.TypeByName(TargetTypeName);
+            Type patchType = StartupTypeCache.FindType(TargetTypeName);
             if (patchType == null)
             {
                 installed = true;

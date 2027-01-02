@@ -89,7 +89,7 @@ namespace GNH.LocalFixes
                 return;
             }
 
-            Type type = AccessTools.TypeByName(TargetTypeName);
+            Type type = StartupTypeCache.FindType(TargetTypeName);
             if (type == null)
             {
                 installed = true;

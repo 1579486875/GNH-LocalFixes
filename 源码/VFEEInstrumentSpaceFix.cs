@@ -195,7 +195,7 @@ namespace GNH.LocalFixes
 
             try
             {
-                Type outer = AccessTools.TypeByName(OuterTypeName);
+                Type outer = StartupTypeCache.FindType(OuterTypeName);
                 if (outer == null)
                 {
                     installed = true;
@@ -257,7 +257,7 @@ namespace GNH.LocalFixes
         // 返回类型由我们自己判断。
         private static MethodInfo FindPredicate()
         {
-            Type host = AccessTools.TypeByName(LambdaHostTypeName);
+            Type host = StartupTypeCache.FindType(LambdaHostTypeName);
             if (host == null)
             {
                 return null;
@@ -330,7 +330,7 @@ namespace GNH.LocalFixes
                 return true;   // 交还原版
             }
 
-            Type outer = AccessTools.TypeByName(OuterTypeName);
+            Type outer = StartupTypeCache.FindType(OuterTypeName);
             FieldInfo field = (outer != null) ? AccessTools.Field(outer, InstrumentsFieldName) : null;
             if (field == null)
             {

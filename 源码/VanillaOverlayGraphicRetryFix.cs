@@ -135,7 +135,7 @@ namespace GNH.LocalFixes
                 string[] t = Targets[i];
                 try
                 {
-                    Type type = AccessTools.TypeByName(t[0]);
+                    Type type = StartupTypeCache.FindType(t[0]);
                     if (type == null)
                     {
                         continue;   // 1.6、或将来被删 → 安静跳过

@@ -226,7 +226,7 @@ namespace GNH.LocalFixes
             //    状态必须照置：玩家中途把开关打开时，下一次重画就能补上（
             //    `HealBeforeRegenerate` 里「开关关着不改状态」是同一个设计意图）。
             //    但玩家已经明确关掉了这一项，日志里不该还留一行「已排队」。
-            if (AccessTools.TypeByName("Waylith.Utils.ResourceFiles") == null)
+            if (StartupTypeCache.FindType("Waylith.Utils.ResourceFiles") == null)
             {
                 return;
             }
@@ -330,7 +330,7 @@ namespace GNH.LocalFixes
                 //
                 // 返回 true 而不是 false：这是「永久不适用」，不是「暂时失败」——
                 // 判成可重试的话，1.6 上每次重画都会再走一遍这个方法、再打一遍这条日志。
-                if (AccessTools.TypeByName("Waylith.Utils.ResourceFiles") == null)
+                if (StartupTypeCache.FindType("Waylith.Utils.ResourceFiles") == null)
                 {
                     Log.Message(LogTag + "跳过（" + reason + "）：找不到 Waylith.Utils.ResourceFiles —— "
                         + "本项只适用于 Waylith 引擎（1.7+），当前引擎用不上，属于设计内的自动让路。"
@@ -416,7 +416,7 @@ namespace GNH.LocalFixes
             //      从源头上避开 `AmbiguousMatchException`（工作区守则里记过这条坑）。
             try
             {
-                Type t = AccessTools.TypeByName("Waylith.Utils.ResourceFiles");
+                Type t = StartupTypeCache.FindType("Waylith.Utils.ResourceFiles");
                 if (t == null)
                 {
                     return false;

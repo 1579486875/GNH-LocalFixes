@@ -177,8 +177,8 @@ namespace GNH.LocalFixes
         {
             try
             {
-                Type resType = AccessTools.TypeByName("Waylith.Resources")
-                               ?? AccessTools.TypeByName("Waylith.Resources");
+                Type resType = StartupTypeCache.FindType("Waylith.Resources")
+                               ?? StartupTypeCache.FindType("Waylith.Resources");
                 if (resType == null)
                 {
                     Log.Warning("[GNH LocalFixes] 【74】找不到 Waylith.Resources，跳过清缓存。");

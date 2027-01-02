@@ -119,7 +119,7 @@ namespace GNH.LocalFixes
 
             try
             {
-                Type tp = AccessTools.TypeByName(TargetTypeName);
+                Type tp = StartupTypeCache.FindType(TargetTypeName);
                 if (tp == null)
                 {
                     installed = true;

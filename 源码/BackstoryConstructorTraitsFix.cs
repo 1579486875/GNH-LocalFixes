@@ -159,9 +159,9 @@ namespace GNH.LocalFixes
 
             try
             {
-                Type templateType = AccessTools.TypeByName("BackstoryConstructor.BackstoryTemplate");
-                Type windowType = AccessTools.TypeByName("BackstoryConstructor.Window_BackstoryConstructor");
-                Type utilityType = AccessTools.TypeByName("BackstoryConstructor.Utility");
+                Type templateType = StartupTypeCache.FindType("BackstoryConstructor.BackstoryTemplate");
+                Type windowType = StartupTypeCache.FindType("BackstoryConstructor.Window_BackstoryConstructor");
+                Type utilityType = StartupTypeCache.FindType("BackstoryConstructor.Utility");
 
                 if (templateType == null && windowType == null)
                 {

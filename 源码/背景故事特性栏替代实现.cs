@@ -306,7 +306,7 @@ namespace GNH.LocalFixes
             Color c = Color.yellow;
             try
             {
-                Type utilityType = AccessTools.TypeByName("BackstoryConstructor.Utility");
+                Type utilityType = StartupTypeCache.FindType("BackstoryConstructor.Utility");
                 if (utilityType != null)
                 {
                     FieldInfo f = AccessTools.Field(utilityType, "YellowColor");
@@ -488,7 +488,7 @@ namespace GNH.LocalFixes
         {
             try
             {
-                Type utilityType = AccessTools.TypeByName("BackstoryConstructor.Utility");
+                Type utilityType = StartupTypeCache.FindType("BackstoryConstructor.Utility");
                 if (utilityType == null) return null;
                 FieldInfo f = AccessTools.Field(utilityType, "Traits");
                 if (f == null) return null;

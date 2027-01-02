@@ -128,7 +128,7 @@ namespace GNH.LocalFixes
 
             try
             {
-                Type targetType = AccessTools.TypeByName(TargetTypeName);
+                Type targetType = StartupTypeCache.FindType(TargetTypeName);
                 if (targetType == null)
                 {
                     installed = true;
@@ -161,7 +161,7 @@ namespace GNH.LocalFixes
                     return;
                 }
 
-                Type defOfType = AccessTools.TypeByName(DefOfTypeName);
+                Type defOfType = StartupTypeCache.FindType(DefOfTypeName);
                 FieldInfo field = defOfType == null ? null : AccessTools.Field(defOfType, DefOfFieldName);
                 if (field == null)
                 {

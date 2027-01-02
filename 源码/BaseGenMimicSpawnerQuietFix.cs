@@ -209,7 +209,7 @@ namespace GNH.LocalFixes
 
             try
             {
-                Type baseGenType = AccessTools.TypeByName(BaseGenTypeName);
+                Type baseGenType = StartupTypeCache.FindType(BaseGenTypeName);
                 if (baseGenType == null)
                 {
                     // 找不到就置位跳过：这是"游戏版本变了"的情形，重试也没用。

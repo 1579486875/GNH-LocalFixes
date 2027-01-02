@@ -162,7 +162,7 @@ namespace GNH.LocalFixes
             }
             installed = true;
 
-            Type probe = AccessTools.TypeByName("VanillaExplorationExpanded.TileMutatorWorker_Venomous");
+            Type probe = StartupTypeCache.FindType("VanillaExplorationExpanded.TileMutatorWorker_Venomous");
             if (probe == null)
             {
                 LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【110】未检测到 VanillaExpanded.VExplorationE，跳过动物生态突变器修复。");
@@ -170,7 +170,7 @@ namespace GNH.LocalFixes
             }
 
             venomousCapacitiesField = AccessTools.Field(probe, "toolCapacities");
-            internalDefOfType = AccessTools.TypeByName("VanillaExplorationExpanded.InternalDefOf");
+            internalDefOfType = StartupTypeCache.FindType("VanillaExplorationExpanded.InternalDefOf");
             InitVefNocturnalReflection();
 
             bool anyValidTileGuard = false;
@@ -193,7 +193,7 @@ namespace GNH.LocalFixes
                 string fullName = TargetSpecs[i].FullName;
                 AnimalFilterKind kind = TargetSpecs[i].Kind;
 
-                Type workerType = AccessTools.TypeByName(fullName);
+                Type workerType = StartupTypeCache.FindType(fullName);
                 if (workerType == null || !typeof(TileMutatorWorker).IsAssignableFrom(workerType))
                 {
                     continue;
@@ -302,7 +302,7 @@ namespace GNH.LocalFixes
         /// <summary>初始化 VEF 夜行性扩展字段反射信息；缺失 VEF 时保持 null 以便安静返回 false。</summary>
         private static void InitVefNocturnalReflection()
         {
-            vefExtendedRacePropsType = AccessTools.TypeByName("VEF.AnimalBehaviours.ExtendedRaceProperties");
+            vefExtendedRacePropsType = StartupTypeCache.FindType("VEF.AnimalBehaviours.ExtendedRaceProperties");
             if (vefExtendedRacePropsType == null)
             {
                 return;

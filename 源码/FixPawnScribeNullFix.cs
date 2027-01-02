@@ -104,7 +104,7 @@ namespace GNH.LocalFixes
 
             try
             {
-                Type fixationType = AccessTools.TypeByName(FixationTypeName);
+                Type fixationType = StartupTypeCache.FindType(FixationTypeName);
                 if (fixationType == null)
                 {
                     installed = true;

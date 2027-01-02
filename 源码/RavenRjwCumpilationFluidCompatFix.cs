@@ -53,9 +53,9 @@ namespace GNH.LocalFixes
             }
             installed = true;
 
-            Type patchType = AccessTools.TypeByName("RavenRace.RJWCompat.Patch_Cumpilation_RavenFluidGathering");
-            Type gatheringType = AccessTools.TypeByName("Cumpilation.Gathering.GatheringUtility");
-            Type sexPropsType = AccessTools.TypeByName("rjw.SexProps");
+            Type patchType = StartupTypeCache.FindType("RavenRace.RJWCompat.Patch_Cumpilation_RavenFluidGathering");
+            Type gatheringType = StartupTypeCache.FindType("Cumpilation.Gathering.GatheringUtility");
+            Type sexPropsType = StartupTypeCache.FindType("rjw.SexProps");
             if (patchType == null || gatheringType == null || sexPropsType == null)
             {
                 LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【107】渡鸦 RJWCompat 或 Cumpilation 未同时启用，跳过体液收集签名兼容修复。");

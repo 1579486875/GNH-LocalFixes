@@ -90,7 +90,7 @@ namespace GNH.LocalFixes
             }
             try
             {
-                Type type = AccessTools.TypeByName(PatchDebugTypeName);
+                Type type = StartupTypeCache.FindType(PatchDebugTypeName);
                 if (type == null)
                 {
                     Log.Message("[GNH LocalFixes] Vehicle Framework not detected; its debug patch fix was skipped.");

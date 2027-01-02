@@ -543,7 +543,7 @@ namespace GNH.LocalFixes
             }
             try
             {
-                v = AccessTools.TypeByName(fullName) != null;
+                v = StartupTypeCache.FindType(fullName) != null;
             }
             catch (Exception)
             {
@@ -625,11 +625,11 @@ namespace GNH.LocalFixes
             {
                 // 只在 NMM 本体在场时才判；不在场时按「旧架构」处理（= 不删），
                 // 因为 NMM 没装时那些节点本来就不存在，删不删都一样 —— 保守起见不动。
-                Type t = AccessTools.TypeByName("NudityMattersMore.CompNMM");
+                Type t = StartupTypeCache.FindType("NudityMattersMore.CompNMM");
                 if (t == null)
                 {
-                    Type any = AccessTools.TypeByName("NudityMattersMore.CompProperties_BugsTracker")
-                        ?? AccessTools.TypeByName("NudityMattersMore.CompProperties_CoverBody");
+                    Type any = StartupTypeCache.FindType("NudityMattersMore.CompProperties_BugsTracker")
+                        ?? StartupTypeCache.FindType("NudityMattersMore.CompProperties_CoverBody");
                     if (any == null)
                     {
                         return false;      // 完全判不出来 → 不缓存、按旧架构（不删）
@@ -675,7 +675,7 @@ namespace GNH.LocalFixes
             bool has = false;
             try
             {
-                Type t = AccessTools.TypeByName("SRAELib.ThoughtDef_HediffAttraction");
+                Type t = StartupTypeCache.FindType("SRAELib.ThoughtDef_HediffAttraction");
                 if (t != null)
                 {
                     has = AccessTools.Field(t, "targetNullifyingHediffs") != null;

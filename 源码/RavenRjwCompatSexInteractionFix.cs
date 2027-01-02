@@ -138,7 +138,7 @@ namespace GNH.LocalFixes
 
         private static void InstallCore()
         {
-            Type helperType = AccessTools.TypeByName("rjw.Modules.Interactions.SexInteractionHelper");
+            Type helperType = StartupTypeCache.FindType("rjw.Modules.Interactions.SexInteractionHelper");
             if (helperType == null)
             {
                 LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【83】未找到 RJW 的 SexInteractionHelper（RJW 未启用或接口已变），跳过。");
@@ -254,9 +254,9 @@ namespace GNH.LocalFixes
             {
                 return;
             }
-            Type sexInteractionType = AccessTools.TypeByName("rjw.Modules.Interactions.SexInteraction");
-            Type sexPropsType = AccessTools.TypeByName("rjw.SexProps");
-            Type extType = AccessTools.TypeByName("rjw.SexInteractionExtension");
+            Type sexInteractionType = StartupTypeCache.FindType("rjw.Modules.Interactions.SexInteraction");
+            Type sexPropsType = StartupTypeCache.FindType("rjw.SexProps");
+            Type extType = StartupTypeCache.FindType("rjw.SexInteractionExtension");
             if (sexInteractionType == null || sexPropsType == null || extType == null)
             {
                 throw new MissingMemberException("找不到 RJW 的 SexInteraction / SexProps / SexInteractionExtension 类型");

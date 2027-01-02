@@ -131,7 +131,7 @@ namespace GNH.LocalFixes
 
             try
             {
-                Type targetType = AccessTools.TypeByName(TargetTypeName);
+                Type targetType = StartupTypeCache.FindType(TargetTypeName);
                 if (targetType == null)
                 {
                     // 没装 Real Faction Guest —— 正常情况，不是错误。

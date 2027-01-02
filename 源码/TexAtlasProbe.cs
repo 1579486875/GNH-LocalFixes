@@ -478,7 +478,7 @@ namespace GNH.LocalFixes
                 DumpDict(sb, tRF, "ResolvedDirectories", "目录解析缓存");
                 DumpDict(sb, tRF, "Listings", "目录列表缓存");
 
-                Type tRes = AccessTools.TypeByName("Waylith.Resources");
+                Type tRes = StartupTypeCache.FindType("Waylith.Resources");
                 if (tRes != null)
                 {
                     DumpDict(sb, tRes, "FileBackedResourceCache", "文件后备资源缓存");
@@ -700,7 +700,7 @@ namespace GNH.LocalFixes
         {
             try
             {
-                Type tRuntime = AccessTools.TypeByName("Waylith.Runtime.WaylithRuntime");
+                Type tRuntime = StartupTypeCache.FindType("Waylith.Runtime.WaylithRuntime");
                 if (tRuntime == null)
                 {
                     return null;
@@ -748,7 +748,7 @@ namespace GNH.LocalFixes
         /// <returns>类型；找不到（引擎改名）返回 <c>null</c>，调用方必须判空并整段跳过。</returns>
         private static Type ResourceFilesType()
         {
-            return AccessTools.TypeByName("Waylith.Utils.ResourceFiles");
+            return StartupTypeCache.FindType("Waylith.Utils.ResourceFiles");
         }
 
         /// <summary>

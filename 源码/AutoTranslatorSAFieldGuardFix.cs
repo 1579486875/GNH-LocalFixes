@@ -69,7 +69,7 @@ namespace GNH.LocalFixes
                     Log.Message("[GNH LocalFixes] SA 自动翻译运行时防护：总开关关闭，跳过。");
                     return;
                 }
-                Type scanner = AccessTools.TypeByName("AutoTranslator_Core.AutoTranslatorScanner");
+                Type scanner = StartupTypeCache.FindType("AutoTranslator_Core.AutoTranslatorScanner");
                 if (scanner == null)
                 {
                     Log.Message("[GNH LocalFixes] SA 自动翻译运行时防护：AutoTranslator 不在场，跳过。");

@@ -128,11 +128,11 @@ internal static void Entry()
 
             if (s_probeInstalled) return;
             s_probeInstalled = true;
-            Type sexUtil = AccessTools.TypeByName("rjw.SexUtility");
-            Type needSex = AccessTools.TypeByName("rjw.Need_Sex");
-            Type jobSex = AccessTools.TypeByName("rjw.JobDriver_Sex");
-            Type sexProps = AccessTools.TypeByName("rjw.SexProps");
-            Type xxx = AccessTools.TypeByName("rjw.xxx");
+            Type sexUtil = StartupTypeCache.FindType("rjw.SexUtility");
+            Type needSex = StartupTypeCache.FindType("rjw.Need_Sex");
+            Type jobSex = StartupTypeCache.FindType("rjw.JobDriver_Sex");
+            Type sexProps = StartupTypeCache.FindType("rjw.SexProps");
+            Type xxx = StartupTypeCache.FindType("rjw.xxx");
 
             if (sexUtil == null || needSex == null || jobSex == null)
             {
@@ -291,7 +291,7 @@ internal static void Entry()
             try
             {
                 if (pawn?.needs == null) return null;
-                Type t = AccessTools.TypeByName("rjw.Need_Sex");
+                Type t = StartupTypeCache.FindType("rjw.Need_Sex");
                 if (t == null) return null;
                 List<Need> all = pawn.needs.AllNeeds;
                 for (int i = 0; i < all.Count; i++)

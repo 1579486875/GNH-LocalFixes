@@ -52,6 +52,8 @@ namespace GNH.LocalFixes
         private const int DefaultPheromoneInterval = 1250;
 
         private static bool installed;
+        private static readonly LocalFixesMod.FastToggle s_toggle =
+            new LocalFixesMod.FastToggle("rjwGenesPheromoneMainThread");
         private static Action<Action> s_enqueueMainThread;
         private static Type s_extType;
         private static FieldInfo s_extIntervalField;
@@ -66,8 +68,8 @@ namespace GNH.LocalFixes
             }
             installed = true;
 
-            Type geneType = AccessTools.TypeByName("RJW_Genes.Gene_Aphrodisiac_Pheromones");
-            Type invokerType = AccessTools.TypeByName("RimMT.MainThreadInvoker");
+            Type geneType = StartupTypeCache.FindType("RJW_Genes.Gene_Aphrodisiac_Pheromones");
+            Type invokerType = StartupTypeCache.FindType("RimMT.MainThreadInvoker");
             if (geneType == null || invokerType == null)
             {
                 LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【121】未同时检测到 RJW_Genes 与 RimMT 目标类型，跳过（自动让路）。");
@@ -98,7 +100,7 @@ namespace GNH.LocalFixes
                 return;
             }
 
-            s_extType = AccessTools.TypeByName("RJW_Genes.TickIntervalExtension");
+            s_extType = StartupTypeCache.FindType("RJW_Genes.TickIntervalExtension");
             if (s_extType != null)
             {
                 s_extIntervalField = AccessTools.Field(s_extType, "tickInterval");
@@ -190,7 +192,7 @@ namespace GNH.LocalFixes
             {
                 return true;
             }
-            if (!LocalFixesMod.IsFixEnabled("rjwGenesPheromoneMainThread"))
+            if (!s_toggle.IsEnabled())
             {
                 return true;
             }

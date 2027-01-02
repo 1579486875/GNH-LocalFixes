@@ -191,7 +191,7 @@ namespace GNH.LocalFixes
 
             try
             {
-                combatType = AccessTools.TypeByName(TargetTypeName);
+                combatType = StartupTypeCache.FindType(TargetTypeName);
                 if (combatType == null)
                 {
                     // 没装 Guards For Me —— 这是正常情况，不是错误。
@@ -201,7 +201,7 @@ namespace GNH.LocalFixes
                     return;
                 }
 
-                idleType = AccessTools.TypeByName(IdleTypeName);
+                idleType = StartupTypeCache.FindType(IdleTypeName);
                 if (idleType == null)
                 {
                     // 原版类型都找不到，说明游戏版本不对 —— 不置位 installed，留给下次重试。

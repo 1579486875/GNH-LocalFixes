@@ -183,7 +183,7 @@ namespace GNH.LocalFixes
                 for (int i = 0; i < TargetTypeNames.Length; i++)
                 {
                     string typeName = TargetTypeNames[i];
-                    Type targetType = AccessTools.TypeByName(typeName);
+                    Type targetType = StartupTypeCache.FindType(typeName);
                     if (targetType == null)
                     {
                         continue;   // 这个模组没装 —— 正常情况

@@ -150,8 +150,8 @@ namespace GNH.LocalFixes
 
             if (s_pacingInstalled) return;
             s_pacingInstalled = true;
-            Type jobSex = AccessTools.TypeByName("rjw.JobDriver_Sex");
-            Type xxx = AccessTools.TypeByName("rjw.xxx");
+            Type jobSex = StartupTypeCache.FindType("rjw.JobDriver_Sex");
+            Type xxx = StartupTypeCache.FindType("rjw.xxx");
             if (jobSex == null)
             {
                 Log.Warning("[GNH LocalFixes] 高潮节奏：RJW 不在场，本项跳过。");
@@ -239,7 +239,7 @@ namespace GNH.LocalFixes
                 if (!found)
                 {
                     // 再退一步：查 SetupOrgasmTicks 上有没有 RJWLifeExpanded 的 patch
-                    MethodInfo t = AccessTools.Method(AccessTools.TypeByName("rjw.JobDriver_Sex"), "SetupOrgasmTicks");
+                    MethodInfo t = AccessTools.Method(StartupTypeCache.FindType("rjw.JobDriver_Sex"), "SetupOrgasmTicks");
                     if (t != null)
                     {
                         Patches pi = Harmony.GetPatchInfo(t);

@@ -45,6 +45,8 @@ namespace GNH.LocalFixes
     internal static class FpaUndressPreserveHairVisibilityFix
     {
         private static bool installed;
+        private static readonly LocalFixesMod.FastToggle s_toggle =
+            new LocalFixesMod.FastToggle("fpaUndressPreserveHairVisibility");
 
         /// <summary>安装 FPA 脱衣期保留头饰露发位的单调子集护栏（幂等）。</summary>
         internal static void Install()
@@ -55,7 +57,7 @@ namespace GNH.LocalFixes
             }
             installed = true;
 
-            Type patchType = AccessTools.TypeByName("FantasyPornAnimation.Patch_Undress_AdjustParms");
+            Type patchType = StartupTypeCache.FindType("FantasyPornAnimation.Patch_Undress_AdjustParms");
             if (patchType == null)
             {
                 LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【117】未检测到 FantasyPornAnimation.Patch_Undress_AdjustParms，跳过（自动让路）。");
@@ -114,7 +116,7 @@ namespace GNH.LocalFixes
         /// <summary>确保脱衣重算不会新增进入 FPA 前本不存在的跳过位（例如 Hair）。</summary>
         private static void GuardPostfix(ref PawnDrawParms __1, ulong __state)
         {
-            if (!LocalFixesMod.IsFixEnabled("fpaUndressPreserveHairVisibility"))
+            if (!s_toggle.IsEnabled())
             {
                 return;
             }

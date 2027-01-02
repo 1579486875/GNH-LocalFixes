@@ -75,7 +75,7 @@ namespace GNH.LocalFixes
                 return;
             }
 
-            Type scannerType = AccessTools.TypeByName("AutoTranslator_Core.AutoTranslatorScanner");
+            Type scannerType = StartupTypeCache.FindType("AutoTranslator_Core.AutoTranslatorScanner");
             if (scannerType == null)
             {
                 installed = true;

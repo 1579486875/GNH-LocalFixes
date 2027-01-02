@@ -257,8 +257,8 @@ namespace GNH.LocalFixes
             installAttempted = true;
 
             // XmlExtensions 的这两个类都是 internal，编译期无法引用，只能按名字找。
-            Type boolFindMod = AccessTools.TypeByName("XmlExtensions.Boolean.FindMod");
-            Type patchFindMod = AccessTools.TypeByName("XmlExtensions.FindMod");
+            Type boolFindMod = StartupTypeCache.FindType("XmlExtensions.Boolean.FindMod");
+            Type patchFindMod = StartupTypeCache.FindType("XmlExtensions.FindMod");
 
             if (boolFindMod == null && patchFindMod == null)
             {

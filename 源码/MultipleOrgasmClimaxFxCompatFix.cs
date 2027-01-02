@@ -56,6 +56,8 @@ namespace GNH.LocalFixes
         private const int RecentTickCachePruneLimit = 512;
 
         private static bool installed;
+        private static readonly LocalFixesMod.FastToggle s_toggle =
+            new LocalFixesMod.FastToggle("multipleOrgasmClimaxFxCompat");
 
         // MultipleOrgasm 端缓存
         private static FieldInfo s_moSexTicksField;
@@ -92,10 +94,14 @@ namespace GNH.LocalFixes
 
         private static bool TryInstallMultipleOrgasmGuard()
         {
-            Type patchType = AccessTools.TypeByName("Multipleorgasm.Patches.Patch_HeatedUp");
-            Type settingsType = AccessTools.TypeByName("Multipleorgasm.Settings.MultipleOrgasmsSettings");
-            Type sexType = AccessTools.TypeByName("rjw.JobDriver_Sex");
-            if (patchType == null || settingsType == null || sexType == null)
+            Type patchType = StartupTypeCache.FindType("Multipleorgasm.Patches.Patch_HeatedUp");
+            if (patchType == null)
+            {
+                return false;
+            }
+            Type settingsType = StartupTypeCache.FindType("Multipleorgasm.Settings.MultipleOrgasmsSettings");
+            Type sexType = StartupTypeCache.FindType("rjw.JobDriver_Sex");
+            if (settingsType == null || sexType == null)
             {
                 return false;
             }
@@ -142,7 +148,7 @@ namespace GNH.LocalFixes
 
         private static bool TryInstallClimaxFxThrottle()
         {
-            Type rjwHookType = AccessTools.TypeByName("ClimaxFX.RJWHook");
+            Type rjwHookType = StartupTypeCache.FindType("ClimaxFX.RJWHook");
             if (rjwHookType == null)
             {
                 return false;
@@ -199,10 +205,10 @@ namespace GNH.LocalFixes
             return false;
         }
 
-        /// <summary>检查 119 号开关是否启用；关闭时保持双模组原样逻辑。</summary>
+        /// <summary>检查 119 号开关是否启用（走无锁热路径缓存）；关闭时保持双模组原样逻辑。</summary>
         private static bool IsEnabled()
         {
-            return LocalFixesMod.IsFixEnabled("multipleOrgasmClimaxFxCompat");
+            return s_toggle.IsEnabled();
         }
 
         /// <summary>安全替代 HeatUpPawn：按有效高潮行程缩放并确保严格高于 orgasmstick，同步校准起点。</summary>

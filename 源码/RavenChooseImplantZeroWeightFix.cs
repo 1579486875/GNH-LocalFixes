@@ -204,7 +204,7 @@ namespace GNH.LocalFixes
             typeResolved = true;
             try
             {
-                targetType = AccessTools.TypeByName(TargetTypeName);
+                targetType = StartupTypeCache.FindType(TargetTypeName);
             }
             catch (Exception ex)
             {

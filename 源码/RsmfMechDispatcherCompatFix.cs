@@ -54,9 +54,9 @@ namespace GNH.LocalFixes
             }
             installed = true;
 
-            Type dispatcherType = AccessTools.TypeByName("SimManagementLib.SimMapComp.MapComponent_MechShopStaffDispatcher");
-            Type outerPatchesType = AccessTools.TypeByName("RSMFInventoryGoodsFilter.Patches.MechRestockWorkTypePatches");
-            Type badNestedType = AccessTools.TypeByName("RSMFInventoryGoodsFilter.Patches.MechRestockWorkTypePatches+MechDispatcher_ShouldTryDispatch_Patch");
+            Type dispatcherType = StartupTypeCache.FindType("SimManagementLib.SimMapComp.MapComponent_MechShopStaffDispatcher");
+            Type outerPatchesType = StartupTypeCache.FindType("RSMFInventoryGoodsFilter.Patches.MechRestockWorkTypePatches");
+            Type badNestedType = StartupTypeCache.FindType("RSMFInventoryGoodsFilter.Patches.MechRestockWorkTypePatches+MechDispatcher_ShouldTryDispatch_Patch");
             if (dispatcherType == null || outerPatchesType == null || badNestedType == null)
             {
                 LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【108】RSMFInventoryGoodsFilter 或 SimManagementLib 未同时启用，跳过机械体派工签名兼容修复。");

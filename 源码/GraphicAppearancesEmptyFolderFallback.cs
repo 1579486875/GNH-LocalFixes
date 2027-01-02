@@ -816,7 +816,7 @@ namespace GNH.LocalFixes
         {
             try
             {
-                Type rt = AccessTools.TypeByName("Waylith.Runtime.WaylithRuntime");
+                Type rt = StartupTypeCache.FindType("Waylith.Runtime.WaylithRuntime");
                 if (rt == null)
                 {
                     return null;

@@ -167,7 +167,7 @@ namespace GNH.LocalFixes
 
             try
             {
-                Type type = AccessTools.TypeByName(TargetTypeName);
+                Type type = StartupTypeCache.FindType(TargetTypeName);
                 if (type == null)
                 {
                     // 没装 SRCELib —— 这是正常情况，不是错误。

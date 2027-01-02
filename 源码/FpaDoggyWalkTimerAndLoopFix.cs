@@ -66,6 +66,8 @@ namespace GNH.LocalFixes
         }
 
         private static bool installed;
+        private static readonly LocalFixesMod.FastToggle s_toggle =
+            new LocalFixesMod.FastToggle("fpaDoggyWalkTimerAndLoopFix");
 
         [ThreadStatic]
         private static bool s_inTrySwitchToOtherPose;
@@ -112,9 +114,9 @@ namespace GNH.LocalFixes
             }
             installed = true;
 
-            Type gcType = AccessTools.TypeByName("FantasyPornAnimation.GameComponent_DoggyWalk");
-            Type utilType = AccessTools.TypeByName("FantasyPornAnimation.DoggyUtility");
-            Type pairType = AccessTools.TypeByName("FantasyPornAnimation.DoggyPair");
+            Type gcType = StartupTypeCache.FindType("FantasyPornAnimation.GameComponent_DoggyWalk");
+            Type utilType = StartupTypeCache.FindType("FantasyPornAnimation.DoggyUtility");
+            Type pairType = StartupTypeCache.FindType("FantasyPornAnimation.DoggyPair");
             if (gcType == null || utilType == null || pairType == null)
             {
                 LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【118】未检测到 FantasyPornAnimation 边走边做核心类型，跳过（自动让路）。");
@@ -211,8 +213,8 @@ namespace GNH.LocalFixes
         /// <summary>一次性反射绑定 RJW JobDriver_Sex 与 FPA DoggyPair 全部所需字段，任一缺失返回 false。</summary>
         private static bool BindRjwAndPairReflection(Type pairType)
         {
-            s_jobDriverSexType = AccessTools.TypeByName("rjw.JobDriver_Sex");
-            s_jobDriverInitiatorType = AccessTools.TypeByName("rjw.JobDriver_SexBaseInitiator");
+            s_jobDriverSexType = StartupTypeCache.FindType("rjw.JobDriver_Sex");
+            s_jobDriverInitiatorType = StartupTypeCache.FindType("rjw.JobDriver_SexBaseInitiator");
             if (s_jobDriverSexType == null || s_jobDriverInitiatorType == null)
             {
                 return false;
@@ -302,10 +304,10 @@ namespace GNH.LocalFixes
             }
         }
 
-        /// <summary>检查 118 号开关是否启用；未启用时直接放行不干扰原版行为。</summary>
+        /// <summary>检查 118 号开关是否启用（走无锁热路径缓存）；未启用时直接放行不干扰原版行为。</summary>
         private static bool IsEnabled()
         {
-            return LocalFixesMod.IsFixEnabled("fpaDoggyWalkTimerAndLoopFix");
+            return s_toggle.IsEnabled();
         }
 
         /// <summary>获取角色当前正在执行的 RJW 性爱 JobDriver 实例；不匹配时返回 null。</summary>

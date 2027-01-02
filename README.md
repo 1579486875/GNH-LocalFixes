@@ -2,7 +2,9 @@
 
 > **多项针对性修复 —— 每一项都对应一次真实故障，每一项都独立生效。**
 
-> **当前版本：1.4.115** · 共 125 项修复，**134 个独立开关**（每一条都能在游戏设置里单独关；准确条数以设置界面顶部汇总为准）。`Patches\` 下 31 个 XML 补丁自 v1.4.10 起也各有开关。完整版本变迁见《技术说明.md》。
+> **当前版本：1.4.116** · 共 125 项修复，**134 个独立开关**（每一条都能在游戏设置里单独关；准确条数以设置界面顶部汇总为准）。`Patches\` 下 31 个 XML 补丁自 v1.4.10 起也各有开关。完整版本变迁见《技术说明.md》。
+
+> **v1.4.116（2027-01-02）**：全仓性能收口优化：新增启动期全局类型索引缓存 `StartupTypeCache`（构造期钉住快照、结束后自动转为 `WeakReference` 释放内存，消除 139 处 `AccessTools.TypeByName` 在缺模组时的全程序集 `GetTypes()` 重复扫描，显著缩短 1.6/1.7 启动时间），并新增热路径无锁开关缓存 `FastToggle` 消除 5 处高频 Tick/Render 的设置字典查询。
 
 > **v1.4.115（2027-01-02）**：新增【122】`ColonistBarBelowDevColonyGroupsCompatFix`（修复 `Foxy.ColonistBarBelowDev` 在 1.7 下仍查找已重构为 2 参的 `LTO Colony Groups` `CalculateDrawLocs` 旧 4 参方法导致的 `Static..cctor` `NullReferenceException` 红字，将原作 `Transpiler` 安全重定向至新版 2 参 `CalculateDrawLocs` 与 `PlaceBesidePortraits` 并支持自动让路），并压缩简介长度至 8000 UTF-8 字节上限以内。
 

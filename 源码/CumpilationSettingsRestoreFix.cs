@@ -170,7 +170,7 @@ namespace GNH.LocalFixes
         /// </summary>
         private static bool RestoreOne(string settingsTypeName, string modIdentifier, string modHandleName)
         {
-            Type settingsType = AccessTools.TypeByName(settingsTypeName);
+            Type settingsType = StartupTypeCache.FindType(settingsTypeName);
             if (settingsType == null)
             {
                 return false;   // 该版本的 Cumpilation 没有这个设置类

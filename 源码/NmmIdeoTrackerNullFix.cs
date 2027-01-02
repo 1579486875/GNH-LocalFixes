@@ -273,7 +273,7 @@ namespace GNH.LocalFixes
                     return;
                 }
 
-                Type coverBody = AccessTools.TypeByName(CoverBodyTypeName);
+                Type coverBody = StartupTypeCache.FindType(CoverBodyTypeName);
                 if (coverBody == null)
                 {
                     // NMM 不在（没装或被禁用）—— 这是正常情况，不是错误。
@@ -286,7 +286,7 @@ namespace GNH.LocalFixes
 
                 // 优先按精确签名找：一旦 NMM 将来加了重载，也不至于打错目标。
                 // 注意 AccessTools.Method 的第 4 个参数是「泛型类型参数」，不是返回类型 —— 非泛型方法必须传 null。
-                Type trackerType = AccessTools.TypeByName(TrackerTypeName);
+                Type trackerType = StartupTypeCache.FindType(TrackerTypeName);
                 MethodInfo target = null;
                 if (trackerType != null)
                 {
@@ -307,7 +307,7 @@ namespace GNH.LocalFixes
                     return;
                 }
 
-                Type managerType = AccessTools.TypeByName(TrackerManagerTypeName);
+                Type managerType = StartupTypeCache.FindType(TrackerManagerTypeName);
                 trackerDictField = (managerType != null)
                     ? AccessTools.Field(managerType, TrackerDictFieldName)
                     : null;

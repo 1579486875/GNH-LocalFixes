@@ -205,6 +205,7 @@ namespace GNH.LocalFixes
             try
             {
                 Settings = GetSettings<GNHLocalFixesSettings>();
+                GNHLocalFixesSettings.NotifyChanged();
             }
             catch (Exception ex)
             {
@@ -237,6 +238,9 @@ namespace GNH.LocalFixes
             // 而「绝不能抛」这种要求不能建立在「下游每一处都做对了」的假设上 ——
             // 将来有人在 InstallAllPatchClasses 里加了一行会抛的代码，
             // 有这一层就只是少装几个补丁，没这一层就是整包补丁叠层。
+            StartupTypeCache.BeginStartupPin();
+            try
+            {
             try
             {
                 InstallAllPatchClasses();
@@ -785,6 +789,11 @@ namespace GNH.LocalFixes
             //   那种写法在本工程里没被触发（日志里一条都没有），
             //   改成从构造函数显式调用才当场生效。
             TryInstall("rjwOrgasmProbe", "RjwOrgasmDiagProbe", RjwOrgasmDiagProbe.Install);
+            }
+            finally
+            {
+                StartupTypeCache.EndStartupPin();
+            }
             // 【71】RacePartDef 译名还原 —— 实际扫描在 `RjwRacePartHediffNameFix` 的
             // `[StaticConstructorOnStartup]` 静态构造里做，**不是这里**。
             //
@@ -1263,6 +1272,38 @@ namespace GNH.LocalFixes
             {
                 // IsOn 本身只是几次字典查找，理论上不会抛。真抛了也按出厂默认值处理，理由同上。
                 return !FixToggles.IsDefaultOff(toggleId);
+            }
+        }
+
+        /// <summary>
+        /// 局内高频热路径专用的无锁开关缓存。
+        /// 稳态下仅对比设置修订号 <see cref="GNHLocalFixesSettings.Revision"/>（1 次整型读取 + 1 次布尔读取），
+        /// 零字典查找、零哈希计算、零内存分配；设置页改开关或读盘重载后在下次检查自动刷新。
+        /// </summary>
+        internal sealed class FastToggle
+        {
+            private readonly string toggleId;
+            private volatile int cachedRevision = -1;
+            private volatile bool cachedValue;
+
+            /// <summary>为指定开关标识构造高频热路径缓存实例。</summary>
+            internal FastToggle(string id)
+            {
+                toggleId = id;
+            }
+
+            /// <summary>无锁返回开关当前是否启用；稳态时仅比较修订号并直读缓存布尔值。</summary>
+            internal bool IsEnabled()
+            {
+                int currentRevision = GNHLocalFixesSettings.Revision;
+                if (cachedRevision == currentRevision)
+                {
+                    return cachedValue;
+                }
+                bool latest = IsFixEnabled(toggleId);
+                cachedValue = latest;
+                cachedRevision = currentRevision;
+                return latest;
             }
         }
 

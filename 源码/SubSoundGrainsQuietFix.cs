@@ -102,7 +102,7 @@ namespace GNH.LocalFixes
 
             try
             {
-                Type t = AccessTools.TypeByName("Verse.Sound.SubSoundDef");
+                Type t = StartupTypeCache.FindType("Verse.Sound.SubSoundDef");
                 if (t == null)
                 {
                     installed = true;
@@ -123,7 +123,7 @@ namespace GNH.LocalFixes
                     }
                 }
 
-                var mi = AccessTools.Method(t, "TryPlay", new[] { AccessTools.TypeByName("Verse.Sound.SoundInfo") }, null);
+                var mi = AccessTools.Method(t, "TryPlay", new[] { StartupTypeCache.FindType("Verse.Sound.SoundInfo") }, null);
                 if (mi == null)
                 {
                     // 拿不到 TryPlay 就退一步：只按名字找（SoundInfo 类型名可能变）

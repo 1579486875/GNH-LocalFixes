@@ -180,7 +180,7 @@ namespace GNH.LocalFixes
 
             try
             {
-                Type racePartDefType = AccessTools.TypeByName(RacePartDefTypeName);
+                Type racePartDefType = StartupTypeCache.FindType(RacePartDefTypeName);
                 if (racePartDefType == null)
                 {
                     // RJW 没装 —— 正常情况，不是错误。

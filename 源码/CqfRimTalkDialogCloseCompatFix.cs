@@ -70,8 +70,8 @@ namespace GNH.LocalFixes
                 return;
             }
 
-            Type dialogType = AccessTools.TypeByName("QuestEditor_Library.CQFDialogTreeWindow");
-            Type patchType = AccessTools.TypeByName("CQF_RT.Patch_Dialog");
+            Type dialogType = StartupTypeCache.FindType("QuestEditor_Library.CQFDialogTreeWindow");
+            Type patchType = StartupTypeCache.FindType("CQF_RT.Patch_Dialog");
             if (dialogType == null || patchType == null)
             {
                 installed = true;

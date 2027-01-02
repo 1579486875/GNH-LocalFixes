@@ -157,7 +157,7 @@ namespace GNH.LocalFixes
                         continue;                       // 这个目标上一轮就装好了，别重复装
                     }
 
-                    Type type = AccessTools.TypeByName(Targets[i].TypeName);
+                    Type type = StartupTypeCache.FindType(Targets[i].TypeName);
                     if (type == null)
                     {
                         continue;                       // 整个类型都不在 -> CCOE 没装或版本不同

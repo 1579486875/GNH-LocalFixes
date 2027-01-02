@@ -98,7 +98,7 @@ namespace GNH.LocalFixes
         /// </summary>
         private static MethodBase TargetMethod()
         {
-            System.Type t = AccessTools.TypeByName("RimWorld.PawnApparelGenerator+PossibleApparelSet");
+            System.Type t = StartupTypeCache.FindType("RimWorld.PawnApparelGenerator+PossibleApparelSet");
             if (t == null)
             {
                 return null;
@@ -109,7 +109,7 @@ namespace GNH.LocalFixes
         /// <summary>拿不到目标就整组让路。</summary>
         private static bool Prepare()
         {
-            System.Type t = AccessTools.TypeByName("RimWorld.PawnApparelGenerator+PossibleApparelSet");
+            System.Type t = StartupTypeCache.FindType("RimWorld.PawnApparelGenerator+PossibleApparelSet");
             if (t == null)
             {
                 LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【79】让路：找不到 PossibleApparelSet 类型。");

@@ -60,9 +60,9 @@ namespace GNH.LocalFixes
             }
             installed = true;
 
-            Type msxLoaderType = AccessTools.TypeByName("MSX.MSXLoader");
-            Type msxBridgeType = AccessTools.TypeByName("MSX.MSXBridge");
-            Type networksCompType = AccessTools.TypeByName("MagicStorage.MapComponent_StorageNetworks");
+            Type msxLoaderType = StartupTypeCache.FindType("MSX.MSXLoader");
+            Type msxBridgeType = StartupTypeCache.FindType("MSX.MSXBridge");
+            Type networksCompType = StartupTypeCache.FindType("MagicStorage.MapComponent_StorageNetworks");
             if (msxLoaderType == null || msxBridgeType == null || networksCompType == null)
             {
                 LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【106】MSX 或 MagicStorage 未同时启用，跳过跨区拓扑桥接修复。");

@@ -109,7 +109,7 @@ namespace GNH.LocalFixes
                 return;
             }
 
-            Type autoType = AccessTools.TypeByName(TargetTypeName);
+            Type autoType = StartupTypeCache.FindType(TargetTypeName);
             if (autoType == null)
             {
                 installed = true;
@@ -134,7 +134,7 @@ namespace GNH.LocalFixes
                 return;
             }
 
-            Type summaryType = AccessTools.TypeByName(SummaryWindowTypeName);
+            Type summaryType = StartupTypeCache.FindType(SummaryWindowTypeName);
             MethodInfo summaryDraw = (summaryType == null) ? null : AccessTools.Method(summaryType, SummaryDrawMethodName, new Type[] { typeof(Rect) });
             if (summaryDraw == null || !summaryDraw.IsStatic || summaryDraw.ReturnType != typeof(void))
             {

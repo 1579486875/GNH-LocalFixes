@@ -375,7 +375,7 @@ namespace GNH.LocalFixes
                 steamIdResolved = true;
                 try
                 {
-                    Type steamUserType = AccessTools.TypeByName("Steamworks.SteamUser");
+                    Type steamUserType = StartupTypeCache.FindType("Steamworks.SteamUser");
                     MethodInfo getSteamId = (steamUserType != null)
                         ? AccessTools.Method(steamUserType, "GetSteamID")
                         : null;

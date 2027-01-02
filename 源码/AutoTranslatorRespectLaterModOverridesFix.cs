@@ -85,7 +85,7 @@ namespace GNH.LocalFixes
             }
             installed = true;
 
-            Type scannerType = AccessTools.TypeByName("AutoTranslator_Core.AutoTranslatorScanner");
+            Type scannerType = StartupTypeCache.FindType("AutoTranslator_Core.AutoTranslatorScanner");
             if (scannerType == null)
             {
                 LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【120】未检测到 AutoTranslator_Core.AutoTranslatorScanner，跳过（自动让路）。");
@@ -97,7 +97,7 @@ namespace GNH.LocalFixes
 
             int hooked = 0;
 
-            Type perfType = AccessTools.TypeByName("AutoTranslator_Core.AutoTranslatorPerf");
+            Type perfType = StartupTypeCache.FindType("AutoTranslator_Core.AutoTranslatorPerf");
             MethodInfo mRecord = perfType != null ? AccessTools.Method(perfType, "RecordMemoryDrop") : null;
             if (TryPatchPostfix(mRecord, "RecordMemoryDrop_Postfix", "AutoTranslatorPerf.RecordMemoryDrop"))
             {
@@ -110,7 +110,7 @@ namespace GNH.LocalFixes
                 hooked++;
             }
 
-            Type startupHookType = AccessTools.TypeByName("AutoTranslator_Core.AutoTranslator_StartupHook");
+            Type startupHookType = StartupTypeCache.FindType("AutoTranslator_Core.AutoTranslator_StartupHook");
             MethodInfo mEarlyHook = startupHookType != null ? AccessTools.Method(startupHookType, "AfterFinalLanguageInjection") : null;
             if (TryPatchPostfix(mEarlyHook, "AfterFinalLanguageInjection_Postfix", "AutoTranslator_StartupHook.AfterFinalLanguageInjection"))
             {

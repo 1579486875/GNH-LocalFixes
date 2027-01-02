@@ -128,7 +128,7 @@ namespace GNH.LocalFixes
 
             try
             {
-                Type modLogType = AccessTools.TypeByName(ModLogTypeName);
+                Type modLogType = StartupTypeCache.FindType(ModLogTypeName);
                 if (modLogType == null)
                 {
                     // 找不到类型 = 模组没装，或作者改了命名空间。

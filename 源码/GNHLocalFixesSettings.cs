@@ -6,6 +6,7 @@
 // ---------------------------------------------------------------------------
 
 using System.Collections.Generic;
+using System.Threading;
 using Verse;
 
 namespace GNH.LocalFixes
@@ -60,6 +61,21 @@ namespace GNH.LocalFixes
         // 但重启游戏后那一项悄悄回到默认值，玩家只会觉得「这开关时灵时不灵」。
         public Dictionary<string, bool> toggles = new Dictionary<string, bool>();
 
+        // 全局设置修订号：任何开关写操作或读盘重载后递增，供高频热路径 FastToggle 做零分配无锁同步。
+        private static volatile int s_revision;
+
+        /// <summary>当前设置版本号；只要有开关变化或重新读盘，该数值必定递增。</summary>
+        internal static int Revision
+        {
+            get { return s_revision; }
+        }
+
+        /// <summary>递增设置修订号，使局内各热路径缓存的开关布尔值在下次检查时自动同步。</summary>
+        internal static void NotifyChanged()
+        {
+            Interlocked.Increment(ref s_revision);
+        }
+
         // ======================================================================
         // 读写
         // ======================================================================
@@ -105,15 +121,18 @@ namespace GNH.LocalFixes
             if (id == "keepLeaderTitle")
             {
                 keepLeaderTitle = value;
+                NotifyChanged();
                 return;
             }
             if (id == "fixVfeeInstrumentSpace")
             {
                 fixVfeeInstrumentSpace = value;
+                NotifyChanged();
                 return;
             }
             EnsureDict();
             toggles[id] = value;
+            NotifyChanged();
         }
 
         /// <summary>把所有已知项一次设成同一个值（界面上的「全部开启 / 全部关闭」）。</summary>
@@ -230,6 +249,7 @@ namespace GNH.LocalFixes
             {
                 EnsureDict();
                 MigrateAllDiagnosticsOnce();
+                NotifyChanged();
             }
         }
     }

@@ -120,7 +120,7 @@ namespace GNH.LocalFixes
 
             try
             {
-                Type t = AccessTools.TypeByName("Verse.Graphic_Appearances");
+                Type t = StartupTypeCache.FindType("Verse.Graphic_Appearances");
                 if (t == null)
                 {
                     // 不报错：这个类在原版里一直存在，走到这里说明游戏大改，静默让路。

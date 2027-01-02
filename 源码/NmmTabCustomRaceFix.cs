@@ -179,7 +179,7 @@ namespace GNH.LocalFixes
             {
                 // 目标方法在 NMM 那边；这里只是借它的 Postfix 当时机锚点，
                 // 真正要改的是 Def 数据而不是它的方法体。
-                Type langType = AccessTools.TypeByName("Verse.LoadedLanguage");
+                Type langType = StartupTypeCache.FindType("Verse.LoadedLanguage");
                 if (langType == null)
                 {
                     Log.Message("[GNH LocalFixes] 【69】Verse.LoadedLanguage not found;"
@@ -202,7 +202,7 @@ namespace GNH.LocalFixes
                 bool anyCandidate = false;
                 foreach (string name in TabTypeCandidates)
                 {
-                    if (AccessTools.TypeByName(name) != null)
+                    if (StartupTypeCache.FindType(name) != null)
                     {
                         anyCandidate = true;
                         break;
@@ -326,7 +326,7 @@ namespace GNH.LocalFixes
             // ② 回落到候选名表（按合并版优先）
             foreach (string name in TabTypeCandidates)
             {
-                Type t = AccessTools.TypeByName(name);
+                Type t = StartupTypeCache.FindType(name);
                 if (t != null)
                 {
                     resolvedTabType = t;

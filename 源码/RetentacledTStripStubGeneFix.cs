@@ -119,7 +119,7 @@ namespace GNH.LocalFixes
         {
             try
             {
-                Type scannerType = AccessTools.TypeByName("AutoTranslator_Core.AutoTranslatorScanner");
+                Type scannerType = StartupTypeCache.FindType("AutoTranslator_Core.AutoTranslatorScanner");
                 if (scannerType == null)
                 {
                     LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【114】未找到 AutoTranslatorScanner 类型，仅执行启动收尾静态修复。");

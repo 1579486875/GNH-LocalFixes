@@ -418,7 +418,7 @@ namespace GNH.LocalFixes
 
             try
             {
-                resourceFilesType = AccessTools.TypeByName(ResourceFilesTypeName);
+                resourceFilesType = StartupTypeCache.FindType(ResourceFilesTypeName);
                 if (resourceFilesType == null)
                 {
                     Log.Message(LogTag + "找不到 " + ResourceFilesTypeName
@@ -454,7 +454,7 @@ namespace GNH.LocalFixes
         {
             try
             {
-                Type rt = AccessTools.TypeByName("Waylith.Runtime.WaylithRuntime");
+                Type rt = StartupTypeCache.FindType("Waylith.Runtime.WaylithRuntime");
                 if (rt == null)
                 {
                     return null;

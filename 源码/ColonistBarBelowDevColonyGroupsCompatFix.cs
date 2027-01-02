@@ -81,10 +81,10 @@ namespace GNH.LocalFixes
                 return;
             }
 
-            Type cbbCompatType = AccessTools.TypeByName("ColonistBarBelowDev.Patch_Mod_LTOColonyGroupsFinal");
-            Type cbbHelperType = AccessTools.TypeByName("ColonistBarBelowDev.Helper");
-            Type finderType = AccessTools.TypeByName("TacticalGroups.ColonistBarDrawLocsFinder");
-            Type settingsType = AccessTools.TypeByName("TacticalGroups.TacticalGroupsSettings");
+            Type cbbCompatType = StartupTypeCache.FindType("ColonistBarBelowDev.Patch_Mod_LTOColonyGroupsFinal");
+            Type cbbHelperType = StartupTypeCache.FindType("ColonistBarBelowDev.Helper");
+            Type finderType = StartupTypeCache.FindType("TacticalGroups.ColonistBarDrawLocsFinder");
+            Type settingsType = StartupTypeCache.FindType("TacticalGroups.TacticalGroupsSettings");
             if (cbbCompatType == null || cbbHelperType == null || finderType == null || settingsType == null)
             {
                 installed = true;

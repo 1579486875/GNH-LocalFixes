@@ -100,8 +100,8 @@ namespace GNH.LocalFixes
             }
             installed = true;
 
-            Type compatibilityType = AccessTools.TypeByName("MilianChancellor.Compatibility");
-            Type imperiumType = AccessTools.TypeByName("MilianChancellor.RegentImperium");
+            Type compatibilityType = StartupTypeCache.FindType("MilianChancellor.Compatibility");
+            Type imperiumType = StartupTypeCache.FindType("MilianChancellor.RegentImperium");
             if (compatibilityType == null || imperiumType == null)
             {
                 LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【84】未找到 MilianChancellor.Compatibility / RegentImperium（模组未启用或作者已改结构），跳过。");
@@ -114,7 +114,7 @@ namespace GNH.LocalFixes
                 return;
             }
 
-            Type shroudType = AccessTools.TypeByName("AriandelLibrary.AL_ShroudPower");
+            Type shroudType = StartupTypeCache.FindType("AriandelLibrary.AL_ShroudPower");
             if (shroudType == null)
             {
                 LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【84】未找到 AriandelLibrary.AL_ShroudPower（AriandelLibrary 未启用或类型已改名），跳过。");

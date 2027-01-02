@@ -120,7 +120,7 @@ namespace GNH.LocalFixes
             targetMethod = null;
             try
             {
-                Type capture = AccessTools.TypeByName(
+                Type capture = StartupTypeCache.FindType(
                     "RavenRace.Features.SlimeOverlay.SlimeThingOverlayCapture");
                 if (capture == null)
                 {

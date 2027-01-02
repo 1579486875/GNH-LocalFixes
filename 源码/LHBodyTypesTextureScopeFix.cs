@@ -96,7 +96,7 @@ namespace GNH.LocalFixes
                 return;
             }
 
-            Type canvasScale = AccessTools.TypeByName(CanvasScaleTypeName);
+            Type canvasScale = StartupTypeCache.FindType(CanvasScaleTypeName);
             if (canvasScale == null)
             {
                 installed = true;
@@ -104,13 +104,13 @@ namespace GNH.LocalFixes
                 return;
             }
 
-            renderNodeType = AccessTools.TypeByName(RenderNodeTypeName);
+            renderNodeType = StartupTypeCache.FindType(RenderNodeTypeName);
             if (renderNodeType == null)
             {
                 throw new MissingMemberException(RenderNodeTypeName + " 不存在，LH 的渲染节点类型与预期不符");
             }
 
-            Type textureSource = AccessTools.TypeByName(TextureSourceTypeName);
+            Type textureSource = StartupTypeCache.FindType(TextureSourceTypeName);
             ownPackProperty = textureSource == null
                 ? null
                 : textureSource.GetProperty(OwnPackPropertyName, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
