@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Verse;
 using RimWorld;
 
@@ -106,11 +107,24 @@ namespace GNHSABodyPartFix
     /// </summary>
     public class SAFixGameComponent : GameComponent
     {
-        private int tickCounter;
+        private const int ScanIntervalTicks = 240;
+        private const int CleanRecheckTicks = 2500;
+
+        private static bool s_probeChecked;
+        private static bool s_saAbsent;
+        private static int s_lastScanTick = -1;
         private static bool loggedOnce;
         private static int tickErrorCount;
         private static int boneErrorCount;
         private static int pawnErrorCount;
+
+        private sealed class CleanState
+        {
+            public int NextCheckTick;
+        }
+
+        private static ConditionalWeakTable<object, CleanState> s_cleanComps =
+            new ConditionalWeakTable<object, CleanState>();
 
         public SAFixGameComponent(Game game) : base() { }
         // ⚠ 必须接受 Game 参数：Verse.Game.FillComponents() 用
@@ -121,28 +135,86 @@ namespace GNHSABodyPartFix
         /// <summary>诊断用：确认 GameComponentTick 到底有没有被调用。</summary>
         private static bool tickEntered;
 
-        /// <summary>定时校正入口：每 60 tick 执行一次；总开关关闭时立即退出，零日志零扫描。</summary>
+        /// <summary>一次性探测当前模组列表是否含 Sized Apparel（未安装时永久零开销休眠）。</summary>
+        private static bool IsSaAbsent()
+        {
+            if (s_probeChecked)
+            {
+                return s_saAbsent;
+            }
+            s_probeChecked = true;
+            try
+            {
+                List<Type> all = GenTypes.AllTypes;
+                for (int i = 0; i < all.Count; i++)
+                {
+                    Type t = all[i];
+                    if (t != null && string.Equals(t.Name, "ApparelRecorderComp", StringComparison.Ordinal))
+                    {
+                        s_compType = t;
+                        s_saAbsent = false;
+                        return false;
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // 探测异常时不误判缺席，保持运行期正常尝试
+                s_saAbsent = false;
+                return false;
+            }
+            s_saAbsent = true;
+            return true;
+        }
+
+        /// <summary>统一按游戏刻节流触发扫描（自动处理读档回退与多组件并发去重）。</summary>
+        internal static bool TryRunScheduledPass()
+        {
+            if (IsSaAbsent())
+            {
+                return false;
+            }
+            TickManager tm = Find.TickManager;
+            if (tm == null)
+            {
+                return false;
+            }
+            int now = tm.TicksGame;
+            if (now < s_lastScanTick)
+            {
+                s_lastScanTick = -1;
+                s_cleanComps = new ConditionalWeakTable<object, CleanState>();
+            }
+            if (s_lastScanTick >= 0 && now - s_lastScanTick < ScanIntervalTicks)
+            {
+                return false;
+            }
+            s_lastScanTick = now;
+
+            int fixedParts = RunFixPass(now);
+            if (!loggedOnce && fixedParts > 0)
+            {
+                loggedOnce = true;
+                Log.Message("[SAFix] 首轮校正完成，共修正 " + fixedParts + " 个身体部位字段");
+            }
+            return true;
+        }
+
+        /// <summary>定时校正入口：约每 240 tick 执行一次；未装 SA 或开关关闭时立即退出。</summary>
         public override void GameComponentTick()
         {
             if (!GNH.LocalFixes.LocalFixesMod.IsFixEnabled("saBodyPartFieldRestore")) return;
-                try
+            if (IsSaAbsent()) return;
+            try
             {
                 // ⚠ 无条件日志（只打一次）：区分「tick 没被调用」与「tick 跑了但没修正」
-                //   2026-12-14 01:00：上一版因为一条日志都没有，无法判断卡在哪一环。
                 if (!tickEntered)
                 {
                     tickEntered = true;
-                    Log.Message("[SAFix] GameComponentTick 已被调用（第 " + tickCounter + " 次进入）");
+                    Log.Message("[SAFix] GameComponentTick 已被调用（已启用低开销缓存与 240-tick 节流）");
                 }
 
-                if (++tickCounter % 60 != 0) return;
-                int fixedParts = FixAllMaps();
-
-                if (!loggedOnce && fixedParts > 0)
-                {
-                    loggedOnce = true;
-                    Log.Message("[SAFix] 首轮校正完成，共修正 " + fixedParts + " 个身体部位字段");
-                }
+                TryRunScheduledPass();
             }
             catch (Exception e)
             {
@@ -185,38 +257,42 @@ namespace GNHSABodyPartFix
         /// <summary>
         /// 把 Skeleton 里被翻译改写的骨骼名恢复成英文。
         /// 按 XML 固定顺序索引对应；用 south 坐标的 z 分量交叉校验。
+        /// 返回是否发生了修改或因坐标未就绪仍需近期复检。
         /// </summary>
-        private static void FixSkeletonNames(object comp, Pawn pawn)
+        private static bool FixSkeletonNames(object comp, string[] boneOrder, float[][] boneSouthZ, out bool allReady)
         {
+            allReady = true;
+            bool changed = false;
             try
             {
-                object skel = GetProperty(comp, "Skeleton");
-                if (skel == null) return;
-                IList list = GetField(skel, "Bones") as IList;
-                if (list == null || list.Count == 0) return;
+                object skel = GetSkeleton(comp);
+                if (skel == null) { allReady = false; return false; }
+                IList list = GetBones(skel) as IList;
+                if (list == null || list.Count == 0) { allReady = false; return false; }
 
-                for (int i = 0; i < list.Count && i < activeBoneOrder.Length; i++)
+                for (int i = 0; i < list.Count && i < boneOrder.Length; i++)
                 {
                     object bone = list[i];
-                    if (bone == null) continue;
-                    string cur = GetField(bone, "name") as string;
-                    string want = activeBoneOrder[i];
-                    if (cur == want) continue;
+                    if (bone == null) { allReady = false; continue; }
+                    EnsureBoneAccessors(bone.GetType());
+                    string cur = ReadMember(bone, s_boneNameField, s_boneNameProp) as string;
+                    string want = boneOrder[i];
+                    if (string.Equals(cur, want, StringComparison.Ordinal)) continue;
 
                     // 默认 false：仅当确切读出 south.InitialPosition.z 且命中 5 体型之一才放行改写，
-                    // 防止 GetField 吞异常返回 null 时悄悄绕过坐标交叉校验。
+                    // 防止取值异常时悄悄绕过坐标交叉校验。
                     bool zOk = false;
                     try
                     {
-                        object south = GetField(bone, "south");
-                        object ip = south == null ? null : GetField(south, "InitialPosition");
-                        object zf = ip == null ? null : GetField(ip, "z");
+                        object south = ReadMember(bone, s_boneSouthField, s_boneSouthProp);
+                        object ip = south == null ? null : ReadMemberAny(south, "InitialPosition", ref s_southInitPosField, ref s_southInitPosProp);
+                        object zf = ip == null ? null : ReadMemberAny(ip, "z", ref s_posZField, ref s_posZProp);
                         if (zf is float)
                         {
                             float z = (float)zf;
-                            for (int bi = 0; bi < activeBoneSouthZ.Length; bi++)
+                            for (int bi = 0; bi < boneSouthZ.Length; bi++)
                             {
-                                if (Math.Abs(z - activeBoneSouthZ[bi][i]) < 0.02f) { zOk = true; break; }
+                                if (Math.Abs(z - boneSouthZ[bi][i]) < 0.02f) { zOk = true; break; }
                             }
                         }
                     }
@@ -227,6 +303,7 @@ namespace GNHSABodyPartFix
 
                     if (!zOk)
                     {
+                        allReady = false;
                         if (boneRenameCount < 20)
                         {
                             boneRenameCount++;
@@ -235,21 +312,31 @@ namespace GNHSABodyPartFix
                         continue;
                     }
 
-                    if (SetField(bone, "name", want) && boneRenameCount < 20)
+                    if (WriteMember(bone, s_boneNameField, s_boneNameProp, want))
                     {
-                        boneRenameCount++;
-                        Log.Message("[SAFix] 骨骼[" + i + "] 名字 " + cur + " -> " + want + " 已修正");
+                        changed = true;
+                        if (boneRenameCount < 20)
+                        {
+                            boneRenameCount++;
+                            Log.Message("[SAFix] 骨骼[" + i + "] 名字 " + cur + " -> " + want + " 已修正");
+                        }
+                    }
+                    else
+                    {
+                        allReady = false;
                     }
                 }
             }
             catch (Exception e)
             {
+                allReady = false;
                 if (boneErrorCount < 3)
                 {
                     boneErrorCount++;
                     Log.Warning("[SAFix] FixSkeletonNames 异常：" + e.Message);
                 }
             }
+            return changed;
         }
 
         private static readonly Spec[] HUMAN_SPECS = new Spec[]
@@ -284,9 +371,9 @@ namespace GNHSABodyPartFix
             new Spec { part="Balls",     bone="Balls",     hediff="Penis",       partOf="Balls",     path="Penis/Balls", isBreast=false },
             new Spec { part="PubicHair", bone="PubicHair", hediff="Default",     partOf="PubicHair", path=null,          isBreast=false },
         };
-        private static Spec[] activeSpecs = HUMAN_SPECS;
-        private static string[] activeBoneOrder = HUMAN_BONE_ORDER;
-        private static float[][] activeBoneSouthZ = HUMAN_BONE_SOUTH_Z_ALL;
+        private static object[] s_humanEnums;
+        private static object[] s_snowRabbitEnums;
+        private static Type s_cachedEnumType;
 
         private static int diagPawns;
         private static int diagWithComp;
@@ -296,12 +383,12 @@ namespace GNHSABodyPartFix
         private static bool diagDone;
 
         /// <summary>供 GameComponent 与 MapComponent 共用的校正入口。</summary>
-        internal static int RunFixPass()
+        internal static int RunFixPass(int nowTick)
         {
             diagPawns = 0;
             diagWithComp = 0;
             diagWithAddons = 0;
-            int fixedParts = FixAllMaps();
+            int fixedParts = FixAllMaps(nowTick);
 
             if (!diagDone)
             {
@@ -330,17 +417,9 @@ namespace GNHSABodyPartFix
                 {
                     Pawn p = ps[i];
                     if (p == null || p.def == null || p.def.defName != "Human") continue;
-                    object comp = null;
-                    if (p.AllComps != null)
-                    {
-                        for (int k = 0; k < p.AllComps.Count; k++)
-                        {
-                            ThingComp c = p.AllComps[k];
-                            if (c != null && c.GetType().Name == "ApparelRecorderComp") { comp = c; break; }
-                        }
-                    }
+                    object comp = FindApparelRecorderComp(p);
                     if (comp == null) continue;
-                    IList addons = GetProperty(comp, "BodyAddons") as IList;
+                    IList addons = GetBodyAddons(comp);
                     if (addons == null || addons.Count == 0) continue;
 
                     Log.Message("[SAFix] 详情 pawn=" + p.LabelShort + " ／ BodyAddons=" + addons.Count);
@@ -349,17 +428,18 @@ namespace GNHSABodyPartFix
                     {
                         object part = addons[idx];
                         if (part == null) continue;
-                        string curName = (GetField(part, "bodyPartName") as string) ?? "(null)";
-                        object curOf = GetField(part, "bodyPartOf");
+                        EnsurePartAccessors(part.GetType());
+                        string curName = (ReadFieldSafe(s_partNameField, part) as string) ?? "(null)";
+                        object curOf = ReadFieldSafe(s_partOfField, part);
                         string curOfS = curOf == null ? "(null)" : curOf.ToString();
-                        object bone = GetField(part, "bone");
+                        object bone = ReadFieldSafe(s_partBoneField, part);
                         Spec s = HUMAN_SPECS[idx];
                         bool nameOk = curName == s.part;
                         bool ofOk = curOfS == s.partOf;
                         bool boneOk = bone != null;
-                        string curHediff = (GetField(part, "defaultHediffName") as string) ?? "(null)";
-                        string curPath = (GetField(part, "customPath") as string) ?? "(null)";
-                        object curBreast = GetField(part, "isBreast");
+                        string curHediff = (ReadFieldSafe(s_partHediffField, part) as string) ?? "(null)";
+                        string curPath = (ReadFieldSafe(s_partPathField, part) as string) ?? "(null)";
+                        object curBreast = ReadFieldSafe(s_partBreastField, part);
                         string curBreastS = curBreast == null ? "(null)" : curBreast.ToString();
                         Log.Message("[SAFix]   [" + idx + "] name=" + curName
                                     + (nameOk ? " OK" : " 期望=" + s.part)
@@ -375,14 +455,15 @@ namespace GNHSABodyPartFix
             Log.Message("[SAFix] 详情：没有找到任何一个「有 BodyAddons 的 Human pawn」");
         }
 
-        /// <summary>遍历当前所有地图的殖民者执行一轮修复，返回修改数量；异常由上层收口。</summary>
-        private static int FixAllMaps()
+        /// <summary>遍历当前所有地图的智人与雪兔执行低开销按需校正，已干净实例长期跳过复检。</summary>
+        private static int FixAllMaps(int nowTick)
         {
             int n = 0;
             List<Map> maps = Find.Maps;
             if (maps == null) return 0;
-            foreach (Map m in maps)
+            for (int mi = 0; mi < maps.Count; mi++)
             {
+                Map m = maps[mi];
                 if (m == null) continue;
                 IReadOnlyList<Pawn> pawns = m.mapPawns.AllPawnsSpawned;
                 if (pawns == null) continue;
@@ -391,10 +472,30 @@ namespace GNHSABodyPartFix
                     Pawn p = pawns[i];
                     if (p == null || p.def == null) continue;
                     string race = p.def.defName;
-                    if (race == "Human") { activeSpecs = HUMAN_SPECS; activeBoneOrder = HUMAN_BONE_ORDER; activeBoneSouthZ = HUMAN_BONE_SOUTH_Z_ALL; }
-                    else if (race == "SnowRabbit") { activeSpecs = SNOWRABBIT_SPECS; activeBoneOrder = SNOWRABBIT_BONE_ORDER; activeBoneSouthZ = SNOWRABBIT_BONE_SOUTH_Z; }
-                    else continue;
-                    try { n += FixPawn(p); }
+                    Spec[] specs;
+                    string[] boneOrder;
+                    float[][] boneSouthZ;
+                    bool isHuman;
+                    if (string.Equals(race, "Human", StringComparison.Ordinal))
+                    {
+                        specs = HUMAN_SPECS;
+                        boneOrder = HUMAN_BONE_ORDER;
+                        boneSouthZ = HUMAN_BONE_SOUTH_Z_ALL;
+                        isHuman = true;
+                    }
+                    else if (string.Equals(race, "SnowRabbit", StringComparison.Ordinal))
+                    {
+                        specs = SNOWRABBIT_SPECS;
+                        boneOrder = SNOWRABBIT_BONE_ORDER;
+                        boneSouthZ = SNOWRABBIT_BONE_SOUTH_Z;
+                        isHuman = false;
+                    }
+                    else
+                    {
+                        continue;
+                    }
+
+                    try { n += FixPawn(p, nowTick, specs, boneOrder, boneSouthZ, isHuman); }
                     catch (Exception ex)
                     {
                         if (pawnErrorCount < 3)
@@ -408,71 +509,121 @@ namespace GNHSABodyPartFix
             return n;
         }
 
-        /// <summary>只处理智人：定位 SA 组件并逐部位校正，返回本角色实际恢复的字段数。</summary>
-        private static int FixPawn(Pawn pawn)
+        /// <summary>定位角色的 ApparelRecorderComp（利用缓存类型避免 GetType().Name 字符串查找）。</summary>
+        private static object FindApparelRecorderComp(Pawn pawn)
         {
-            // 找到 SA 的 ApparelRecorderComp（不在 ThingComp 列表里就跳过）
-            object comp = null;
-            if (pawn.AllComps != null)
+            List<ThingComp> comps = pawn.AllComps;
+            if (comps == null) return null;
+            Type cachedType = s_compType;
+            for (int i = 0; i < comps.Count; i++)
             {
-                for (int i = 0; i < pawn.AllComps.Count; i++)
+                ThingComp c = comps[i];
+                if (c == null) continue;
+                if (cachedType != null)
                 {
-                    ThingComp c = pawn.AllComps[i];
-                    // ⚠ 2026-12-13 修正：原来用 FullName == "SizedApparel.ApparelRecorderComp" 精确匹配，
-                    //   但 SA 的 dll 里查不到这个完整串 → 命名空间不是我猜的那个 →
-                    //   每个 pawn 都被跳过，补丁静默无效。改用 Name 宽松匹配。
-                    if (c != null && c.GetType().Name == "ApparelRecorderComp")
+                    Type ct = c.GetType();
+                    if (ct == cachedType || cachedType.IsAssignableFrom(ct))
                     {
-                        comp = c;
-                        break;
+                        return c;
                     }
                 }
+                else if (string.Equals(c.GetType().Name, "ApparelRecorderComp", StringComparison.Ordinal))
+                {
+                    s_compType = c.GetType();
+                    return c;
+                }
             }
+            return null;
+        }
+
+        /// <summary>校对单个角色的部位与骨骼；已完整校验干净的组件直接按 WeakTable 长周期跳过。</summary>
+        private static int FixPawn(
+            Pawn pawn,
+            int nowTick,
+            Spec[] specs,
+            string[] boneOrder,
+            float[][] boneSouthZ,
+            bool isHuman)
+        {
+            object comp = FindApparelRecorderComp(pawn);
             diagPawns++;
             if (comp == null) return 0;
             diagWithComp++;
 
-            // 关键：先把 Skeleton 里被翻译的骨骼名恢复成英文，
-            //   否则后面 SetBone(FindBone(...)) 永远拿到 null
-            FixSkeletonNames(comp, pawn);
+            CleanState cleanState;
+            if (s_cleanComps.TryGetValue(comp, out cleanState) && nowTick < cleanState.NextCheckTick)
+            {
+                return 0;
+            }
 
-            IList addons = GetProperty(comp, "BodyAddons") as IList;
+            bool skelReady;
+            bool skelChanged = FixSkeletonNames(comp, boneOrder, boneSouthZ, out skelReady);
+
+            IList addons = GetBodyAddons(comp);
             if (addons == null || addons.Count == 0) return 0;
             diagWithAddons++;
 
             int fixedCount = 0;
-            int limit = Math.Min(addons.Count, activeSpecs.Length);
+            bool allPartsOk = skelReady && !skelChanged;
+            int limit = Math.Min(addons.Count, specs.Length);
             for (int idx = 0; idx < limit; idx++)
             {
                 object part = addons[idx];
-                if (part == null) continue;
-                if (FixOnePart(part, comp, idx)) fixedCount++;
+                if (part == null)
+                {
+                    allPartsOk = false;
+                    continue;
+                }
+                bool partClean;
+                if (FixOnePart(part, comp, specs, isHuman, idx, out partClean))
+                {
+                    fixedCount++;
+                }
+                if (!partClean)
+                {
+                    allPartsOk = false;
+                }
+            }
+
+            if (allPartsOk && fixedCount == 0)
+            {
+                if (cleanState == null)
+                {
+                    cleanState = new CleanState();
+                    s_cleanComps.Add(comp, cleanState);
+                }
+                cleanState.NextCheckTick = nowTick + CleanRecheckTicks;
+            }
+            else if (cleanState != null)
+            {
+                cleanState.NextCheckTick = nowTick + ScanIntervalTicks;
             }
             return fixedCount;
         }
 
-        /// <summary>按固定部位索引比对并恢复字段、骨骼绑定；已正确时零写入。</summary>
-        private static bool FixOnePart(object part, object comp, int idx)
+        /// <summary>按固定部位索引与静态反射缓存比对恢复字段、骨骼绑定；已正确时零写入。</summary>
+        private static bool FixOnePart(object part, object comp, Spec[] specs, bool isHuman, int idx, out bool partClean)
         {
-            Spec s = activeSpecs[idx];
+            Spec s = specs[idx];
             bool changed = false;
+            EnsurePartAccessors(part.GetType());
 
-            if (SetStringIfDiff(part, "bodyPartName", s.part)) changed = true;
-            if (SetStringIfDiff(part, "defaultHediffName", s.hediff)) changed = true;
-            if (SetStringIfDiff(part, "customPath", s.path)) changed = true;
-            if (SetBodyPartOf(part, s.partOf)) changed = true;
-            if (SetBoolIfDiff(part, "isBreast", s.isBreast)) changed = true;
+            if (SetStringIfDiffCached(part, s_partNameField, s.part)) changed = true;
+            if (SetStringIfDiffCached(part, s_partHediffField, s.hediff)) changed = true;
+            if (SetStringIfDiffCached(part, s_partPathField, s.path)) changed = true;
+            if (SetBodyPartOfCached(part, specs, isHuman, idx)) changed = true;
+            if (SetBoolIfDiffCached(part, s_partBreastField, s.isBreast)) changed = true;
 
             // 补回 bone：LinkAddonsToBones 在 bone==null 时会 continue，必须这里补
-            object bone = GetField(part, "bone");
+            object bone = ReadFieldSafe(s_partBoneField, part);
             if (bone == null)
             {
                 string why = "";
-                object skel = GetProperty(comp, "Skeleton");
+                object skel = GetSkeleton(comp);
                 if (skel == null) { why = "Skeleton=null"; }
                 else
                 {
-                    MethodInfo findBone = FindMethod(skel.GetType(), "FindBone", 1);
+                    MethodInfo findBone = GetOrCacheFindBone(skel.GetType());
                     if (findBone == null) { why = "FindBone 方法没找到"; }
                     else
                     {
@@ -484,7 +635,7 @@ namespace GNHSABodyPartFix
                             if (nb == null) { why = "FindBone(\"" + s.bone + "\") 返回 null"; }
                             else
                             {
-                                MethodInfo setBone = FindMethod(part.GetType(), "SetBone", 1);
+                                MethodInfo setBone = GetOrCacheSetBone(part.GetType());
                                 if (setBone == null) { why = "SetBone 方法没找到"; }
                                 else
                                 {
@@ -492,9 +643,13 @@ namespace GNHSABodyPartFix
                                     catch (Exception ex) { why = "SetBone 抛异常:" + ex.GetType().Name; }
                                     if (why.Length == 0)
                                     {
-                                        object after = GetField(part, "bone");
+                                        object after = ReadFieldSafe(s_partBoneField, part);
                                         why = after == null ? "SetBone 调用后 bone 仍 null" : "已绑";
-                                        if (after != null) changed = true;
+                                        if (after != null)
+                                        {
+                                            changed = true;
+                                            bone = after;
+                                        }
                                     }
                                 }
                             }
@@ -507,13 +662,151 @@ namespace GNHSABodyPartFix
                     Log.Message("[SAFix] BoneFix [" + idx + "]" + s.part + " → " + why);
                 }
             }
+            partClean = (bone != null) && !changed;
             return changed;
-
         }
 
         private static int boneDiagCount;
 
-        // ── 反射小工具 ────────────────────────────────────────────
+        // ── 静态反射缓存（首次发现后全程零查找、零 ToString 分配）──────────
+
+        private static Type s_compType;
+        private static Type s_compPropsOwnerType;
+        private static PropertyInfo s_compSkelProp;
+        private static PropertyInfo s_compAddonsProp;
+
+        private static Type s_skelCachedType;
+        private static FieldInfo s_skelBonesField;
+        private static PropertyInfo s_skelBonesProp;
+        private static MethodInfo s_findBoneMethod;
+
+        private static Type s_boneCachedType;
+        private static FieldInfo s_boneNameField;
+        private static PropertyInfo s_boneNameProp;
+        private static FieldInfo s_boneSouthField;
+        private static PropertyInfo s_boneSouthProp;
+        private static FieldInfo s_southInitPosField;
+        private static PropertyInfo s_southInitPosProp;
+        private static FieldInfo s_posZField;
+        private static PropertyInfo s_posZProp;
+
+        private static Type s_partCachedType;
+        private static FieldInfo s_partNameField;
+        private static FieldInfo s_partHediffField;
+        private static FieldInfo s_partPathField;
+        private static FieldInfo s_partOfField;
+        private static FieldInfo s_partBreastField;
+        private static FieldInfo s_partBoneField;
+        private static MethodInfo s_setBoneMethod;
+
+        /// <summary>确保已缓存 ApparelRecorderComp 的 Skeleton 与 BodyAddons 属性。</summary>
+        private static void EnsureCompAccessors(Type t)
+        {
+            if (t == null || s_compPropsOwnerType == t) return;
+            s_compSkelProp = t.GetProperty("Skeleton", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            s_compAddonsProp = t.GetProperty("BodyAddons", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            s_compPropsOwnerType = t;
+        }
+
+        /// <summary>读取缓存后的 Skeleton 属性。</summary>
+        private static object GetSkeleton(object comp)
+        {
+            if (comp == null) return null;
+            EnsureCompAccessors(comp.GetType());
+            return s_compSkelProp == null ? null : s_compSkelProp.GetValue(comp, null);
+        }
+
+        /// <summary>读取缓存后的 BodyAddons 列表属性。</summary>
+        private static IList GetBodyAddons(object comp)
+        {
+            if (comp == null) return null;
+            EnsureCompAccessors(comp.GetType());
+            return s_compAddonsProp == null ? null : (s_compAddonsProp.GetValue(comp, null) as IList);
+        }
+
+        /// <summary>读取并缓存 Skeleton.Bones 列表（兼容字段或属性）。</summary>
+        private static object GetBones(object skel)
+        {
+            if (skel == null) return null;
+            Type t = skel.GetType();
+            if (s_skelCachedType != t)
+            {
+                s_skelBonesField = FindFieldInHierarchy(t, "Bones");
+                s_skelBonesProp = s_skelBonesField == null ? FindPropInHierarchy(t, "Bones") : null;
+                s_findBoneMethod = FindMethod(t, "FindBone", 1);
+                s_skelCachedType = t;
+            }
+            return ReadMember(skel, s_skelBonesField, s_skelBonesProp);
+        }
+
+        /// <summary>获取缓存的 FindBone 方法信息。</summary>
+        private static MethodInfo GetOrCacheFindBone(Type skelType)
+        {
+            if (s_skelCachedType != skelType)
+            {
+                s_skelBonesField = FindFieldInHierarchy(skelType, "Bones");
+                s_skelBonesProp = s_skelBonesField == null ? FindPropInHierarchy(skelType, "Bones") : null;
+                s_findBoneMethod = FindMethod(skelType, "FindBone", 1);
+                s_skelCachedType = skelType;
+            }
+            return s_findBoneMethod;
+        }
+
+        /// <summary>首次缓存 Bone 对象的 name 与 south 成员。</summary>
+        private static void EnsureBoneAccessors(Type boneType)
+        {
+            if (boneType == null || s_boneCachedType == boneType) return;
+            s_boneNameField = FindFieldInHierarchy(boneType, "name");
+            s_boneNameProp = s_boneNameField == null ? FindPropInHierarchy(boneType, "name") : null;
+            s_boneSouthField = FindFieldInHierarchy(boneType, "south");
+            s_boneSouthProp = s_boneSouthField == null ? FindPropInHierarchy(boneType, "south") : null;
+            s_boneCachedType = boneType;
+        }
+
+        /// <summary>首次缓存 SizedApparelBodyPart 的全部部位字段与 SetBone 方法。</summary>
+        private static void EnsurePartAccessors(Type partType)
+        {
+            if (partType == null || s_partCachedType == partType) return;
+            s_partNameField = FindFieldInHierarchy(partType, "bodyPartName");
+            s_partHediffField = FindFieldInHierarchy(partType, "defaultHediffName");
+            s_partPathField = FindFieldInHierarchy(partType, "customPath");
+            s_partOfField = FindFieldInHierarchy(partType, "bodyPartOf");
+            s_partBreastField = FindFieldInHierarchy(partType, "isBreast");
+            s_partBoneField = FindFieldInHierarchy(partType, "bone");
+            s_setBoneMethod = FindMethod(partType, "SetBone", 1);
+            s_partCachedType = partType;
+        }
+
+        /// <summary>获取缓存的 SetBone 方法信息。</summary>
+        private static MethodInfo GetOrCacheSetBone(Type partType)
+        {
+            EnsurePartAccessors(partType);
+            return s_setBoneMethod;
+        }
+
+        /// <summary>沿继承链按名字查找实例字段。</summary>
+        private static FieldInfo FindFieldInHierarchy(Type t, string name)
+        {
+            while (t != null && t != typeof(object))
+            {
+                FieldInfo f = t.GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                if (f != null) return f;
+                t = t.BaseType;
+            }
+            return null;
+        }
+
+        /// <summary>沿继承链按名字查找实例属性。</summary>
+        private static PropertyInfo FindPropInHierarchy(Type t, string name)
+        {
+            while (t != null && t != typeof(object))
+            {
+                PropertyInfo p = t.GetProperty(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                if (p != null && p.CanRead) return p;
+                t = t.BaseType;
+            }
+            return null;
+        }
 
         /// <summary>在 SA 组件类型上按名称与参数个数查找实例方法，供反射调用骨骼/部位更新。</summary>
         private static MethodInfo FindMethod(Type t, string name, int argCount)
@@ -535,103 +828,125 @@ namespace GNHSABodyPartFix
             return null;
         }
 
-        /// <summary>安全读取实例字段；反射缓存命中后只做取值，不改变目标对象。</summary>
-        private static object GetField(object inst, string name)
+        /// <summary>安全读取缓存 FieldInfo。</summary>
+        private static object ReadFieldSafe(FieldInfo f, object inst)
+        {
+            if (f == null || inst == null) return null;
+            try { return f.GetValue(inst); }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>优先用已缓存 FieldInfo/PropertyInfo 读取成员值。</summary>
+        private static object ReadMember(object inst, FieldInfo f, PropertyInfo p)
         {
             if (inst == null) return null;
             try
             {
-                Type t = inst.GetType();
-                while (t != null && t != typeof(object))
-                {
-                    FieldInfo f = t.GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                    if (f != null) return f.GetValue(inst);
-                    t = t.BaseType;
-                }
+                if (f != null) return f.GetValue(inst);
+                if (p != null) return p.GetValue(inst, null);
             }
-            catch (Exception) { /* 反射取值失败返回 null，仅作读取兜底 */ }
+            catch (Exception) { }
             return null;
         }
 
-        /// <summary>仅在值不同时写回实例字段，返回是否实际发生修改。</summary>
-        private static bool SetField(object inst, string name, object val)
+        /// <summary>懒加载并读取一次成员值，后续复用同一静态 FieldInfo/PropertyInfo。</summary>
+        private static object ReadMemberAny(object inst, string name, ref FieldInfo cachedF, ref PropertyInfo cachedP)
+        {
+            if (inst == null) return null;
+            if (cachedF == null && cachedP == null)
+            {
+                Type t = inst.GetType();
+                cachedF = FindFieldInHierarchy(t, name);
+                if (cachedF == null)
+                {
+                    cachedP = FindPropInHierarchy(t, name);
+                }
+            }
+            return ReadMember(inst, cachedF, cachedP);
+        }
+
+        /// <summary>使用已缓存的 FieldInfo/PropertyInfo 写回成员值。</summary>
+        private static bool WriteMember(object inst, FieldInfo f, PropertyInfo p, object val)
         {
             if (inst == null) return false;
             try
             {
-                Type t = inst.GetType();
-                while (t != null && t != typeof(object))
+                if (f != null && !f.IsInitOnly)
                 {
-                    FieldInfo f = t.GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                    if (f != null) { if (f.IsInitOnly) return false; f.SetValue(inst, val); return true; }
-                    t = t.BaseType;
+                    f.SetValue(inst, val);
+                    return true;
+                }
+                if (p != null && p.CanWrite && p.GetIndexParameters().Length == 0)
+                {
+                    p.SetValue(inst, val, null);
+                    return true;
                 }
             }
-            catch (Exception) { /* 反射写字段失败返回 false，不阻断其它字段恢复 */ }
+            catch (Exception) { }
             return false;
         }
 
-        /// <summary>安全读取实例属性，供 Skeleton/BodyAddons 等 SA 公开状态访问。</summary>
-        private static object GetProperty(object inst, string name)
+        /// <summary>基于缓存字段的字符串差异写入辅助：仅被 AI 翻译污染时恢复原值。</summary>
+        private static bool SetStringIfDiffCached(object inst, FieldInfo f, string val)
         {
-            if (inst == null) return null;
-            try
-            {
-                PropertyInfo p = inst.GetType().GetProperty(name,
-                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                if (p != null) return p.GetValue(inst, null);
-            }
-            catch (Exception) { /* 反射读属性失败返回 null，不阻断调用链 */ }
-            return null;
+            if (f == null || f.IsInitOnly) return false;
+            object cur = ReadFieldSafe(f, inst);
+            if (string.Equals(cur as string, val, StringComparison.Ordinal)) return false;
+            try { f.SetValue(inst, val); return true; }
+            catch (Exception) { return false; }
         }
 
-        /// <summary>字符串字段差异写入辅助：仅被 AI 翻译污染时恢复原值。</summary>
-        private static bool SetStringIfDiff(object inst, string name, string val)
+        /// <summary>基于缓存字段的布尔差异写入辅助：isBreast 等仅在不一致时恢复。</summary>
+        private static bool SetBoolIfDiffCached(object inst, FieldInfo f, bool val)
         {
-            object cur = GetField(inst, name);
-            if ((cur as string) == val) return false;
-            return SetField(inst, name, val);
-        }
-
-        /// <summary>布尔字段差异写入辅助：isBreast 等仅在不一致时恢复。</summary>
-        private static bool SetBoolIfDiff(object inst, string name, bool val)
-        {
-            object cur = GetField(inst, name);
+            if (f == null || f.IsInitOnly) return false;
+            object cur = ReadFieldSafe(f, inst);
             if (cur is bool && (bool)cur == val) return false;
-            return SetField(inst, name, val);
+            try { f.SetValue(inst, val); return true; }
+            catch (Exception) { return false; }
         }
 
-        /// <summary>把被翻译破坏的 bodyPartOf 枚举按部位索引恢复为 _HumanBody.xml 原值。</summary>
-        private static bool SetBodyPartOf(object inst, string name)
+        /// <summary>预解析并返回指定物种规格表的缓存 SizedApparelBodyPartOf 枚举值数组。</summary>
+        private static object GetCachedBodyPartEnum(object cur, Spec[] specs, bool isHuman, int idx)
         {
-            try
+            if (s_cachedEnumType == null || !s_cachedEnumType.IsEnum)
             {
-                object cur = GetField(inst, "bodyPartOf");
-                if (cur != null && cur.ToString() == name) return false;
-
-                Type enumType = cur == null ? null : cur.GetType();
+                Type enumType = cur != null ? cur.GetType() : (s_partOfField != null ? s_partOfField.FieldType : null);
                 if (enumType == null || !enumType.IsEnum)
                 {
-                    foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
-                    {
-                        try
-                        {
-                            Type t = asm.GetType("SizedApparel.SizedApparelBodyPartOf", false);
-                            if (t != null) { enumType = t; break; }
-                        }
-                        catch (Exception) { /* 跳过不可反射的第三方程序集 */ }
-                    }
+                    enumType = GenTypes.GetTypeInAnyAssembly("SizedApparel.SizedApparelBodyPartOf");
                 }
-                if (enumType == null || !enumType.IsEnum) return false;
+                if (enumType == null || !enumType.IsEnum) return null;
+                s_cachedEnumType = enumType;
+            }
 
-                object v;
-                try { v = Enum.Parse(enumType, name, true); }
-                catch (Exception)
+            object[] arr = isHuman ? s_humanEnums : s_snowRabbitEnums;
+            if (arr == null)
+            {
+                arr = new object[specs.Length];
+                for (int i = 0; i < specs.Length; i++)
                 {
-                    // 枚举名解析失败时绝不回退写入 0（None），避免主动制造部位丢失。
-                    return false;
+                    try { arr[i] = Enum.Parse(s_cachedEnumType, specs[i].partOf, true); }
+                    catch (Exception) { arr[i] = null; }
                 }
-                return SetField(inst, "bodyPartOf", v);
+                if (isHuman) s_humanEnums = arr;
+                else s_snowRabbitEnums = arr;
+            }
+            return idx >= 0 && idx < arr.Length ? arr[idx] : null;
+        }
+
+        /// <summary>使用缓存枚举对象直接比对并恢复被翻译破坏的 bodyPartOf，彻底零 ToString 与程序集扫描。</summary>
+        private static bool SetBodyPartOfCached(object inst, Spec[] specs, bool isHuman, int idx)
+        {
+            if (s_partOfField == null || s_partOfField.IsInitOnly) return false;
+            try
+            {
+                object cur = ReadFieldSafe(s_partOfField, inst);
+                object want = GetCachedBodyPartEnum(cur, specs, isHuman, idx);
+                if (want == null) return false;
+                if (object.Equals(cur, want)) return false;
+                s_partOfField.SetValue(inst, want);
+                return true;
             }
             catch (Exception) { return false; }
         }
@@ -646,21 +961,22 @@ namespace GNHSABodyPartFix
     /// 由 `Map.FillComponents()` 用 `Activator.CreateInstance(type, this)` 自动创建
     /// （同样需要 (Map) 构造）。
     ///
-    /// 两个组件共享同一套校正逻辑（Static 方法），任一个跑起来就生效。
-    /// 校正本身是「逐字段比对，只有不同才写」，所以重复调用没有副作用。
+    /// 两个组件共享同一套节流状态（s_lastScanTick），绝不双倍重复扫描，
+    /// 且游戏暂停或未安装 SA 时立即返回零开销。
     /// </summary>
     public class SAFixMapComponent : MapComponent
     {
-        private int tickCounter;
         private static bool logged;
         private static int errorCount;
 
         public SAFixMapComponent(Map map) : base(map) { }
 
-        /// <summary>旧 MapComponent 入口（保留类全名以兼容旧存档）；开关关闭立即退出，每 60 帧跑一次校正。</summary>
+        /// <summary>旧 MapComponent 入口（保留类全名以兼容旧存档）；暂停、未装 SA 或距上次扫描不足 240 tick 时立即退出。</summary>
         public override void MapComponentUpdate()
         {
             if (!GNH.LocalFixes.LocalFixesMod.IsFixEnabled("saBodyPartFieldRestore")) return;
+            TickManager tm = Find.TickManager;
+            if (tm == null || tm.Paused) return;
             try
             {
                 if (!logged)
@@ -668,9 +984,7 @@ namespace GNHSABodyPartFix
                     logged = true;
                     Log.Message("[SAFix] MapComponentUpdate 已被调用（地图组件生效）");
                 }
-                // 每 60 帧校正一次（60fps 下约 1 秒一次），开销可忽略
-                if (++tickCounter % 60 != 0) return;
-                SAFixGameComponent.RunFixPass();
+                SAFixGameComponent.TryRunScheduledPass();
             }
             catch (Exception e)
             {

@@ -116,11 +116,9 @@ namespace GNH.LocalFixes
             }
 
             int added = 0;
-            XmlNodeList children = root.ChildNodes;
-            for (int i = 0; i < children.Count; i++)
+            for (XmlNode node = root.FirstChild; node != null; node = node.NextSibling)
             {
-                XmlNode node = children[i];
-                if (node == null || node.NodeType != XmlNodeType.Element || !string.Equals(node.Name, "ThingDef", StringComparison.Ordinal))
+                if (node.NodeType != XmlNodeType.Element || !string.Equals(node.Name, "ThingDef", StringComparison.Ordinal))
                 {
                     continue;
                 }
@@ -153,11 +151,9 @@ namespace GNH.LocalFixes
         /// <summary>读取 ThingDef 节点下的 defName 文本。</summary>
         private static string ReadDefName(XmlNode defNode)
         {
-            XmlNodeList children = defNode.ChildNodes;
-            for (int i = 0; i < children.Count; i++)
+            for (XmlNode ch = defNode.FirstChild; ch != null; ch = ch.NextSibling)
             {
-                XmlNode ch = children[i];
-                if (ch != null && ch.NodeType == XmlNodeType.Element && string.Equals(ch.Name, "defName", StringComparison.Ordinal))
+                if (ch.NodeType == XmlNodeType.Element && string.Equals(ch.Name, "defName", StringComparison.Ordinal))
                 {
                     return ch.InnerText == null ? null : ch.InnerText.Trim();
                 }
@@ -168,11 +164,9 @@ namespace GNH.LocalFixes
         /// <summary>检查父节点下是否已存在指定名称的直接子元素。</summary>
         private static bool HasDirectChild(XmlNode parent, string childName)
         {
-            XmlNodeList children = parent.ChildNodes;
-            for (int i = 0; i < children.Count; i++)
+            for (XmlNode ch = parent.FirstChild; ch != null; ch = ch.NextSibling)
             {
-                XmlNode ch = children[i];
-                if (ch != null && ch.NodeType == XmlNodeType.Element && string.Equals(ch.Name, childName, StringComparison.Ordinal))
+                if (ch.NodeType == XmlNodeType.Element && string.Equals(ch.Name, childName, StringComparison.Ordinal))
                 {
                     return true;
                 }

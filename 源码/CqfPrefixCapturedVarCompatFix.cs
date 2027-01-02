@@ -131,14 +131,8 @@ namespace GNH.LocalFixes
             XmlNode nameNode = null;
             XmlNode valueNode = null;
             int elementCount = 0;
-            XmlNodeList children = xmlRoot.ChildNodes;
-            for (int i = 0; i < children.Count; i++)
+            for (XmlNode child = xmlRoot.FirstChild; child != null; child = child.NextSibling)
             {
-                XmlNode child = children[i];
-                if (child == null)
-                {
-                    continue;
-                }
                 if (child.NodeType == XmlNodeType.Comment || child.NodeType == XmlNodeType.Whitespace || child.NodeType == XmlNodeType.SignificantWhitespace)
                 {
                     continue;
@@ -178,7 +172,7 @@ namespace GNH.LocalFixes
             {
                 return true;
             }
-            if (nameNode.ChildNodes.Count != 1 || nameNode.FirstChild.NodeType != XmlNodeType.Text)
+            if (nameNode.FirstChild == null || nameNode.FirstChild != nameNode.LastChild || nameNode.FirstChild.NodeType != XmlNodeType.Text)
             {
                 return true;
             }
@@ -190,7 +184,7 @@ namespace GNH.LocalFixes
                     return true;
                 }
             }
-            if (valueNode.ChildNodes.Count != 1 || valueNode.FirstChild.NodeType == XmlNodeType.Comment)
+            if (valueNode.FirstChild == null || valueNode.FirstChild != valueNode.LastChild || valueNode.FirstChild.NodeType == XmlNodeType.Comment)
             {
                 return true;
             }

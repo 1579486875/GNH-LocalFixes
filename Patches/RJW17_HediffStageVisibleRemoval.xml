@@ -27,6 +27,6 @@
 	-->
 	<Operation Class="PatchOperationRemove">
 		<success>Always</success>
-		<xpath>//HediffDef/stages/li/visible</xpath>
+		<xpath>Defs/HediffDef/stages/li/visible</xpath>
 	</Operation>
 </Patch>

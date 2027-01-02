@@ -222,6 +222,15 @@ namespace GNH.LocalFixes
                 {
                     return false;
                 }
+
+                // 先判路径前缀再做 GetFileName 与字典查询，令全游 99% 外模组 PatchOperation 零分配直通放行。
+                string root = OwnRootDir;
+                if (!root.NullOrEmpty()
+                    && !path.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+
                 fileName = Path.GetFileName(path);
                 if (fileName.NullOrEmpty())
                 {
@@ -230,16 +239,6 @@ namespace GNH.LocalFixes
                 if (!fileToToggle.TryGetValue(fileName, out toggleId))
                 {
                     return false;   // 名字不在本模组的表里 —— 无条件放行
-                }
-
-                // 名字对上还不够，路径也得在本模组目录下 —— 否则别的模组放一个同名
-                // 补丁文件就会被我们误拦。OwnRootDir 为空（没取到）时跳过这一层，
-                // 退化成「只按文件名匹配」，与旧行为一致，不会因此全都不拦。
-                string root = OwnRootDir;
-                if (!root.NullOrEmpty()
-                    && !path.StartsWith(root, StringComparison.OrdinalIgnoreCase))
-                {
-                    return false;
                 }
                 return true;
             }

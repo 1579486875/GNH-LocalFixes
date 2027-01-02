@@ -265,10 +265,9 @@ namespace GNH.LocalFixes
                 }
 
                 XmlNode defNameNode = null;
-                for (int j = 0; j < node.ChildNodes.Count; j++)
+                for (XmlNode child = node.FirstChild; child != null; child = child.NextSibling)
                 {
-                    XmlNode child = node.ChildNodes[j];
-                    if (child != null && child.Name == "defName")
+                    if (child.NodeType == XmlNodeType.Element && child.Name == "defName")
                     {
                         defNameNode = child;
                         break;

@@ -135,6 +135,7 @@ namespace GNH.LocalFixes
         //   本类的 Postfix 每次高潮都跑，而 AccessTools.Field 要遍历继承链 + 加锁，
         //   属于「完全可以缓存」的开销 —— 缓存一次，之后只做 GetValue。
         private static FieldInfo s_pawnField;
+        private static FieldInfo s_ticksLeftField;
 
         /// <summary>null = 还没查过；true/false = 已判定 Organic Sexuality 是否接管。</summary>
         private static bool? organicPresent;
@@ -169,6 +170,7 @@ namespace GNH.LocalFixes
             }
 
             s_pawnField = AccessTools.Field(typeof(Verse.AI.JobDriver), "pawn");
+            s_ticksLeftField = AccessTools.Field(jobSex, "ticksLeft") ?? AccessTools.Field(typeof(Verse.AI.JobDriver), "ticksLeft");
 
             if (xxx != null)
             {
@@ -281,7 +283,7 @@ namespace GNH.LocalFixes
                 if (correct > 1800) correct = 1800;
                 fDuration.SetValue(__instance, correct);
 
-                FieldInfo tl = AccessTools.Field(typeof(Verse.AI.JobDriver), "ticksLeft");
+                FieldInfo tl = s_ticksLeftField;
                 if (tl != null) { try { tl.SetValue(__instance, correct); } catch (Exception __ex3)
             {
                 NoteError("site3", __ex3);

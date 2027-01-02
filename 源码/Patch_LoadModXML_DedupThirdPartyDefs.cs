@@ -107,11 +107,9 @@ namespace GNH.LocalFixes
             }
 
             List<XmlNode> doomed = null;
-            XmlNodeList children = root.ChildNodes;
-            for (int i = 0; i < children.Count; i++)
+            for (XmlNode node = root.FirstChild; node != null; node = node.NextSibling)
             {
-                XmlNode node = children[i];
-                if (node == null || node.NodeType != XmlNodeType.Element || !string.Equals(node.Name, tagName, StringComparison.Ordinal))
+                if (node.NodeType != XmlNodeType.Element || !string.Equals(node.Name, tagName, StringComparison.Ordinal))
                 {
                     continue;
                 }
@@ -152,11 +150,9 @@ namespace GNH.LocalFixes
         /// <summary>检查 Def 元素的直接子节点 defName 文本是否匹配目标名称。</summary>
         private static bool HasDefName(XmlNode defNode, string targetDefName)
         {
-            XmlNodeList children = defNode.ChildNodes;
-            for (int i = 0; i < children.Count; i++)
+            for (XmlNode ch = defNode.FirstChild; ch != null; ch = ch.NextSibling)
             {
-                XmlNode ch = children[i];
-                if (ch != null && ch.NodeType == XmlNodeType.Element && string.Equals(ch.Name, "defName", StringComparison.Ordinal))
+                if (ch.NodeType == XmlNodeType.Element && string.Equals(ch.Name, "defName", StringComparison.Ordinal))
                 {
                     string txt = ch.InnerText == null ? null : ch.InnerText.Trim();
                     return string.Equals(txt, targetDefName, StringComparison.Ordinal);

@@ -127,11 +127,9 @@ namespace GNH.LocalFixes
             }
 
             List<XmlNode> doomed = null;
-            XmlNodeList children = root.ChildNodes;
-            for (int i = 0; i < children.Count; i++)
+            for (XmlNode node = root.FirstChild; node != null; node = node.NextSibling)
             {
-                XmlNode node = children[i];
-                if (node == null || node.NodeType != XmlNodeType.Element || !string.Equals(node.Name, "XenotypeIconDef", StringComparison.Ordinal))
+                if (node.NodeType != XmlNodeType.Element || !string.Equals(node.Name, "XenotypeIconDef", StringComparison.Ordinal))
                 {
                     continue;
                 }
@@ -215,11 +213,9 @@ namespace GNH.LocalFixes
         /// <summary>读取 XML 定义节点下的 defName 文本。</summary>
         private static string ReadDefName(XmlNode defNode)
         {
-            XmlNodeList children = defNode.ChildNodes;
-            for (int i = 0; i < children.Count; i++)
+            for (XmlNode ch = defNode.FirstChild; ch != null; ch = ch.NextSibling)
             {
-                XmlNode ch = children[i];
-                if (ch != null && ch.NodeType == XmlNodeType.Element && string.Equals(ch.Name, "defName", StringComparison.Ordinal))
+                if (ch.NodeType == XmlNodeType.Element && string.Equals(ch.Name, "defName", StringComparison.Ordinal))
                 {
                     return ch.InnerText == null ? null : ch.InnerText.Trim();
                 }

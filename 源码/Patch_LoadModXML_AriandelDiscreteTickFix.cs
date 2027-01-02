@@ -123,11 +123,9 @@ namespace GNH.LocalFixes
             }
 
             int fixedCount = 0;
-            XmlNodeList children = root.ChildNodes;
-            for (int i = 0; i < children.Count; i++)
+            for (XmlNode node = root.FirstChild; node != null; node = node.NextSibling)
             {
-                XmlNode node = children[i];
-                if (node != null && node.NodeType == XmlNodeType.Element
+                if (node.NodeType == XmlNodeType.Element
                     && string.Equals(node.Name, "AriandelLibrary.AnimFw.Core.AnimClipDef", StringComparison.Ordinal))
                 {
                     fixedCount += ProcessClipDef(node);
@@ -140,21 +138,17 @@ namespace GNH.LocalFixes
         private static int ProcessClipDef(XmlNode clipNode)
         {
             int fixedCount = 0;
-            XmlNodeList children = clipNode.ChildNodes;
-            for (int i = 0; i < children.Count; i++)
+            for (XmlNode section = clipNode.FirstChild; section != null; section = section.NextSibling)
             {
-                XmlNode section = children[i];
-                if (section == null || section.NodeType != XmlNodeType.Element)
+                if (section.NodeType != XmlNodeType.Element)
                 {
                     continue;
                 }
                 if (string.Equals(section.Name, "tracks", StringComparison.Ordinal))
                 {
-                    XmlNodeList tracks = section.ChildNodes;
-                    for (int t = 0; t < tracks.Count; t++)
+                    for (XmlNode track = section.FirstChild; track != null; track = track.NextSibling)
                     {
-                        XmlNode track = tracks[t];
-                        if (track != null && track.NodeType == XmlNodeType.Element
+                        if (track.NodeType == XmlNodeType.Element
                             && string.Equals(track.Name, "li", StringComparison.Ordinal))
                         {
                             fixedCount += ProcessTrack(track);
@@ -173,11 +167,9 @@ namespace GNH.LocalFixes
         private static int ProcessTrack(XmlNode trackNode)
         {
             int fixedCount = 0;
-            XmlNodeList children = trackNode.ChildNodes;
-            for (int i = 0; i < children.Count; i++)
+            for (XmlNode ch = trackNode.FirstChild; ch != null; ch = ch.NextSibling)
             {
-                XmlNode ch = children[i];
-                if (ch == null || ch.NodeType != XmlNodeType.Element)
+                if (ch.NodeType != XmlNodeType.Element)
                 {
                     continue;
                 }
@@ -189,11 +181,9 @@ namespace GNH.LocalFixes
                 }
                 else if (IsBoolChannel(ch.Name))
                 {
-                    XmlNodeList chanChildren = ch.ChildNodes;
-                    for (int k = 0; k < chanChildren.Count; k++)
+                    for (XmlNode sub = ch.FirstChild; sub != null; sub = sub.NextSibling)
                     {
-                        XmlNode sub = chanChildren[k];
-                        if (sub != null && sub.NodeType == XmlNodeType.Element
+                        if (sub.NodeType == XmlNodeType.Element
                             && string.Equals(sub.Name, "keys", StringComparison.Ordinal))
                         {
                             fixedCount += NormalizeDirectListItemsTick(sub);
@@ -221,19 +211,16 @@ namespace GNH.LocalFixes
         private static int NormalizeDirectListItemsTick(XmlNode listNode)
         {
             int fixedCount = 0;
-            XmlNodeList items = listNode.ChildNodes;
-            for (int i = 0; i < items.Count; i++)
+            for (XmlNode item = listNode.FirstChild; item != null; item = item.NextSibling)
             {
-                XmlNode item = items[i];
-                if (item == null || item.NodeType != XmlNodeType.Element
+                if (item.NodeType != XmlNodeType.Element
                     || !string.Equals(item.Name, "li", StringComparison.Ordinal))
                 {
                     continue;
                 }
-                XmlNodeList itemChildren = item.ChildNodes;
-                for (int j = 0; j < itemChildren.Count; j++)
+                for (XmlNode sub = item.FirstChild; sub != null; sub = sub.NextSibling)
                 {
-                    XmlElement tickEl = itemChildren[j] as XmlElement;
+                    XmlElement tickEl = sub as XmlElement;
                     if (tickEl != null && string.Equals(tickEl.Name, "tick", StringComparison.Ordinal))
                     {
                         if (TryNormalizeTickElement(tickEl))
@@ -249,10 +236,9 @@ namespace GNH.LocalFixes
         /// <summary>按原版 ParseIntPermissive 的 (int)float 截断语义规整绝对值 >= 1 或为 0 的小数文本。</summary>
         private static bool TryNormalizeTickElement(XmlElement tickEl)
         {
-            XmlNodeList sub = tickEl.ChildNodes;
-            for (int i = 0; i < sub.Count; i++)
+            for (XmlNode sub = tickEl.FirstChild; sub != null; sub = sub.NextSibling)
             {
-                if (sub[i].NodeType == XmlNodeType.Element)
+                if (sub.NodeType == XmlNodeType.Element)
                 {
                     return false;
                 }

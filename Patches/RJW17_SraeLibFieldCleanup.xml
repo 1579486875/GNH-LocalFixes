@@ -102,15 +102,15 @@
 		<success>Always</success>
 		<operations>
 			<li Class="PatchOperationTest">
-				<xpath>//MaterialDef</xpath>
+				<xpath>Defs/MaterialDef</xpath>
 			</li>
 			<!-- 目标守卫：雪兔服装扩展没装 / 加载到的 dll 没这个 Class 时，直接短路 -->
 			<li Class="PatchOperationTest">
-				<xpath>//ThoughtDef[@Class="SRAELib.ThoughtDef_HediffAttraction"]</xpath>
+				<xpath>Defs/ThoughtDef[@Class="SRAELib.ThoughtDef_HediffAttraction"]</xpath>
 			</li>
 			<li Class="PatchOperationRemove">
 				<success>Always</success>
-				<xpath>//ThoughtDef[@Class="SRAELib.ThoughtDef_HediffAttraction"]/targetNullifyingHediffs</xpath>
+				<xpath>Defs/ThoughtDef[@Class="SRAELib.ThoughtDef_HediffAttraction"]/targetNullifyingHediffs</xpath>
 			</li>
 		</operations>
 	</Operation>

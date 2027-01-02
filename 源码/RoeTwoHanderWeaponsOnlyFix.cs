@@ -7,6 +7,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Reflection;
 using System.Xml;
 using HarmonyLib;
@@ -62,6 +63,7 @@ namespace GNH.LocalFixes
         private const string TwoHanderTypeName = "ArmouryTactics.TwoHander";
 
         private static bool installed;
+        private static AccessTools.FieldRef<PatchOperationPathed, string> xpathFieldRef;
         private static FieldInfo xpathField;
         private static FieldInfo valueField;
         private static FieldInfo containerNodeField;
@@ -90,6 +92,15 @@ namespace GNH.LocalFixes
                 installed = true;
                 LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【94】PatchOperationAddModExtension 结构变化，跳过 TwoHander 武器范围限定补丁。");
                 return;
+            }
+
+            try
+            {
+                xpathFieldRef = AccessTools.FieldRefAccess<PatchOperationPathed, string>("xpath");
+            }
+            catch (Exception)
+            {
+                xpathFieldRef = null;
             }
 
             MethodInfo prefix = typeof(RoeTwoHanderWeaponsOnlyFix).GetMethod(
@@ -145,7 +156,9 @@ namespace GNH.LocalFixes
                     return true;
                 }
 
-                string xpath = xpathField.GetValue(__instance) as string;
+                string xpath = xpathFieldRef != null
+                    ? xpathFieldRef(__instance)
+                    : (xpathField.GetValue(__instance) as string);
                 if (string.IsNullOrEmpty(xpath) || xpath.IndexOf(TargetXpathMarker, StringComparison.Ordinal) < 0)
                 {
                     return true;
@@ -166,8 +179,26 @@ namespace GNH.LocalFixes
                     return true;
                 }
 
+                Stopwatch sw = Stopwatch.StartNew();
                 XmlNodeList matched = xml.SelectNodes(xpath);
-                if (matched == null || matched.Count == 0)
+                if (matched == null)
+                {
+                    __result = false;
+                    return false;
+                }
+
+                // 一次性快照匹配节点，避免循环中修改 DOM 或反复访问 XPathNodeList 索引器。
+                List<XmlNode> matchedList = new List<XmlNode>(256);
+                HashSet<XmlNode> matchedSet = new HashSet<XmlNode>();
+                foreach (XmlNode m in matched)
+                {
+                    if (m != null)
+                    {
+                        matchedList.Add(m);
+                        matchedSet.Add(m);
+                    }
+                }
+                if (matchedList.Count == 0)
                 {
                     __result = false;
                     return false;
@@ -175,47 +206,50 @@ namespace GNH.LocalFixes
 
                 Dictionary<string, List<IndexedDef>> namedThingDefs;
                 Dictionary<XmlNode, int> nodeOrder;
-                BuildNamedThingDefIndex(xml, out namedThingDefs, out nodeOrder);
+                BuildNamedThingDefIndex(xml, matchedSet, out namedThingDefs, out nodeOrder);
+
                 int applied = 0;
                 int skipped = 0;
                 List<string> skippedSamples = null;
+                HashSet<XmlNode> visited = new HashSet<XmlNode>();
 
-                for (int i = 0; i < matched.Count; i++)
+                for (int i = 0; i < matchedList.Count; i++)
                 {
-                    XmlNode targetNode = matched[i];
-                    if (targetNode == null || !IsWeaponThingDef(targetNode, namedThingDefs, nodeOrder))
+                    XmlNode targetNode = matchedList[i];
+                    if (!IsWeaponThingDef(targetNode, namedThingDefs, nodeOrder, visited))
                     {
                         skipped++;
                         if (skippedSamples == null)
                         {
-                            skippedSamples = new List<string>();
+                            skippedSamples = new List<string>(8);
                         }
-                        if (skippedSamples.Count < 8 && targetNode != null)
+                        if (skippedSamples.Count < 8)
                         {
-                            XmlNode dn = targetNode["defName"];
+                            XmlNode dn = FindChildElement(targetNode, "defName");
                             skippedSamples.Add(dn == null ? targetNode.Name : dn.InnerText);
                         }
                         continue;
                     }
 
-                    XmlNode modExts = targetNode["modExtensions"];
+                    XmlNode modExts = FindChildElement(targetNode, "modExtensions");
                     if (modExts == null)
                     {
                         modExts = targetNode.OwnerDocument.CreateElement("modExtensions");
                         targetNode.AppendChild(modExts);
                     }
-                    for (int c = 0; c < valueNode.ChildNodes.Count; c++)
+                    for (XmlNode ch = valueNode.FirstChild; ch != null; ch = ch.NextSibling)
                     {
-                        modExts.AppendChild(targetNode.OwnerDocument.ImportNode(valueNode.ChildNodes[c], true));
+                        modExts.AppendChild(targetNode.OwnerDocument.ImportNode(ch, true));
                     }
                     applied++;
                 }
 
+                sw.Stop();
                 // 全部命中的都是合法拦截的非武器时也返回 true，避免无 <success>Always</success> 的 Sequence 短路报红字。
-                __result = matched.Count > 0;
+                __result = matchedList.Count > 0;
                 string sampleText = skippedSamples == null ? string.Empty : string.Join(", ", skippedSamples.ToArray());
                 LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【94】ROE TwoHander 范围限定生效：保留武器 " + applied
-                    + " 个，拦截非武器误注入 " + skipped + " 个"
+                    + " 个，拦截非武器误注入 " + skipped + " 个，耗时 " + sw.ElapsedMilliseconds + " ms"
                     + (sampleText.Length > 0 ? "（例：" + sampleText + "）" : string.Empty) + "。");
                 return false;
             }
@@ -226,15 +260,31 @@ namespace GNH.LocalFixes
             }
         }
 
+        /// <summary>按链表顺序查找指定名称的直接子元素，避免 XmlChildNodes 索引访问。</summary>
+        private static XmlNode FindChildElement(XmlNode parent, string localName)
+        {
+            if (parent == null)
+            {
+                return null;
+            }
+            for (XmlNode ch = parent.FirstChild; ch != null; ch = ch.NextSibling)
+            {
+                if (ch.NodeType == XmlNodeType.Element && string.Equals(ch.Name, localName, StringComparison.Ordinal))
+                {
+                    return ch;
+                }
+            }
+            return null;
+        }
+
         /// <summary>确认 value 仅含单一元素 ArmouryTactics.TwoHander，避免拦截作者日后合并的多扩展操作。</summary>
         private static bool IsSingleTwoHanderPayload(XmlNode valueNode)
         {
             int elemCount = 0;
             bool matched = false;
-            for (int i = 0; i < valueNode.ChildNodes.Count; i++)
+            for (XmlNode ch = valueNode.FirstChild; ch != null; ch = ch.NextSibling)
             {
-                XmlNode ch = valueNode.ChildNodes[i];
-                if (ch == null || ch.NodeType == XmlNodeType.Comment || ch.NodeType == XmlNodeType.Whitespace || ch.NodeType == XmlNodeType.SignificantWhitespace)
+                if (ch.NodeType == XmlNodeType.Comment || ch.NodeType == XmlNodeType.Whitespace || ch.NodeType == XmlNodeType.SignificantWhitespace)
                 {
                     continue;
                 }
@@ -267,41 +317,95 @@ namespace GNH.LocalFixes
             return ModsConfig.IsActive(packageId) || ModsConfig.IsActive(packageId + "_steam");
         }
 
-        /// <summary>构建 Defs/ThingDef[@Name] 多值索引与节点加载顺序表（对齐 XmlInheritance 取 <= 自身顺序的最晚祖先）。</summary>
-        private static void BuildNamedThingDefIndex(XmlDocument xml, out Dictionary<string, List<IndexedDef>> index, out Dictionary<XmlNode, int> nodeOrder)
+        /// <summary>以 O(N) 链表遍历构建带 Name 的 ThingDef 多值索引，并仅对模板与命中节点记录加载序（避免 O(N^2) 与巨型大对象堆字典）。</summary>
+        private static void BuildNamedThingDefIndex(
+            XmlDocument xml,
+            HashSet<XmlNode> matchedSet,
+            out Dictionary<string, List<IndexedDef>> index,
+            out Dictionary<XmlNode, int> nodeOrder)
         {
             index = new Dictionary<string, List<IndexedDef>>(StringComparer.Ordinal);
-            nodeOrder = new Dictionary<XmlNode, int>();
+            nodeOrder = new Dictionary<XmlNode, int>(matchedSet != null ? matchedSet.Count + 512 : 512);
             XmlNode root = xml.DocumentElement;
             if (root == null)
             {
                 return;
             }
-            XmlNodeList children = root.ChildNodes;
-            for (int i = 0; i < children.Count; i++)
+            // 绝不可使用 root.ChildNodes.Count 与 root.ChildNodes[i]：
+            // XmlChildNodes 底层为单链表，索引与 Count 均为 O(N)，在 15 万+ Def 的全库根上会退化为 O(N^2)（卡死数分钟）。
+            int order = 0;
+            for (XmlNode node = root.FirstChild; node != null; node = node.NextSibling, order++)
             {
-                XmlNode node = children[i];
-                if (node == null || node.NodeType != XmlNodeType.Element || !string.Equals(node.Name, "ThingDef", StringComparison.Ordinal))
+                if (node.NodeType != XmlNodeType.Element || !string.Equals(node.Name, "ThingDef", StringComparison.Ordinal))
                 {
                     continue;
                 }
-                nodeOrder[node] = i;
                 XmlAttribute nameAttr = node.Attributes == null ? null : node.Attributes["Name"];
-                if (nameAttr != null && !string.IsNullOrEmpty(nameAttr.Value))
+                bool hasName = nameAttr != null && !string.IsNullOrEmpty(nameAttr.Value);
+                if (hasName)
                 {
+                    nodeOrder[node] = order;
                     List<IndexedDef> list;
                     if (!index.TryGetValue(nameAttr.Value, out list))
                     {
                         list = new List<IndexedDef>(1);
                         index[nameAttr.Value] = list;
                     }
-                    list.Add(new IndexedDef { Node = node, Order = i });
+                    list.Add(new IndexedDef { Node = node, Order = order });
+                }
+                else if (matchedSet != null && matchedSet.Contains(node))
+                {
+                    nodeOrder[node] = order;
                 }
             }
         }
 
-        /// <summary>沿自身 → ParentName 祖先链（防环、上限 16 层）判断 ThingDef 是否为真武器。</summary>
-        private static bool IsWeaponThingDef(XmlNode start, Dictionary<string, List<IndexedDef>> namedIndex, Dictionary<XmlNode, int> nodeOrder)
+        /// <summary>零序列化遍历 verbs 节点检查是否包含射击/抛射/近战武器 Verb，避免 ch.InnerXml 产生大量临时大字符串。</summary>
+        private static bool HasWeaponVerb(XmlNode verbsNode)
+        {
+            for (XmlNode li = verbsNode.FirstChild; li != null; li = li.NextSibling)
+            {
+                if (li.NodeType != XmlNodeType.Element)
+                {
+                    continue;
+                }
+                XmlAttribute clsAttr = li.Attributes == null ? null : li.Attributes["Class"];
+                if (clsAttr != null && IsWeaponVerbName(clsAttr.Value))
+                {
+                    return true;
+                }
+                for (XmlNode sub = li.FirstChild; sub != null; sub = sub.NextSibling)
+                {
+                    if (sub.NodeType == XmlNodeType.Element && string.Equals(sub.Name, "verbClass", StringComparison.Ordinal))
+                    {
+                        if (IsWeaponVerbName(sub.InnerText))
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        /// <summary>判断 Verb 类名是否属于武器射击、抛射或近战动词。</summary>
+        private static bool IsWeaponVerbName(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return false;
+            }
+            return text.IndexOf("Verb_Shoot", StringComparison.Ordinal) >= 0
+                || text.IndexOf("Verb_LaunchProjectile", StringComparison.Ordinal) >= 0
+                || text.IndexOf("Verb_Melee", StringComparison.Ordinal) >= 0;
+        }
+
+        /// <summary>沿自身 → ParentName 祖先链（防环、上限 16 层，复用 visited 零分配）判断 ThingDef 是否为真武器。</summary>
+        private static bool IsWeaponThingDef(
+            XmlNode start,
+            Dictionary<string, List<IndexedDef>> namedIndex,
+            Dictionary<XmlNode, int> nodeOrder,
+            HashSet<XmlNode> visited)
         {
             string category = null;
             string thingClass = null;
@@ -311,7 +415,7 @@ namespace GNH.LocalFixes
             bool hasWeaponClasses = false;
             bool hasWeaponVerbs = false;
 
-            HashSet<XmlNode> visited = new HashSet<XmlNode>();
+            visited.Clear();
             XmlNode cur = start;
             for (int depth = 0; cur != null && depth < 16; depth++)
             {
@@ -320,11 +424,9 @@ namespace GNH.LocalFixes
                     break;
                 }
 
-                XmlNodeList children = cur.ChildNodes;
-                for (int i = 0; i < children.Count; i++)
+                for (XmlNode ch = cur.FirstChild; ch != null; ch = ch.NextSibling)
                 {
-                    XmlNode ch = children[i];
-                    if (ch == null || ch.NodeType != XmlNodeType.Element)
+                    if (ch.NodeType != XmlNodeType.Element)
                     {
                         continue;
                     }
@@ -356,12 +458,9 @@ namespace GNH.LocalFixes
                     {
                         hasWeaponClasses = true;
                     }
-                    else if (tag == "verbs" && ch.HasChildNodes)
+                    else if (!hasWeaponVerbs && tag == "verbs" && ch.HasChildNodes)
                     {
-                        string inner = ch.InnerXml ?? string.Empty;
-                        if (inner.IndexOf("Verb_Shoot", StringComparison.Ordinal) >= 0
-                            || inner.IndexOf("Verb_LaunchProjectile", StringComparison.Ordinal) >= 0
-                            || inner.IndexOf("Verb_Melee", StringComparison.Ordinal) >= 0)
+                        if (HasWeaponVerb(ch))
                         {
                             hasWeaponVerbs = true;
                         }
@@ -377,6 +476,11 @@ namespace GNH.LocalFixes
                 if (!namedIndex.TryGetValue(parentAttr.Value, out candidates))
                 {
                     break;
+                }
+                if (candidates.Count == 1)
+                {
+                    cur = candidates[0].Node;
+                    continue;
                 }
                 int curOrder;
                 bool hasCurOrder = nodeOrder.TryGetValue(cur, out curOrder);

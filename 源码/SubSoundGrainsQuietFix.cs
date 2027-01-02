@@ -8,6 +8,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using HarmonyLib;
 using Verse;
 using Verse.Sound;
@@ -85,6 +86,8 @@ namespace GNH.LocalFixes
     internal static class SubSoundGrainsQuietFix
     {
         private static bool installed;
+        private static AccessTools.FieldRef<SubSoundDef, List<ResolvedGrain>> resolvedGrainsRef;
+        private static FieldInfo resolvedGrainsField;
 
         // 固定 key：ASCII "GNHs" = 0x474E4873。必须是常量，否则 ErrorOnce 的去重键每次都变。
         private const int OnceKey = 0x474E4873;
@@ -105,6 +108,19 @@ namespace GNH.LocalFixes
                     installed = true;
                     Log.Message("[GNH LocalFixes] 【73】让路：没找到 Verse.Sound.SubSoundDef，本项跳过。");
                     return;
+                }
+
+                resolvedGrainsField = AccessTools.Field(t, "resolvedGrains");
+                if (resolvedGrainsField != null)
+                {
+                    try
+                    {
+                        resolvedGrainsRef = AccessTools.FieldRefAccess<SubSoundDef, List<ResolvedGrain>>(resolvedGrainsField);
+                    }
+                    catch (Exception)
+                    {
+                        resolvedGrainsRef = null;
+                    }
                 }
 
                 var mi = AccessTools.Method(t, "TryPlay", new[] { AccessTools.TypeByName("Verse.Sound.SoundInfo") }, null);
@@ -148,13 +164,24 @@ namespace GNH.LocalFixes
                     return true;
                 }
 
-                var f = AccessTools.Field(typeof(SubSoundDef), "resolvedGrains");
+                if (resolvedGrainsRef != null)
+                {
+                    List<ResolvedGrain> list = resolvedGrainsRef(__instance);
+                    if (list != null && list.Count == 0)
+                    {
+                        ExplainOnce();
+                        return false;
+                    }
+                    return true;
+                }
+
+                FieldInfo f = resolvedGrainsField;
                 if (f == null)
                 {
                     return true;   // 字段改名了 → 完全让路
                 }
 
-                if (f.GetValue(__instance) is IList list && list.Count == 0)
+                if (f.GetValue(__instance) is IList fallbackList && fallbackList.Count == 0)
                 {
                     ExplainOnce();
                     return false;  // 跳过原方法（它只会 Log.Error）

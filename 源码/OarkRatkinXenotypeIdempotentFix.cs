@@ -46,12 +46,14 @@ namespace GNH.LocalFixes
     internal static class OarkRatkinXenotypeIdempotentFix
     {
         private const string OarkGenePackageId = "oark.ratkinfaction.geneexpand";
-        private const string TargetFileSuffix = "/ratkin_xenotype_patch.xml";
+        private const string TargetFileSuffix = "Ratkin_XenoType_Patch.xml";
         private const string WhiteContainerXpath = "Defs/AlienRace.ThingDef_AlienRace[defName=\"Ratkin\"]/alienRace/raceRestriction/whiteXenotypeList";
         private const string BlackContainerXpath = "Defs/AlienRace.ThingDef_AlienRace[defName=\"Ratkin\"]/alienRace/raceRestriction/blackXenotypeList";
         private const string RemoveBaselinerXpath = WhiteContainerXpath + "/li[text()=\"Baseliner\"]";
 
         private static bool installed;
+        private static AccessTools.FieldRef<PatchOperation, string> sourceFileRef;
+        private static AccessTools.FieldRef<PatchOperationPathed, string> xpathRef;
         private static FieldInfo sourceFileField;
         private static FieldInfo xpathField;
         private static FieldInfo addValueField;
@@ -87,6 +89,23 @@ namespace GNH.LocalFixes
                 installed = true;
                 LocalFixesMod.SafeLogMessage("[GNH LocalFixes] 【96】PatchOperation 字段或方法签名变化，跳过鼠族异种白/黑名单幂等兼容补丁。");
                 return;
+            }
+
+            try
+            {
+                sourceFileRef = AccessTools.FieldRefAccess<PatchOperation, string>("sourceFile");
+            }
+            catch (Exception)
+            {
+                sourceFileRef = null;
+            }
+            try
+            {
+                xpathRef = AccessTools.FieldRefAccess<PatchOperationPathed, string>("xpath");
+            }
+            catch (Exception)
+            {
+                xpathRef = null;
             }
 
             MethodInfo removePrefix = typeof(OarkRatkinXenotypeIdempotentFix).GetMethod(
@@ -134,18 +153,23 @@ namespace GNH.LocalFixes
         {
             try
             {
-                if (__instance == null || xml == null || !LocalFixesMod.IsFixEnabled("oarkRatkinXenotypeIdempotent"))
+                if (__instance == null || xml == null)
                 {
                     return true;
                 }
 
-                string src = sourceFileField.GetValue(__instance) as string;
+                string src = sourceFileRef != null ? sourceFileRef(__instance) : (sourceFileField.GetValue(__instance) as string);
                 if (!EndsWithTargetFile(src))
                 {
                     return true;
                 }
 
-                string xpath = xpathField.GetValue(__instance) as string;
+                if (!LocalFixesMod.IsFixEnabled("oarkRatkinXenotypeIdempotent"))
+                {
+                    return true;
+                }
+
+                string xpath = xpathRef != null ? xpathRef(__instance) : (xpathField.GetValue(__instance) as string);
                 if (!EqualsIgnoreWhitespace(xpath, RemoveBaselinerXpath))
                 {
                     return true;
@@ -181,18 +205,23 @@ namespace GNH.LocalFixes
         {
             try
             {
-                if (__instance == null || xml == null || !LocalFixesMod.IsFixEnabled("oarkRatkinXenotypeIdempotent"))
+                if (__instance == null || xml == null)
                 {
                     return true;
                 }
 
-                string src = sourceFileField.GetValue(__instance) as string;
+                string src = sourceFileRef != null ? sourceFileRef(__instance) : (sourceFileField.GetValue(__instance) as string);
                 if (!EndsWithTargetFile(src))
                 {
                     return true;
                 }
 
-                string xpath = xpathField.GetValue(__instance) as string;
+                if (!LocalFixesMod.IsFixEnabled("oarkRatkinXenotypeIdempotent"))
+                {
+                    return true;
+                }
+
+                string xpath = xpathRef != null ? xpathRef(__instance) : (xpathField.GetValue(__instance) as string);
                 if (!EqualsIgnoreWhitespace(xpath, BlackContainerXpath))
                 {
                     return true;
@@ -230,33 +259,31 @@ namespace GNH.LocalFixes
             }
         }
 
-        /// <summary>判断路径规范化斜杠后是否以 Ratkin_XenoType_Patch.xml 结尾。</summary>
+        /// <summary>零分配判断路径是否以路径分隔符后的 Ratkin_XenoType_Patch.xml 结尾。</summary>
         private static bool EndsWithTargetFile(string sourceFile)
         {
-            if (string.IsNullOrEmpty(sourceFile))
+            if (string.IsNullOrEmpty(sourceFile) || !sourceFile.EndsWith(TargetFileSuffix, StringComparison.OrdinalIgnoreCase))
             {
                 return false;
             }
-            string norm = sourceFile.Replace('\\', '/');
-            return norm.EndsWith(TargetFileSuffix, StringComparison.OrdinalIgnoreCase);
+            if (sourceFile.Length == TargetFileSuffix.Length)
+            {
+                return true;
+            }
+            char prev = sourceFile[sourceFile.Length - TargetFileSuffix.Length - 1];
+            return prev == '/' || prev == '\\';
         }
 
         /// <summary>验证 XmlContainer 节点剔除注释和空白后恰好只含单个 &lt;li&gt;Baseliner&lt;/li&gt;。</summary>
         private static bool IsSingleBaselinerLi(XmlNode valNode)
         {
-            if (valNode == null || valNode.ChildNodes == null)
+            if (valNode == null)
             {
                 return false;
             }
             XmlNode single = null;
-            XmlNodeList children = valNode.ChildNodes;
-            for (int i = 0; i < children.Count; i++)
+            for (XmlNode ch = valNode.FirstChild; ch != null; ch = ch.NextSibling)
             {
-                XmlNode ch = children[i];
-                if (ch == null)
-                {
-                    continue;
-                }
                 if (ch.NodeType == XmlNodeType.Comment || ch.NodeType == XmlNodeType.Whitespace || ch.NodeType == XmlNodeType.SignificantWhitespace)
                 {
                     continue;
