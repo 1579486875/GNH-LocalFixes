@@ -458,4 +458,7 @@ This fix: removes only whitespace-empty &lt;li&gt; nodes inside relatedBuildComm
   <GNH_LocalFixes_Toggle_xmlMiliraPortableConsoleApparelMerge>[116] Merge duplicate &lt;apparel&gt; nodes on MiliraImperium Portable Console</GNH_LocalFixes_Toggle_xmlMiliraPortableConsoleApparelMerge>
   <GNH_LocalFixes_Toggle_xmlMiliraPortableConsoleApparelMerge_Desc>Problem: MiliraImperium_PortableConsole defines two &lt;apparel&gt; elements where the first lacks &lt;layers&gt;, causing Failed to get last layer errors when worn.
 This fix: preserves the MiliraImperium_PortableConsole apparel tag on the second complete &lt;apparel&gt; node and removes the incomplete first node. Stands down once upstream merges them.</GNH_LocalFixes_Toggle_xmlMiliraPortableConsoleApparelMerge_Desc>
+  <GNH_LocalFixes_Toggle_colonistBarBelowDevColonyGroupsCompat>(#122) ColonistBarBelowDev vs LTO Colony Groups 1.7 signature mismatch</GNH_LocalFixes_Toggle_colonistBarBelowDevColonyGroupsCompat>
+  <GNH_LocalFixes_Toggle_colonistBarBelowDevColonyGroupsCompat_Desc>Problem: LTO Colony Groups 1.7 refactored CalculateDrawLocs to 2 parameters, so ColonistBarBelowDev passes null into Harmony.Patch and crashes Static..cctor with NullReferenceException.
+This fix: redirects Patch_CalculateDrawLocs onto the 2-arg CalculateDrawLocs and PlaceBesidePortraits only when the legacy 4-arg method is absent and upstream has not updated; yields automatically under 1.6 or upstream fixes.</GNH_LocalFixes_Toggle_colonistBarBelowDevColonyGroupsCompat_Desc>
 </LanguageData>

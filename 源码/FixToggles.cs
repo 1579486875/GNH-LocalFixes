@@ -1138,6 +1138,11 @@ new Entry("deepProfilerQuiet", GroupAdvanced,
                 "问题：RimMT 在并行工作线程调用 Gene_Aphrodisiac_Pheromones.Tick，触发原版 MapPawns.get_AllPawnsUnspawned 跨线程禁止异常（每触发点持续刷红字并使信息素判定失效）。\n"
                 + "本项：并行线程下先零分配筛除非触发帧，仅每 1250 ticks 命中帧经 RimMT.MainThreadInvoker 排回主线程执行，完整保留信息素逻辑；上游自带主线程判断后自动让路。",
                 "GNH.LocalFixes.RjwGenesRimMtMainThreadFix"),
+            new Entry("colonistBarBelowDevColonyGroupsCompat", GroupCompat,
+                "【122】ColonistBarBelowDev 与 LTO Colony Groups 1.7 签名失配致启动报错",
+                "问题：LTO Colony Groups 1.7 将 CalculateDrawLocs 重构为 2 参，仍按 1.6 旧 4 参查找的 ColonistBarBelowDev 将 null 传给 Harmony.Patch，触发 Static..cctor 空引用红字并使面板调节失效。\n"
+                + "本项：仅当旧 4 参不存在、新版 2 参 CalculateDrawLocs(List<Rect>, out float) 存在且原补丁未自行更新时，安全重定向挂载至 2 参版本与 PlaceBesidePortraits；1.6 环境或上游修复后自动让路。",
+                "GNH.LocalFixes.ColonistBarBelowDevColonyGroupsCompatFix"),
 
             // ---------------- 行为与设置 ----------------
             // ── 2026-12-18 合并原独立「GNH-SA 身体部位字段修复」为统一开关（不占修复编号）──
@@ -1824,6 +1829,8 @@ new Entry("xmlVoeSushiMigration", GroupXmlPatches,
             { "autoTranslatorRespectLaterModOverrides", "auto.aitranslation.core" },
             // 【121】RimMT 并行执行 RJW_Genes 催情信息素基因跨线程访问修复
             { "rjwGenesPheromoneMainThread", "vegapnk.rjw.genes+aiassistant.rimmt" },
+            // 【122】ColonistBarBelowDev × LTO Colony Groups 1.7 签名失配重定向兼容（双必需）
+            { "colonistBarBelowDevColonyGroupsCompat", "Foxy.ColonistBarBelowDev+DerekBickley.LTOColonyGroupsFinal" },
         };
 
         /// <summary>

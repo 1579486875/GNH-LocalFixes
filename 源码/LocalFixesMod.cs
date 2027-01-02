@@ -676,6 +676,8 @@ namespace GNH.LocalFixes
             TryInstall("autoTranslatorRespectLaterModOverrides", "AutoTranslatorRespectLaterModOverridesFix", AutoTranslatorRespectLaterModOverridesFix.Install);
             // 【121】RimMT 并行执行 RJW_Genes 催情信息素基因跨线程读取 MapPawns 主线程分流保护。
             TryInstall("rjwGenesPheromoneMainThread", "RjwGenesRimMtMainThreadFix", RjwGenesRimMtMainThreadFix.Install);
+            // 【122】ColonistBarBelowDev × LTO Colony Groups 1.7 2 参 CalculateDrawLocs 重定向兼容守卫。
+            TryInstall("colonistBarBelowDevColonyGroupsCompat", "ColonistBarBelowDevColonyGroupsCompatFix", ColonistBarBelowDevColonyGroupsCompatFix.Install);
             // 2026-12-23 加：AutoTranslator 4.6 运行时内存注入的 SA 结构字段防护（同属 saBodyPartFieldRestore 开关；
             // 外星星长期依赖的译文目录清理升级为自有补丁，保留 label/description 机翻）。
             TryInstall("saBodyPartFieldRestore", "AutoTranslatorSAFieldGuard",

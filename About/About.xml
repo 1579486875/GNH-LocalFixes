@@ -4,14 +4,14 @@
   <author>大赢经直插白皮赢道</author>
   <packageId>gnh.cn.cys.localfixes</packageId>
   <url>https://github.com/1579486875/GNH-LocalFixes</url>
-  <modVersion>1.4.114</modVersion>
+  <modVersion>1.4.115</modVersion>
   <supportedVersions>
     <li>1.6</li>
     <li>1.7</li>
   </supportedVersions>
-  <description>集中修复多模组环境下的红字报错、跨模组冲突与刷屏警告；124 条修复（121 条有编号）+ 9 个工具与控制项，条条独立、条条可关（原名「多模组兼容修复补丁」）。
+  <description>集中修复多模组红字报错、冲突与刷屏警告；125 条修复（122 条编号）+ 9 个工具项，条条独立可关（原名「多模组兼容修复补丁」）。
 
-■ 修复速览（121 条，编号与修复条目一一对应）
+■ 修复速览（122 条，与编号一一对应）
 
 【1】坏程序集不再拖垮整批补丁
 【2】射程计算空引用
@@ -84,21 +84,21 @@
 【69】人工种族的「裸体评价」页签不出现
 【70】背景故事创建器一打开就报空引用、特性栏画不出来
 【71】RJW 的 RacePartDef 译名被汉化包翻错，刷 700 条红字
-【72】1.7 墙/岩贴图空引用把 TPS 拖到 0（不恢复贴图，只兜崩溃）
-【73】鼠标悬停音效刷红字（不恢复声音，只静默日志）
-【74】设置界面图标刷红字（清 Waylith 的失败缓存并预热）
+【72】1.7 墙/岩贴图空引用把 TPS 拖到 0（仅兜崩溃）
+【73】鼠标悬停音效刷红字（静默日志）
+【74】设置界面图标刷红字（清 Waylith 缓存并预热）
 【75】原版光效覆盖层贴图变洋红
-【76】贴图断链：清 Waylith 的目录解析缓存（治本）
+【76】贴图断链：清 Waylith 目录解析缓存
 【77】长征工业写错的破坏音效名
 【78】美狐族背景故事塞了无部位的机械师植入物
-【79】服装「假冲突」报错（两件同层但干扰部位不相交）
+【79】服装「假冲突」报错（同层部位不相交）
 【80】LH 胸腹扩展误放大其他种族高清 SA 贴图
 【81】Rimefeller 后台线程刷新建筑师面板导致报错
 【82】ShameAndDesire 机械族目击触发恋人查询空引用
 【83】RavenRace NSFW 的 RJW 兼容补丁引用旧 API 导致性行为失败
-【84】MilianChancellor（代行者）初始化被新版 AriandelLibrary 补丁异常中断
-【85】ElToro_BAddon 的 BestialLovers Postfix 未判 relations 为空导致机械族目击报错
-【86】AutoTranslator 旧版 UI 拦截在模组摘要窗触发原生崩溃（按 MVID 让路）
+【84】MilianChancellor 初始化被 AriandelLibrary 补丁中断
+【85】ElToro_BAddon 未判 relations 为空致机械族目击报错
+【86】AutoTranslator 旧版 UI 在摘要窗触发原生崩溃（按 MVID 让路）
 【87】VoidUniverseVGE 新地图生成时误用当前地图导致空引用
 【88】AriandelLibrary 1.7 移除旧扩展导致特质丢失
 【89】通用动物动画牛 X-Ray 透视键名多写 _2 后缀
@@ -116,7 +116,7 @@
 【101】跳过被同名常规贴图遮蔽的重复 .psd 贴图
 【102】AriandelLibrary 离散关键帧 &lt;tick&gt; 小数等价规整
 【103】RJW - Whorebeds 三张窑子床缺失 &lt;comps&gt; 容器致精液管网挂载失败
-【104】龙娘种族（DragonianRaceMod）同模组自重名 XenotypeIconDef 报错
+【104】龙娘种族同模组自重名 XenotypeIconDef 报错
 【105】Magic Storage 与渡鸦种族 v1.1.9 无人机物流签名变更兼容
 【106】MSX 跨区传送器对新版 Magic Storage 拓扑变更即时刷新桥接
 【107】渡鸦 RJWCompat 与新版 Cumpilation 体液收集 3 参签名失配
@@ -126,22 +126,23 @@
 【111】Rimworld-Animations 缺 offsetDefs 动画触发空引用导致任务中断
 【112】HugsLib 快速测试硬编码 5% 球面致多派系基地选址饱和报错
 【113】原版基督教神明语法小写 [color] 失效与单神名池耗尽报错
-【114】触手之爱遗留残桩基因 TStrip 缺图标与污染异种人外观栏
+【114】触手之爱残桩基因 TStrip 缺图标与污染外观栏
 【115】清理 UFLI 推进器 relatedBuildCommands 空列表项
 【116】合并米莉拉便携控制台双 apparel 节点解决无层级报错
 【117】FantasyPornAnimation 脱衣期覆写露发掩码导致女方变光头
-【118】FantasyPornAnimation 边走边做负高潮、切动画重置与高潮后无限续命（保护超频模式）
-【119】MultipleOrgasm 与 ClimaxFX 冲突致高潮条卡 100 及每秒 60 次无限喷水
+【118】FantasyPornAnimation 边走边做负高潮/切动画重置与无限续命（护超频）
+【119】MultipleOrgasm×ClimaxFX 高潮条卡 100 及无限喷水
 【120】阻止 AutoTranslationCore MemoryDrop 回盖排在之后的汉化模组
-【121】RimMT 并行执行 RJW_Genes 催情信息素基因跨线程读取 MapPawns 报错
+【121】RimMT 并行 RJW_Genes 催情基因跨线程读 MapPawns 报错
+【122】ColonistBarBelowDev 兼容 LTO Colony Groups 1.7 殖民者栏重构
 让 XML 补丁也能单独关闭（总控）
 
 ■ 怎么用
-· Patches 目录下是 31 个 XML 补丁，Assemblies 目录里是一个 dll；排序放 Harmony 之后即可。
+· Patches 含 31 个 XML 补丁，Assemblies 含 1 个 dll；放 Harmony 后即可。
 · 不新增 Def、不写存档，可随时卸载。
 
-■ 设置界面：133 个开关，分七组
-诊断工具（默认关闭）7 / 性能剖析（默认关闭）1 / 崩溃与卡死 27 / 日志刷屏 21 / 兼容与判定 42 / 行为与设置 3 / XML 补丁 32。</description>
+■ 设置界面：134 个开关，分七组
+诊断工具（默认关闭）7 / 性能剖析（默认关闭）1 / 崩溃与卡死 27 / 日志刷屏 21 / 兼容与判定 43 / 行为与设置 3 / XML 补丁 32。</description>
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>
@@ -357,6 +358,9 @@
         <li>Vegapnk.MultipleOrgasm</li>
         <li>Fio.RJWClimaxFX</li>
         <li>AIAssistant.rimmt</li>
+        <!-- 【122】ColonistBarBelowDev × LTO Colony Groups 1.7：确保两者先加载 -->
+        <li>Foxy.ColonistBarBelowDev</li>
+        <li>DerekBickley.LTOColonyGroupsFinal</li>
     </loadAfter>
   <!--
     排序说明（2026-10-04 更正）：

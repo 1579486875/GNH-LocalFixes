@@ -457,4 +457,7 @@
   <GNH_LocalFixes_Toggle_xmlMiliraPortableConsoleApparelMerge>【116】合并米莉拉便携控制台双 &lt;apparel&gt; 节点解决无层级报错</GNH_LocalFixes_Toggle_xmlMiliraPortableConsoleApparelMerge>
   <GNH_LocalFixes_Toggle_xmlMiliraPortableConsoleApparelMerge_Desc>问题：米莉拉帝国拓展（MiliraImperium_PortableConsole）声明了两个 apparel 节点，首个缺 layers 覆盖后续字段，穿戴后持续触发 Failed to get last layer 红字。
 本项：先将 MiliraImperium_PortableConsole 标签补齐至第二个完整 apparel 节点，再摘除首个残缺节点；作者合并后自动让路。</GNH_LocalFixes_Toggle_xmlMiliraPortableConsoleApparelMerge_Desc>
+  <GNH_LocalFixes_Toggle_colonistBarBelowDevColonyGroupsCompat>【122】ColonistBarBelowDev 与 LTO Colony Groups 1.7 签名失配致启动报错</GNH_LocalFixes_Toggle_colonistBarBelowDevColonyGroupsCompat>
+  <GNH_LocalFixes_Toggle_colonistBarBelowDevColonyGroupsCompat_Desc>问题：LTO Colony Groups 1.7 将 CalculateDrawLocs 重构为 2 参，仍按 1.6 旧 4 参查找的 ColonistBarBelowDev 将 null 传给 Harmony.Patch，触发 Static..cctor 空引用红字并使面板调节失效。
+本项：仅当旧 4 参不存在、新版 2 参 CalculateDrawLocs(List&lt;Rect&gt;, out float) 存在且原补丁未自行更新时，将 Patch_CalculateDrawLocs 安全重定向挂载至 2 参版本与 PlaceBesidePortraits；1.6 环境或上游修复后自动让路。</GNH_LocalFixes_Toggle_colonistBarBelowDevColonyGroupsCompat_Desc>
 </LanguageData>
